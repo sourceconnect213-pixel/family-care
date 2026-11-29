@@ -2,7 +2,7 @@
 require __DIR__ . '/includes/functions.php';
 
 $specId = (int)($_GET['specialty'] ?? 0) ?: null;
-$rows = db()->query('SELECT sc.*, d.name AS doctor_name, d.specialty_id, sp.name AS specialty, sp.sort_order
+$rows = db()->query('SELECT sc.*, d.name AS doctor_name, d.specialty_id, d.booking_mode, sp.name AS specialty, sp.sort_order
     FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
     WHERE sc.active = 1 AND d.active = 1 ORDER BY sp.sort_order, d.name, sc.start_time')->fetchAll();
 
@@ -29,7 +29,7 @@ require __DIR__ . '/includes/header.php';
       <label class="sr-only" for="specialty">Specialty</label>
       <select id="specialty" name="specialty" onchange="this.form.submit()">
         <option value="">All specialties</option>
-        <?php foreach (specialties() as $s): ?>
+        <?php foreach (specialties_in_use() as $s): ?>
           <option value="<?= (int)$s['id'] ?>"<?= $specId === (int)$s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?></option>
         <?php endforeach; ?>
       </select>
@@ -57,12 +57,12 @@ require __DIR__ . '/includes/header.php';
             <tr>
               <th scope="row">
                 <a href="doctor.php?id=<?= (int)$docId ?>"><?= e($d['doctor_name']) ?></a>
-                <small><?= e($d['specialty'] ?? '') ?></small>
+                <small><?= e($d['specialty'] ?? '') ?><?= $d['booking_mode'] === 'walkin' ? ', walk in' : '' ?></small>
               </th>
               <?php foreach ($order as $w): ?>
                 <td<?= $w === $todayW ? ' class="is-today"' : '' ?>>
                   <?php foreach ($g['days'][$w] ?? [] as $s): ?>
-                    <span class="tt__slot"><?= e(fmt_time($s['start_time'])) ?><br><small>to <?= e(fmt_time($s['end_time'])) ?></small></span>
+                    <span class="tt__slot"><?= e(fmt_time($s['start_time'])) ?><br><small>to <?= e(fmt_time($s['end_time'])) ?><?= is_overnight($s) ? ' next morning' : '' ?></small></span>
                   <?php endforeach; ?>
                 </td>
               <?php endforeach; ?>

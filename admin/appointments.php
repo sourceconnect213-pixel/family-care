@@ -87,7 +87,7 @@ $backUrl = 'appointments.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERV
 
 // Walk-in: sessions for chosen date (default today)
 $walkDate = $isDate($date) ? $date : date('Y-m-d');
-$walkSessions = array_filter(sessions_on($walkDate), fn($r) => $r['state'] !== 'leave');
+$walkSessions = array_filter(sessions_on($walkDate), fn($r) => !in_array($r['state'], ['leave', 'walkin'], true));
 
 admin_header('Appointments', 'appointments');
 ?>

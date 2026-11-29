@@ -1,0 +1,7 @@
+# CVs and documents sent through the website: never served directly (admins download them through admin/download.php)
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Deny from all
+</IfModule>

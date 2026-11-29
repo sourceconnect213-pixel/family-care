@@ -8,6 +8,8 @@ if (is_post()) {
     if (($_POST['action'] ?? '') === 'toggle') {
         db()->prepare('UPDATE doctors SET active = 1 - active WHERE id = ?')->execute([$id]);
         flash('success', 'Doctor visibility updated.');
+    } elseif (($_POST['action'] ?? '') === 'delete' && !is_main_admin()) {
+        flash('error', 'Only the main admin can delete doctors. You can hide them instead.');
     } elseif (($_POST['action'] ?? '') === 'delete') {
         $st = db()->prepare("SELECT COUNT(*) FROM appointments WHERE doctor_id = ?");
         $st->execute([$id]);
@@ -37,11 +39,11 @@ admin_header('Doctors & sessions', 'doctors');
     <?php foreach ($list as $d): $sch = doctor_schedules((int)$d['id'], false); ?>
       <tr class="<?= $d['active'] ? '' : 'is-muted' ?>">
         <td class="avatar-cell"><?= doctor_avatar($d) ?></td>
-        <td><strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong><br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?></small></td>
+        <td><strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong><br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?><?= $d['booking_mode'] === 'walkin' ? ', walk-in OPD' : '' ?></small></td>
         <td>
-          <?php if (!$sch): ?><span class="warn">No sessions: patients can't book</span><?php endif; ?>
+          <?php if (!$sch): ?><span class="warn">No sessions: patients are asked to call</span><?php endif; ?>
           <?php foreach ($sch as $s): ?>
-            <span class="chip<?= $s['active'] ? '' : ' chip--off' ?>"><?= e(WEEKDAYS_SHORT[(int)$s['weekday']]) ?> <?= e(fmt_time($s['start_time'])) ?></span>
+            <span class="chip<?= $s['active'] ? '' : ' chip--off' ?>"><?= e(WEEKDAYS_SHORT[(int)$s['weekday']]) ?> <?= e(fmt_time($s['start_time'])) ?><?= is_overnight($s) ? ' (night)' : '' ?></span>
           <?php endforeach; ?>
         </td>
         <td class="nowrap"><?= e(money($d['fee'])) ?></td>
@@ -53,10 +55,10 @@ admin_header('Doctors & sessions', 'doctors');
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="action" value="toggle">
             <button class="btn btn--ghost btn--small" type="submit"><?= $d['active'] ? 'Hide' : 'Show' ?></button>
           </form>
-          <form method="post" class="inline" onsubmit="return confirm('Delete <?= e(addslashes($d['name'])) ?>? This can\'t be undone.')">
+          <?php if (is_main_admin()): ?><form method="post" class="inline" onsubmit="return confirm('Delete <?= e(addslashes($d['name'])) ?>? This can\'t be undone.')">
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="action" value="delete">
             <button class="btn btn--danger btn--small" type="submit">Delete</button>
-          </form>
+          </form><?php endif; ?>
         </td>
       </tr>
     <?php endforeach; ?>

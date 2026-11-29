@@ -4,7 +4,7 @@ require __DIR__ . '/includes/functions.php';
 $specId = (int)($_GET['specialty'] ?? 0) ?: null;
 $q = trim((string)($_GET['q'] ?? ''));
 $list = doctors($specId, $q);
-$specs = specialties();
+$specs = specialties_in_use();
 
 $pageTitle = 'Doctors';
 $active = 'doctors';

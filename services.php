@@ -1,9 +1,7 @@
 <?php
 require __DIR__ . '/includes/functions.php';
 
-$specs = specialties();
-$counts = [];
-foreach (doctors() as $d) $counts[$d['specialty_id']] = ($counts[$d['specialty_id']] ?? 0) + 1;
+$specs = specialties_in_use();
 $general = services();
 
 $pageTitle = 'Services';
@@ -12,6 +10,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-hero">
   <div class="wrap">
+    <?= breadcrumbs([['Home', 'index.php'], ['Services']]) ?>
     <h1>Our services</h1>
     <p class="lead">Specialist channelling, tests, emergency care and more, under one roof in <?= e(setting('hospital_town')) ?>.</p>
   </div>
@@ -20,12 +19,12 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap">
     <h2 class="section__title">Medical &amp; surgical services</h2>
     <ul class="spec-list">
-      <?php foreach ($specs as $s): $n = (int)($counts[$s['id']] ?? 0); ?>
+      <?php foreach ($specs as $s): $n = (int)$s['doctor_count']; ?>
         <li>
-          <a href="doctors.php?specialty=<?= (int)$s['id'] ?>">
+          <a href="specialty.php?id=<?= (int)$s['id'] ?>">
             <strong><?= e($s['name']) ?></strong>
             <span><?= e($s['description']) ?></span>
-            <em><?= $n ? $n . ' ' . ($n === 1 ? 'doctor' : 'doctors') . ' channelling' : 'Call to ask' ?></em>
+            <em><?= $n . ' ' . ($n === 1 ? 'doctor' : 'doctors') ?></em>
           </a>
         </li>
       <?php endforeach; ?>
@@ -35,6 +34,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section section--mist">
   <div class="wrap">
     <h2 class="section__title">General services</h2>
+    <p><a class="btn btn--navy" href="health-checks.php">See health check packages</a></p>
     <ul class="spec-list spec-list--plain">
       <?php foreach ($general as $s): ?>
         <li id="service-<?= (int)$s['id'] ?>"><div><strong><?= e($s['name']) ?></strong><span><?= e($s['description']) ?></span></div></li>

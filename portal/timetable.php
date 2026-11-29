@@ -15,7 +15,7 @@ portal_header('My timetable', 'timetable');
     <thead><tr><th>Day</th><th>Time</th><th>Max patients</th><th>Minutes per patient</th><th>Room</th></tr></thead>
     <tbody>
     <?php foreach ($schedules as $s): ?>
-      <tr><td><strong><?= e(WEEKDAYS[(int)$s['weekday']]) ?></strong></td><td><?= e(fmt_time($s['start_time'])) ?> – <?= e(fmt_time($s['end_time'])) ?></td><td><?= (int)$s['max_patients'] ?></td><td><?= (int)$s['minutes_per_patient'] ?></td><td><?= e($s['room']) ?></td></tr>
+      <tr><td><strong><?= e(WEEKDAYS[(int)$s['weekday']]) ?></strong></td><td><?= e(session_range($s)) ?></td><td><?= (int)$s['max_patients'] ?></td><td><?= (int)$s['minutes_per_patient'] ?></td><td><?= e($s['room']) ?></td></tr>
     <?php endforeach; ?>
     </tbody>
   </table>

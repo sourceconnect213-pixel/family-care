@@ -46,7 +46,7 @@ $st = db()->prepare("SELECT * FROM appointments WHERE schedule_id = ? AND appt_d
     <div>
       <h1><?= e(setting('hospital_name')) ?>, <?= e(setting('hospital_town')) ?></h1>
       <h2><?= e($s['doctor_name']) ?> · <?= e($s['specialty'] ?? '') ?></h2>
-      <span class="muted"><?= e(fmt_date($date)) ?>, <?= e(fmt_time($s['start_time'])) ?> – <?= e(fmt_time($s['end_time'])) ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?> · <?= count($list) ?> patients</span>
+      <span class="muted"><?= e(fmt_date($date)) ?>, <?= e(session_range($s)) ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?> · <?= count($list) ?> patients</span>
     </div>
   </header>
   <?php if (!$list): ?><p class="muted">No patients booked.</p><?php else: ?>

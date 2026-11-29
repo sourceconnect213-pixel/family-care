@@ -16,10 +16,11 @@ $recent = $pdo->query('SELECT a.*, d.name AS doctor_name FROM appointments a JOI
 admin_header('Dashboard', 'dashboard');
 ?>
 <p class="muted"><?= e(fmt_date($today)) ?></p>
+<?php $newMsgs = new_enquiry_count(); ?>
 <div class="tiles">
+  <a class="tile<?= $newMsgs ? ' tile--alert' : '' ?>" href="inbox.php"><strong><?= $newMsgs ?></strong><span>New website <?= $newMsgs === 1 ? 'message' : 'messages' ?></span></a>
   <a class="tile" href="appointments.php?date=<?= e($today) ?>"><strong><?= $todayCount ?></strong><span>Patients booked today</span></a>
   <a class="tile" href="appointments.php?from=<?= e(date('Y-m-d', strtotime('+1 day'))) ?>&amp;to=<?= e(date('Y-m-d', strtotime('+7 days'))) ?>"><strong><?= $weekCount ?></strong><span>Booked for the next 7 days</span></a>
-  <div class="tile"><strong><?= $newToday ?></strong><span>New bookings made today</span></div>
   <a class="tile" href="doctors.php"><strong><?= $doctorCount ?></strong><span>Active doctors</span></a>
 </div>
 
@@ -36,13 +37,13 @@ admin_header('Dashboard', 'dashboard');
     <tbody>
     <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
       <tr>
-        <td class="nowrap"><?= e(fmt_time($s['start_time'])) ?> – <?= e(fmt_time($s['end_time'])) ?></td>
+        <td class="nowrap"><?= e(session_range($s)) ?></td>
         <td><strong><?= e($s['doctor_name']) ?></strong><br><small class="muted"><?= e($s['specialty'] ?? '') ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?></small></td>
         <td>
           <div class="meter" role="img" aria-label="<?= (int)$r['booked'] ?> of <?= (int)$s['max_patients'] ?> booked"><span style="width: <?= min(100, round(100 * $r['booked'] / max(1, $s['max_patients']))) ?>%"></span></div>
           <small><?= (int)$r['booked'] ?> / <?= (int)$s['max_patients'] ?></small>
         </td>
-        <td><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave'][$r['state']] ?? '') ?></td>
+        <td><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
         <td class="nowrap">
           <a href="appointments.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>">Patients</a> ·
           <a href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>" target="_blank">Print list</a>

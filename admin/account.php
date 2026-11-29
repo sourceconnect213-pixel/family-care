@@ -2,6 +2,9 @@
 require __DIR__ . '/_layout.php';
 $me = require_admin();
 $pdo = db();
+$isMain = $me['role'] === 'main';
+
+$mainCount = fn() => (int)$pdo->query("SELECT COUNT(*) FROM admins WHERE role = 'main'")->fetchColumn();
 
 if (is_post()) {
     verify_csrf();
@@ -18,34 +21,104 @@ if (is_post()) {
             session_regenerate_id(true);
             flash('success', 'Password changed.');
         }
-    } elseif ($action === 'add') {
+        redirect('account.php');
+    }
+
+    // Everything below manages other people's accounts: main admin only
+    if (!$isMain) { flash('error', 'Only the main admin can manage staff accounts.'); redirect('account.php'); }
+    $id = (int)($_POST['admin_id'] ?? 0);
+    $st = $pdo->prepare('SELECT * FROM admins WHERE id = ?');
+    $st->execute([$id]);
+    $target = $st->fetch();
+
+    if ($action === 'add') {
         $u = strtolower(trim((string)($_POST['username'] ?? '')));
         $n = trim((string)($_POST['name'] ?? ''));
         $p = (string)($_POST['password'] ?? '');
+        $role = isset(ADMIN_ROLES[$_POST['role'] ?? '']) ? $_POST['role'] : 'staff';
         $exists = $pdo->prepare('SELECT 1 FROM admins WHERE username = ?');
         $exists->execute([$u]);
         if (!preg_match('/^[a-z0-9._-]{3,30}$/', $u)) flash('error', 'Username: 3–30 letters, numbers, dots or dashes.');
         elseif ($exists->fetchColumn()) flash('error', 'That username is taken.');
-        elseif ($n === '') flash('error', 'Enter the staff member\'s name.');
+        elseif ($n === '') flash('error', 'Enter the person\'s name.');
         elseif (strlen($p) < 8) flash('error', 'Password must be at least 8 characters.');
         else {
-            $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at) VALUES (?,?,?,?)')->execute([$u, $n, password_hash($p, PASSWORD_DEFAULT), date('Y-m-d H:i:s')]);
-            flash('success', "Account created for $n. Give them the username and password in person.");
+            $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?,?)')->execute([$u, $n, password_hash($p, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $role]);
+            flash('success', ADMIN_ROLES[$role] . " account created for $n. Give them the username and password in person.");
         }
-    } elseif ($action === 'delete') {
-        $id = (int)$_POST['admin_id'];
-        if ($id === (int)$me['id']) flash('error', 'You can\'t delete your own account.');
+    } elseif ($target && $action === 'role' && isset(ADMIN_ROLES[$_POST['role'] ?? ''])) {
+        if ($target['role'] === 'main' && $_POST['role'] !== 'main' && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
+        else {
+            $pdo->prepare('UPDATE admins SET role = ? WHERE id = ?')->execute([$_POST['role'], $id]);
+            flash('success', $target['name'] . ' is now ' . strtolower(ADMIN_ROLES[$_POST['role']]) . '.');
+        }
+    } elseif ($target && $action === 'reset') {
+        $p = (string)($_POST['password'] ?? '');
+        if (strlen($p) < 8) flash('error', 'New password must be at least 8 characters.');
+        else {
+            $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), $id]);
+            flash('success', 'Password reset for ' . $target['name'] . '. Give them the new password in person.');
+        }
+    } elseif ($target && $action === 'delete') {
+        if ($id === (int)$me['id']) flash('error', 'You can\'t remove your own account.');
+        elseif ($target['role'] === 'main' && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
         else { $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$id]); flash('success', 'Account removed.'); }
     }
     redirect('account.php');
 }
 
-$admins = $pdo->query('SELECT id, username, name, created_at FROM admins ORDER BY name')->fetchAll();
-admin_header('Staff accounts', 'account');
+$admins = $isMain ? $pdo->query("SELECT id, username, name, role, created_at, last_login_at FROM admins ORDER BY role = 'main' DESC, name")->fetchAll() : [];
+admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
 ?>
+<?php if ($isMain): ?>
+<section class="panel">
+  <h2>Who can sign in to the admin panel</h2>
+  <p class="muted"><strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
+  <div class="table-scroll">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Reset password</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($admins as $a): $self = (int)$a['id'] === (int)$me['id']; ?>
+      <tr>
+        <td><strong><?= e($a['name']) ?></strong><?= $self ? ' <small class="muted">(you)</small>' : '' ?></td>
+        <td><?= e($a['username']) ?></td>
+        <td>
+          <form method="post" class="inline-status">
+            <?= csrf_field() ?><input type="hidden" name="action" value="role"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">
+            <label class="sr-only" for="role-<?= (int)$a['id'] ?>">Role for <?= e($a['name']) ?></label>
+            <select id="role-<?= (int)$a['id'] ?>" name="role">
+              <?php foreach (ADMIN_ROLES as $k => $l): ?><option value="<?= e($k) ?>"<?= $a['role'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+            </select>
+            <button class="btn btn--ghost btn--small" type="submit">Save</button>
+          </form>
+        </td>
+        <td class="nowrap"><?= e(time_ago($a['last_login_at'])) ?></td>
+        <td>
+          <?php if (!$self): ?>
+          <form method="post" class="inline-status">
+            <?= csrf_field() ?><input type="hidden" name="action" value="reset"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">
+            <label class="sr-only" for="pw-<?= (int)$a['id'] ?>">New password for <?= e($a['name']) ?></label>
+            <input id="pw-<?= (int)$a['id'] ?>" type="password" name="password" minlength="8" placeholder="New password" autocomplete="new-password" required>
+            <button class="btn btn--ghost btn--small" type="submit">Reset</button>
+          </form>
+          <?php endif; ?>
+        </td>
+        <td><?php if (!$self): ?>
+          <form method="post" class="inline" onsubmit="return confirm('Remove <?= e(addslashes($a['name'])) ?>\'s account?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>"><button class="btn btn--danger btn--small">Remove</button></form>
+        <?php endif; ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Doctors sign in separately, at the doctor portal. Manage their logins in <a href="doctor_accounts.php">Doctor logins</a>.</p>
+</section>
+<?php endif; ?>
+
 <div class="two-col">
 <section class="panel">
   <h2>Change your password</h2>
+  <p class="muted">Signed in as <strong><?= e($me['name']) ?></strong> (<?= e(strtolower(ADMIN_ROLES[$me['role']] ?? $me['role'])) ?>).</p>
   <form method="post" class="stack">
     <?= csrf_field() ?><input type="hidden" name="action" value="password">
     <label>Current password <input type="password" name="current" required autocomplete="current-password"></label>
@@ -54,33 +127,23 @@ admin_header('Staff accounts', 'account');
     <div><button class="btn btn--navy" type="submit">Change password</button></div>
   </form>
 </section>
+<?php if ($isMain): ?>
 <section class="panel">
-  <h2>Add a staff account</h2>
+  <h2>Add an account</h2>
   <form method="post" class="stack">
     <?= csrf_field() ?><input type="hidden" name="action" value="add">
     <label>Name <input name="name" required></label>
     <label>Username <input name="username" required autocomplete="off"></label>
     <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Role
+      <select name="role">
+        <option value="staff">Staff (front desk)</option>
+        <option value="main">Main admin (full control)</option>
+      </select>
+    </label>
     <div><button class="btn btn--red" type="submit">Create account</button></div>
   </form>
 </section>
+<?php endif; ?>
 </div>
-<section class="panel">
-  <h2>Who can sign in</h2>
-  <table class="table">
-    <thead><tr><th>Name</th><th>Username</th><th>Created</th><th></th></tr></thead>
-    <tbody>
-    <?php foreach ($admins as $a): ?>
-      <tr>
-        <td><?= e($a['name']) ?><?= (int)$a['id'] === (int)$me['id'] ? ' <small class="muted">(you)</small>' : '' ?></td>
-        <td><?= e($a['username']) ?></td>
-        <td><?= e(fmt_date($a['created_at'], 'j M Y')) ?></td>
-        <td><?php if ((int)$a['id'] !== (int)$me['id']): ?>
-          <form method="post" class="inline" onsubmit="return confirm('Remove this account?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>"><button class="btn btn--danger btn--small">Remove</button></form>
-        <?php endif; ?></td>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
-</section>
 <?php admin_footer(); ?>

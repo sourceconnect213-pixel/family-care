@@ -50,8 +50,26 @@ $st->execute([$docId, $date]);
 $bySession = [];
 foreach ($st->fetchAll() as $a) $bySession[$a['schedule_id']][] = $a;
 
+$count = function (string $where, array $args) use ($pdo, $docId) {
+    $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE doctor_id = ? AND status <> 'cancelled' AND $where");
+    $st->execute([$docId, ...$args]);
+    return (int)$st->fetchColumn();
+};
+$todayCount = $count('appt_date = ?', [$today]);
+$weekCount = $count('appt_date > ? AND appt_date <= ?', [$today, date('Y-m-d', strtotime('+7 days'))]);
+$allUpcoming = $count('appt_date >= ?', [$today]);
+
 portal_header('My patients', 'patients');
 ?>
+<?php if ($doc['booking_mode'] === 'walkin'): ?>
+  <div class="alert alert--info">You're listed as an OPD (walk-in) doctor, so patients don't book you online. Your duty times are in <a href="timetable.php">My timetable</a>.</div>
+<?php endif; ?>
+<div class="tiles">
+  <a class="tile" href="?date=<?= e($today) ?>"><strong><?= $todayCount ?></strong><span>Patients today</span></a>
+  <div class="tile"><strong><?= $weekCount ?></strong><span>Next 7 days</span></div>
+  <div class="tile"><strong><?= $allUpcoming ?></strong><span>All upcoming bookings</span></div>
+  <div class="tile<?= $unseenTotal ? ' tile--alert' : '' ?>"><strong><?= $unseenTotal ?></strong><span>New since you last looked</span></div>
+</div>
 <?php if ($unseenTotal): ?>
   <div class="alert alert--new" role="status">
     <strong><?= $unseenTotal ?> new <?= $unseenTotal === 1 ? 'booking' : 'bookings' ?></strong> since you last looked:
@@ -91,7 +109,7 @@ portal_header('My patients', 'patients');
     <p class="muted">No patients booked for this date.</p>
   <?php endif; ?>
   <?php foreach ($bySession as $rows): $first = $rows[0]; $active = array_filter($rows, fn($r) => $r['status'] !== 'cancelled'); ?>
-    <h3><?= e(fmt_time($first['start_time'])) ?> – <?= e(fmt_time($first['end_time'])) ?> session<?= $first['room'] ? ', ' . e($first['room']) : '' ?> <span class="muted">· <?= count($active) ?> of <?= (int)$first['max_patients'] ?> booked</span></h3>
+    <h3><?= e(session_range($first)) ?> session<?= $first['room'] ? ', ' . e($first['room']) : '' ?> <span class="muted">· <?= count($active) ?> of <?= (int)$first['max_patients'] ?> booked</span></h3>
     <div class="table-scroll">
     <table class="table">
       <thead><tr><th>No.</th><th>Est. time</th><th>Patient</th><th>Phone</th><th>Note</th><th>Status</th><th></th></tr></thead>

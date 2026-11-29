@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/_layout.php';
-require_admin();
+require_main();
 
 $fields = [
     'hospital_name'      => ['Hospital name', 'text'],
@@ -11,6 +11,7 @@ $fields = [
     'emergency_phone'    => ['Emergency phone', 'text'],
     'email'              => ['Email', 'email'],
     'map_url'            => ['Google Maps link', 'url'],
+    'map_embed_url'      => ['Google Maps embed link (from Share → Embed a map: copy only the https://www.google.com/maps/embed?… part)', 'url'],
     'opening_hours'      => ['Opening hours (one per line)', 'textarea'],
     'hospital_fee'       => ['Hospital charge per appointment (Rs.)', 'number'],
     'booking_days_ahead' => ['How many days ahead patients can book', 'number'],
@@ -25,6 +26,7 @@ if (is_post()) {
         if ($type === 'number') $val = (string)max(0, (int)$val);
         if ($key === 'booking_days_ahead') $val = (string)min(180, max(1, (int)$val));
         if ($type === 'url' && $val !== '' && !preg_match('#^https?://#i', $val)) $val = '';
+        if ($key === 'map_embed_url' && preg_match('#src="([^"]+)"#', (string)($_POST[$key] ?? ''), $m)) $val = html_entity_decode($m[1]); // pasted the whole <iframe>
         $st->execute([$val, $key]);
     }
     flash('success', 'Settings saved.');

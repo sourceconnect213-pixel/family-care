@@ -1,4 +1,4 @@
-/* Family Care Hospital — admin panel */
+/* F Care Hospital — admin panel */
 :root {
   --navy: #0B2265; --navy-deep: #06164A; --navy-soft: #1D3A8A;
   --red: #E30613; --red-dark: #B5040F;
@@ -148,3 +148,53 @@ a.tile:hover { border-color: var(--navy); }
 .thumb { width: 120px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 textarea.tall { min-height: 260px; line-height: 1.55; }
 .help { font-weight: 400; color: var(--muted); font-size: .85rem; }
+
+/* v4 */
+.side__group { display: block; font: 500 .72rem var(--font-head); color: #8FA2D6; padding: 14px 12px 4px; letter-spacing: .02em; }
+.side nav a { padding: 8px 12px; }
+.side nav a.has-new { color: #fff; font-weight: 600; }
+.side nav a.has-new::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-left: 8px; vertical-align: .1em; }
+@media (max-width: 860px) { .side__group { display: none; } }
+.badge--new { background: var(--red); color: #fff; }
+.badge--in_progress { background: #FFF1D6; color: #7A4A00; }
+.badge--done { background: #E2F4EA; color: #0A5B36; }
+.kind { font-size: .82rem; font-weight: 600; color: var(--navy); background: var(--mist); padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+.msg { white-space: pre-wrap; background: #F7F8FB; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin: 0; font: inherit; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0 0 18px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.status-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-buttons .is-current { outline: 3px solid var(--navy); outline-offset: 1px; }
+.hint { font-size: .85rem; color: var(--muted); font-weight: 400; margin: 4px 0 0; }
+.tile--alert { border-top-color: var(--red); }
+.login-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.2fr) auto auto; gap: 8px; align-items: center; }
+.login-row input { padding: .45em .6em; }
+@media (max-width: 1100px) { .login-row { grid-template-columns: 1fr 1fr; } }
+.side__foot small { color: #FFB3B7; }
+.profile-preview { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+.profile-preview .shield { --s: 72px; }
+.issue-all { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.linkbtn { background: none; border: 0; padding: 0; margin-top: 4px; font: inherit; font-size: .85rem; color: var(--navy-soft); text-decoration: underline; cursor: pointer; }
+.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.slip { background: #fff; border: 2px dashed #B9C4DA; border-radius: 8px; padding: 18px 20px; break-inside: avoid; }
+.slip header { display: flex; gap: 10px; align-items: center; border-bottom: 3px solid var(--red); padding-bottom: 10px; margin-bottom: 12px; }
+.slip header strong { display: block; font-family: var(--font-head); color: var(--navy); font-size: .95rem; }
+.slip header span { font-size: .8rem; color: var(--muted); }
+.slip__name { font: 600 1.15rem var(--font-head); color: var(--navy); margin: 0 0 10px; }
+.slip__name small { display: block; font: 400 .85rem var(--font-body); color: var(--muted); }
+.slip dl { margin: 0 0 10px; display: grid; gap: 6px; }
+.slip dt { font-size: .8rem; color: var(--muted); }
+.slip dd { margin: 0; font-weight: 600; word-break: break-all; }
+.slip__code { font: 600 1.15rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: .03em; color: var(--ink); }
+.slip__note { font-size: .82rem; color: var(--muted); margin: 0; }
+@media print {
+  body.admin { display: block; background: #fff; }
+  .side, .slips-head, .main__title { display: none !important; }
+  .main { padding: 0; }
+  .slips { grid-template-columns: 1fr 1fr; }
+}
+/* The side menu got long: scroll the whole sidebar instead of hiding items behind the footer */
+@media (min-width: 861px) {
+  .side { overflow-y: auto; }
+  .side nav { flex: 1 0 auto; overflow: visible; }
+}

@@ -144,7 +144,7 @@ function current_admin(): ?array
     if (empty($_SESSION['admin_id'])) return null;
     static $admin = false;
     if ($admin === false) {
-        $st = db()->prepare('SELECT id, username, name FROM admins WHERE id = ?');
+        $st = db()->prepare('SELECT id, username, name, role FROM admins WHERE id = ?');
         $st->execute([$_SESSION['admin_id']]);
         $admin = $st->fetch() ?: null;
     }
@@ -163,6 +163,88 @@ function require_admin(): array
     }
     $_SESSION['admin_seen'] = time();
     return $a;
+}
+
+const ADMIN_ROLES = ['main' => 'Main admin', 'staff' => 'Staff'];
+
+function is_main_admin(): bool
+{
+    return (current_admin()['role'] ?? '') === 'main';
+}
+
+/** Pages only the main admin may open: staff accounts, doctor logins, hospital settings, SMS */
+function require_main(): array
+{
+    $a = require_admin();
+    if ($a['role'] !== 'main') {
+        flash('error', 'Only the main admin can open that page.');
+        redirect('index.php');
+    }
+    return $a;
+}
+
+/**
+ * Create or change a doctor's portal login.
+ * @return string|null error message, or null when saved
+ */
+function save_doctor_login(int $doctorId, string $username, string $password, bool $enabled): ?string
+{
+    $pdo = db();
+    $doc = get_doctor($doctorId, false);
+    if (!$doc) return 'Doctor not found.';
+    $username = strtolower(trim($username));
+    $taken = $pdo->prepare('SELECT 1 FROM doctors WHERE username = ? AND id <> ?');
+    $taken->execute([$username, $doctorId]);
+    if (!preg_match('/^[a-z0-9._-]{3,30}$/', $username)) return 'Username: 3–30 letters, numbers, dots or dashes.';
+    if ($taken->fetchColumn()) return 'Another doctor already uses that username.';
+    if ($password !== '' && strlen($password) < 8) return 'Password must be at least 8 characters.';
+    if ($enabled && $password === '' && empty($doc['password_hash'])) return 'Set a password to turn on this doctor\'s login.';
+    $pdo->prepare('UPDATE doctors SET username = ?, login_enabled = ? WHERE id = ?')->execute([$username, $enabled ? 1 : 0, $doctorId]);
+    // A password chosen by the admin is temporary: the doctor picks their own at first sign-in
+    if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 1 WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
+    return null;
+}
+
+/** Easy-to-read temporary password, e.g. "Kp7m-Q2xw-9Rt" */
+function temp_password(): string
+{
+    $chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $out = '';
+    for ($i = 0; $i < 12; $i++) {
+        if ($i === 4 || $i === 8) $out .= '-';
+        $out .= $chars[random_int(0, strlen($chars) - 1)];
+    }
+    return $out;
+}
+
+/**
+ * Give doctors a username (if missing), a new temporary password and switch their login on.
+ * @return array slips: [['name', 'specialty', 'username', 'password'], ...] — shown once, never stored in plain text
+ */
+function issue_doctor_logins(array $doctorIds): array
+{
+    $slips = [];
+    foreach ($doctorIds as $id) {
+        $doc = get_doctor((int)$id, false);
+        if (!$doc) continue;
+        $username = $doc['username'] ?: suggest_doctor_username($doc['name'], (int)$doc['id']);
+        $password = temp_password();
+        if (save_doctor_login((int)$doc['id'], $username, $password, true) === null) {
+            $slips[] = ['name' => $doc['name'], 'specialty' => $doc['specialty'], 'username' => $username, 'password' => $password];
+        }
+    }
+    return $slips;
+}
+
+/** "3 hours ago", "2 days ago", "never" */
+function time_ago(?string $when): string
+{
+    if (!$when) return 'Never';
+    $d = time() - strtotime($when);
+    if ($d < 3600) return max(1, intdiv($d, 60)) . ' min ago';
+    if ($d < 86400) return intdiv($d, 3600) . ' hours ago';
+    if ($d < 86400 * 30) return intdiv($d, 86400) . ' days ago';
+    return fmt_date($when, 'j M Y');
 }
 
 function admin_count(): int
@@ -235,7 +317,7 @@ function booked_count(int $scheduleId, string $date): int
 
 /**
  * State of one session on one date.
- * Returns ['state' => open|full|closed|leave|invalid, 'booked' => n, 'next' => n|null, 'leave' => reason]
+ * Returns ['state' => open|full|closed|leave|walkin|invalid, 'booked' => n, 'next' => n|null, 'leave' => reason]
  */
 function session_state(array $sch, string $date): array
 {
@@ -244,6 +326,7 @@ function session_state(array $sch, string $date): array
 
     $leave = is_on_leave((int)$sch['doctor_id'], (int)$sch['id'], $date);
     if ($leave) return ['state' => 'leave', 'leave' => $leave['reason'] ?: 'Doctor not available'] + $out;
+    if (doctor_mode((int)$sch['doctor_id']) === 'walkin') return ['state' => 'walkin'] + $out;
 
     $out['booked'] = booked_count((int)$sch['id'], $date);
     $cutoff = strtotime("$date {$sch['start_time']}") - 60 * (int)setting('close_before_min', '30');
@@ -257,6 +340,91 @@ function session_state(array $sch, string $date): array
         $out['next'] = next_number((int)$sch['id'], $date);
     }
     return $out;
+}
+
+/** 'walkin' doctors (OPD) don't take bookings; 'channel' doctors do */
+function doctor_mode(int $doctorId): string
+{
+    static $cache = [];
+    if (!isset($cache[$doctorId])) {
+        $st = db()->prepare('SELECT booking_mode FROM doctors WHERE id = ?');
+        $st->execute([$doctorId]);
+        $cache[$doctorId] = (string)($st->fetchColumn() ?: 'channel');
+    }
+    return $cache[$doctorId];
+}
+
+/** A session whose end time is earlier than its start finishes the next morning (night duty) */
+function is_overnight(array $sch): bool
+{
+    return $sch['end_time'] < $sch['start_time'];
+}
+
+function session_start_ts(array $sch, string $date): int
+{
+    return strtotime("$date {$sch['start_time']}");
+}
+
+function session_end_ts(array $sch, string $date): int
+{
+    return strtotime("$date {$sch['end_time']}") + (is_overnight($sch) ? 86400 : 0);
+}
+
+/** "9.00 pm – 6.00 am (next morning)" */
+function session_range(array $sch): string
+{
+    return fmt_time($sch['start_time']) . ' – ' . fmt_time($sch['end_time']) . (is_overnight($sch) ? ' (next morning)' : '');
+}
+
+/** Doctors on duty right now, including night shifts that started yesterday */
+function on_duty_now(?string $mode = 'walkin', ?int $now = null): array
+{
+    $now = $now ?? time();
+    $out = [];
+    foreach ([date('Y-m-d', $now - 86400), date('Y-m-d', $now)] as $date) {
+        foreach (sessions_on($date) as $r) {
+            $s = $r['schedule'];
+            if ($mode && $s['booking_mode'] !== $mode) continue;
+            if ($r['state'] === 'leave') continue;
+            if (session_start_ts($s, $date) <= $now && $now < session_end_ts($s, $date)) $out[] = $r;
+        }
+    }
+    return $out;
+}
+
+/** Next duty shift for walk-in doctors, for "next doctor from…" */
+function next_duty(?string $mode = 'walkin'): ?array
+{
+    $now = time();
+    for ($i = 0; $i <= 7; $i++) {
+        $date = date('Y-m-d', strtotime("today +$i days"));
+        foreach (sessions_on($date) as $r) {
+            $s = $r['schedule'];
+            if ($mode && $s['booking_mode'] !== $mode) continue;
+            if ($r['state'] !== 'leave' && session_start_ts($s, $date) > $now) return $r;
+        }
+    }
+    return null;
+}
+
+/** Specialties that have at least one active doctor (what patients should see) */
+function specialties_in_use(): array
+{
+    return db()->query('SELECT s.*, COUNT(d.id) AS doctor_count FROM specialties s JOIN doctors d ON d.specialty_id = s.id AND d.active = 1
+        GROUP BY s.id ORDER BY s.sort_order, s.name')->fetchAll();
+}
+
+function get_specialty(int $id): ?array
+{
+    $st = db()->prepare('SELECT * FROM specialties WHERE id = ?');
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+/** Lines of text → array of non-empty trimmed lines */
+function lines(?string $text): array
+{
+    return array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$text)), 'strlen'));
 }
 
 function next_number(int $scheduleId, string $date): int
@@ -294,7 +462,7 @@ function upcoming_sessions(int $doctorId): array
 /** All sessions running on a given date (for the "today" board and admin dashboard) */
 function sessions_on(string $date): array
 {
-    $st = db()->prepare('SELECT sc.*, d.name AS doctor_name, d.photo, sp.name AS specialty
+    $st = db()->prepare('SELECT sc.*, d.name AS doctor_name, d.photo, d.booking_mode, sp.name AS specialty
         FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
         WHERE sc.active = 1 AND d.active = 1 AND sc.weekday = ? ORDER BY sc.start_time, d.name');
     $st->execute([weekday_of($date)]);
@@ -364,6 +532,7 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
                 'closed'  => 'Booking for this session has closed. Pick another session.',
                 'leave'   => 'The doctor is not available for this session. Pick another session.',
                 'invalid' => 'The doctor does not hold this session on that date.',
+                'walkin'  => 'This is an OPD doctor. No booking is needed: just walk in during duty hours.',
             ][$state['state']] ?? 'This session can\'t be booked.';
             return ['ok' => false, 'error' => $msg];
         }
@@ -467,6 +636,10 @@ function require_doctor(): array
         redirect('login.php');
     }
     $_SESSION['doctor_seen'] = time();
+    if (!empty($d['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'password.php') {
+        flash('info', 'Welcome! Please choose your own password before you continue.');
+        redirect('password.php');
+    }
     return $d;
 }
 
@@ -585,11 +758,52 @@ function stat_value(string $n): string
 {
     return strtr(setting("stat{$n}_value"), [
         '{doctors}'     => (string)count(doctors()),
-        '{specialties}' => (string)count(specialties()),
+        '{specialties}' => (string)count(specialties_in_use()),
     ]);
 }
 
 function tel(string $phone): string
 {
     return 'tel:' . preg_replace('/[^\d+]/', '', $phone);
+}
+require_once __DIR__ . '/forms.php';
+
+/** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */
+function breadcrumbs(array $items): string
+{
+    $html = '<nav class="crumbs" aria-label="You are here"><ol>';
+    foreach ($items as $i => $it) {
+        $last = $i === count($items) - 1;
+        $html .= '<li>' . (!$last && isset($it[1]) ? '<a href="' . e(base_url($it[1])) . '">' . e($it[0]) . '</a>' : '<span aria-current="page">' . e($it[0]) . '</span>') . '</li>';
+    }
+    return $html . '</ol></nav>';
+}
+
+/** Weekly duty roster for walk-in doctors: [weekday => [[schedule + doctor_name], ...]] ordered Mon..Sun */
+function duty_roster(?int $specialtyId = null): array
+{
+    $sql = "SELECT sc.*, d.name AS doctor_name FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id
+        WHERE sc.active = 1 AND d.active = 1 AND d.booking_mode = 'walkin'" . ($specialtyId ? ' AND d.specialty_id = ' . (int)$specialtyId : '') . '
+        ORDER BY sc.start_time, d.name';
+    $out = [];
+    foreach ([1, 2, 3, 4, 5, 6, 0] as $w) $out[$w] = [];
+    foreach (db()->query($sql) as $s) $out[(int)$s['weekday']][] = $s;
+    return $out;
+}
+
+/** Specialty id for the walk-in OPD (the specialty most walk-in doctors belong to) */
+function opd_specialty_id(): ?int
+{
+    $id = db()->query("SELECT specialty_id FROM doctors WHERE booking_mode = 'walkin' AND active = 1 AND specialty_id IS NOT NULL
+        GROUP BY specialty_id ORDER BY COUNT(*) DESC LIMIT 1")->fetchColumn();
+    return $id ? (int)$id : null;
+}
+
+/** First open session for a channelling doctor, or null */
+function next_open_session(int $doctorId): ?array
+{
+    foreach (upcoming_sessions($doctorId) as $sessions) {
+        foreach ($sessions as $r) if ($r['state'] === 'open') return $r;
+    }
+    return null;
 }
