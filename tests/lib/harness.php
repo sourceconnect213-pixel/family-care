@@ -1,0 +1,55 @@
+<?php
+/**
+ * Tiny test harness: test(), assert_*(), and a shutdown summary that sets the exit code.
+ * Each tests/*_test.php file is run in its own process by tests/run.php.
+ */
+
+date_default_timezone_set('Asia/Colombo');
+
+final class AssertionFailed extends Exception
+{
+}
+
+$GLOBALS['fc_tests'] = ['passed' => 0, 'failed' => 0];
+
+function test(string $name, callable $fn): void
+{
+    try {
+        $fn();
+        $GLOBALS['fc_tests']['passed']++;
+        echo "PASS $name\n";
+    } catch (Throwable $e) {
+        $GLOBALS['fc_tests']['failed']++;
+        echo "FAIL $name: " . str_replace("\n", ' ', $e->getMessage()) . "\n";
+    }
+}
+
+function assert_same(mixed $expected, mixed $actual, string $msg = ''): void
+{
+    if ($expected !== $actual) {
+        throw new AssertionFailed(($msg !== '' ? "$msg: " : '') . 'expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
+    }
+}
+
+function assert_true(bool $cond, string $msg = ''): void
+{
+    if (!$cond) throw new AssertionFailed($msg !== '' ? $msg : 'expected true');
+}
+
+function assert_contains(string $haystack, string $needle): void
+{
+    if (!str_contains($haystack, $needle)) {
+        throw new AssertionFailed('expected to find ' . var_export($needle, true) . ' in ' . var_export(mb_substr($haystack, 0, 200), true));
+    }
+}
+
+function assert_not_contains(string $haystack, string $needle): void
+{
+    if (str_contains($haystack, $needle)) {
+        throw new AssertionFailed('expected not to find ' . var_export($needle, true));
+    }
+}
+
+register_shutdown_function(function () {
+    if ($GLOBALS['fc_tests']['failed'] > 0) exit(1);
+});
