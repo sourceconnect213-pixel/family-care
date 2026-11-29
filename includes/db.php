@@ -51,6 +51,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 2) db_migrate_v2($pdo, $auto, $text, $long, $engine);
     if ($version < 3) db_migrate_v3($pdo, $auto, $text, $long, $engine);
     if ($version < 4) db_migrate_v4($pdo, $auto, $text, $long, $engine);
+    if ($version < 5) db_migrate_v5($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -185,12 +186,12 @@ function db_migrate_v2(PDO $pdo, string $auto, string $text, string $long, strin
 function db_seed(PDO $pdo): void
 {
     $settings = [
-        'hospital_name'      => 'Family Care Hospital',
+        'hospital_name'      => 'F Care Hospital',
         'hospital_town'      => 'Kelaniya',
         'tagline'            => 'Channel your doctor without the queue.',
         'phone'              => '+94 11 000 0000',
         'emergency_phone'    => '+94 11 000 0000',
-        'email'              => 'info@familycare.lk',
+        'email'              => 'info@fcarehospital.lk',
         'address'            => 'Kandy Road, Kelaniya, Sri Lanka',
         'opening_hours'      => "OPD: open daily, 7.00 am – 10.00 pm\nPharmacy & laboratory: 24 hours",
         'hospital_fee'       => '600',
@@ -277,7 +278,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
     $note = "\n\n(Sample text. Edit this page in Admin → Website pages.)";
     $pages = [
         ['about', 'About us', 'A family hospital in Kelaniya, with specialist channelling, a 24-hour pharmacy and laboratory under one roof.',
-            "Family Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, pharmacists and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
+            "F Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, pharmacists and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
         ['laboratory', 'Laboratory', 'Blood tests, urine tests and more, with reports the same day for most tests.',
             "Our laboratory runs routine and special tests, including full blood count, blood sugar, lipid profile, liver and kidney function, thyroid tests and urine analysis.\n\nMost reports are ready the same day. Ask at the counter about fasting before your test.$note"],
         ['pharmacy', 'Pharmacy', 'A 24-hour pharmacy for prescriptions from our doctors and others.',
@@ -474,7 +475,7 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
         'academy_name'       => 'Institute of Health & Technology',
         'academy_short'      => 'IHT',
         'academy_tagline'    => 'Where health care professionals equip',
-        'academy_intro'      => 'The Institute of Health & Technology is the training arm of Family Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and pharmacists.',
+        'academy_intro'      => 'The Institute of Health & Technology is the training arm of F Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and pharmacists.',
         'academy_highlights' => "Hands-on training inside a working hospital\nTaught by practising doctors and nurses\nSmall classes and personal guidance\nCertificates recognised by employers",
         'academy_phone'      => '',
         'academy_email'      => '',
@@ -487,4 +488,19 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
     $pdo->exec("UPDATE settings SET svalue = 'Doctors' WHERE skey = 'stat2_label' AND svalue = 'Specialist doctors'");
 
     $pdo->exec("UPDATE settings SET svalue = '4' WHERE skey = 'schema_version'");
+}
+
+/** Version 5: the hospital is called "F Care Hospital" (as on its logo) */
+function db_migrate_v5(PDO $pdo): void
+{
+    $old = 'Family Care Hospital';
+    $new = 'F Care Hospital';
+    $pdo->prepare('UPDATE settings SET svalue = REPLACE(svalue, ?, ?)')->execute([$old, $new]);
+    foreach (['pages' => ['title', 'summary', 'body'], 'posts' => ['title', 'summary', 'body'], 'courses' => ['description'], 'specialties' => ['description', 'intro']] as $table => $cols) {
+        foreach ($cols as $col) $pdo->prepare("UPDATE $table SET $col = REPLACE($col, ?, ?)")->execute([$old, $new]);
+    }
+    // placeholders that carried the old name
+    $pdo->exec("UPDATE settings SET svalue = 'info@fcarehospital.lk' WHERE skey = 'email' AND svalue = 'info@familycare.lk'");
+    $pdo->exec("UPDATE settings SET svalue = 'FCare' WHERE skey = 'sms_sender_id' AND svalue = 'FamilyCare'");
+    $pdo->exec("UPDATE settings SET svalue = '5' WHERE skey = 'schema_version'");
 }

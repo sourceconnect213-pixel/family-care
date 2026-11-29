@@ -30,7 +30,7 @@ $pdo->prepare("INSERT INTO doctors (name, specialty_id, qualifications, bio, fee
 $demoId = (int)$pdo->lastInsertId();
 $sst = $pdo->prepare("INSERT INTO schedules (doctor_id, weekday, start_time, end_time, max_patients, minutes_per_patient, room, active) VALUES (?, ?, '16:00', '19:00', 20, 9, 'Room 2', 1)");
 foreach ([0, 1, 2, 3, 4, 5, 6] as $w) $sst->execute([$demoId, $w]);
-$pdo->exec("UPDATE settings SET svalue = 'FamilyCare' WHERE skey = 'sms_sender_id'");
+$pdo->exec("UPDATE settings SET svalue = 'FCare' WHERE skey = 'sms_sender_id'");
 $pdo->exec("UPDATE settings SET svalue = '0770000000' WHERE skey = 'official_number'");
 
 $names = ['Nimali Perera', 'Kasun Fernando', 'Dilani Jayasinghe', 'Ruwan Silva', 'Ishara Bandara', 'Chamara Wijesinghe',

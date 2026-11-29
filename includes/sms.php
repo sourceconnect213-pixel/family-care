@@ -88,7 +88,7 @@ function sms_log(?int $appointmentId, string $to, string $kind, string $message,
         ->execute([$appointmentId, $to, $kind, $message, $status, $response, date('Y-m-d H:i:s')]);
 }
 
-/** Short hospital name for SMS, e.g. "Family Care Hospital Kelaniya" */
+/** Short hospital name for SMS, e.g. "F Care Hospital Kelaniya" */
 function sms_signature(): string
 {
     return setting('hospital_name') . ' ' . setting('hospital_town');

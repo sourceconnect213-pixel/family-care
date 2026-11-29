@@ -136,7 +136,7 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<section class="stats" aria-label="Family Care in numbers">
+<section class="stats" aria-label="<?= e(setting('hospital_name')) ?> in numbers">
   <div class="wrap stats__grid">
     <?php foreach ([1, 2, 3, 4] as $n): if (setting("stat{$n}_label") === '') continue; ?>
       <div class="stat"><strong><?= e(stat_value((string)$n)) ?></strong><span><?= e(setting("stat{$n}_label")) ?></span></div>

@@ -57,7 +57,7 @@ admin_header('SMS messages', 'sms');
         <?php foreach (SMS_PROVIDERS as $k => $l): ?><option value="<?= e($k) ?>"<?= setting('sms_provider') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
       </select>
     </label>
-    <label>Sender ID <span class="secret-note">(approved by the provider)</span><input name="sms_sender_id" value="<?= e(setting('sms_sender_id')) ?>" maxlength="11" placeholder="FamilyCare"></label>
+    <label>Sender ID <span class="secret-note">(approved by the provider)</span><input name="sms_sender_id" value="<?= e(setting('sms_sender_id')) ?>" maxlength="11" placeholder="FCare"></label>
     <label>User ID <span class="secret-note">(Notify.lk only)</span><input name="sms_user_id" value="<?= e(setting('sms_user_id')) ?>" autocomplete="off"></label>
     <label>API key / token <span class="secret-note"><?= $hasKey ? '(saved, leave empty to keep)' : '' ?></span><input type="password" name="sms_api_key" autocomplete="off" placeholder="<?= $hasKey ? '••••••••' : '' ?>"></label>
     <label class="span-2">Hospital's official number <span class="secret-note">(gets the channelling alerts)</span><input name="official_number" type="tel" value="<?= e(setting('official_number')) ?>" placeholder="0771234567"></label>
