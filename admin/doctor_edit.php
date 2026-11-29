@@ -22,6 +22,7 @@ if (is_post()) {
             'bio'            => trim((string)($_POST['bio'] ?? '')),
             'fee'            => (float)($_POST['fee'] ?? 0),
             'active'         => empty($_POST['active']) ? 0 : 1,
+            'booking_mode'   => ($_POST['booking_mode'] ?? '') === 'walkin' ? 'walkin' : 'channel',
         ];
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
@@ -46,12 +47,12 @@ if (is_post()) {
 
         if (!$errors) {
             if ($doc) {
-                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=? WHERE id=?')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $id]);
+                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=? WHERE id=?')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $id]);
                 flash('success', 'Doctor details saved.');
             } else {
-                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at) VALUES (?,?,?,?,?,?,?,?)')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s')]);
+                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode) VALUES (?,?,?,?,?,?,?,?,?)')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode']]);
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
@@ -68,7 +69,7 @@ if (is_post()) {
         $mins = (int)($_POST['minutes_per_patient'] ?? 0);
         $room = trim((string)($_POST['room'] ?? ''));
         if (!$days) $errors[] = 'Tick at least one day.';
-        if (!$valid_time($start) || !$valid_time($end) || $end <= $start) $errors[] = 'End time must be after start time.';
+        if (!$valid_time($start) || !$valid_time($end) || $end === $start) $errors[] = 'Enter a start and an end time. For night duty, an end time earlier than the start means the next morning.';
         if ($max < 1 || $max > 500) $errors[] = 'Maximum patients must be between 1 and 500.';
         if ($mins < 1 || $mins > 120) $errors[] = 'Minutes per patient must be between 1 and 120.';
         if (!$errors) {
@@ -83,8 +84,8 @@ if (is_post()) {
         $sid = (int)$_POST['schedule_id'];
         $start = (string)($_POST['start_time'] ?? '');
         $end = (string)($_POST['end_time'] ?? '');
-        if (!$valid_time($start) || !$valid_time($end) || $end <= $start) {
-            flash('error', 'End time must be after start time.');
+        if (!$valid_time($start) || !$valid_time($end) || $end === $start) {
+            flash('error', 'Enter a start and an end time. For night duty, an end time earlier than the start means the next morning.');
         } else {
             $pdo->prepare('UPDATE schedules SET start_time=?, end_time=?, max_patients=?, minutes_per_patient=?, room=?, active=? WHERE id=? AND doctor_id=?')
                 ->execute([$start, $end, max(1, (int)$_POST['max_patients']), max(1, (int)$_POST['minutes_per_patient']), trim((string)$_POST['room']) ?: null, empty($_POST['active']) ? 0 : 1, $sid, $id]);
@@ -151,7 +152,13 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
         <?php foreach ($specs as $s): ?><option value="<?= (int)$s['id'] ?>"<?= (int)($doc['specialty_id'] ?? 0) === (int)$s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?></option><?php endforeach; ?>
       </select>
     </label>
-    <label>Doctor's fee (Rs.) <input type="number" name="fee" min="0" step="50" value="<?= e($doc['fee'] ?? '0') ?>"></label>
+    <label>Doctor's fee (Rs.) <input type="number" name="fee" min="0" step="50" value="<?= e($doc['fee'] ?? '0') ?>"><span class="hint">0 shows "Ask at the counter for fees".</span></label>
+    <label class="span-2">How patients see this doctor
+      <select name="booking_mode">
+        <option value="channel"<?= ($doc['booking_mode'] ?? 'channel') === 'channel' ? ' selected' : '' ?>>Channelling: patients book a number online</option>
+        <option value="walkin"<?= ($doc['booking_mode'] ?? '') === 'walkin' ? ' selected' : '' ?>>OPD / walk-in: show duty times, no booking</option>
+      </select>
+    </label>
     <label class="span-2">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" placeholder="MBBS (Colombo), MD"></label>
     <label class="span-4">About the doctor <textarea name="bio" rows="3"><?= e($doc['bio'] ?? '') ?></textarea></label>
     <div class="span-2 photo-field">
@@ -167,7 +174,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
 <?php if ($id): ?>
 <section class="panel" id="sessions">
   <h2>Weekly sessions</h2>
-  <p class="muted">Each session repeats every week. Patients get numbers in order; the estimated time is the start time plus minutes per patient.</p>
+  <p class="muted">Each session repeats every week. Patients get numbers in order; the estimated time is the start time plus minutes per patient. For night duty, set an end time earlier than the start (for example 9.00 pm to 6.00 am): it means the next morning.</p>
   <?php if ($schedules): ?>
   <div class="table-scroll">
   <table class="table table--form">

@@ -22,8 +22,14 @@ require $root . '/includes/functions.php';
 $pdo = db();
 $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at) VALUES (?,?,?,?)')
     ->execute(['admin', 'Front desk', password_hash('preview-only', PASSWORD_DEFAULT), date('Y-m-d H:i:s')]);
-$pdo->prepare("UPDATE doctors SET username = 'dr.b', login_enabled = 1, password_hash = ? WHERE id = 2")
-    ->execute([password_hash('preview-only', PASSWORD_DEFAULT)]);
+// The real specialists have no session times yet, so the booking demo uses one clearly marked demo doctor
+$dental = (int)$pdo->query("SELECT id FROM specialties WHERE name = 'Dental Surgeon'")->fetchColumn() ?: null;
+$pdo->prepare("INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, created_at, booking_mode, username, login_enabled, password_hash)
+    VALUES ('Demo doctor (preview only)', ?, 'Not a real doctor', 'This profile only exists in the online preview, to show how booking works.', 1500, 1, ?, 'channel', 'demo', 1, ?)")
+    ->execute([$dental, date('Y-m-d H:i:s'), password_hash('preview-only', PASSWORD_DEFAULT)]);
+$demoId = (int)$pdo->lastInsertId();
+$sst = $pdo->prepare("INSERT INTO schedules (doctor_id, weekday, start_time, end_time, max_patients, minutes_per_patient, room, active) VALUES (?, ?, '16:00', '19:00', 20, 9, 'Room 2', 1)");
+foreach ([0, 1, 2, 3, 4, 5, 6] as $w) $sst->execute([$demoId, $w]);
 $pdo->exec("UPDATE settings SET svalue = 'FamilyCare' WHERE skey = 'sms_sender_id'");
 $pdo->exec("UPDATE settings SET svalue = '0770000000' WHERE skey = 'official_number'");
 
@@ -49,6 +55,15 @@ foreach (doctors() as $doc) {
 $pdo->exec("UPDATE appointments SET seen_by_doctor = 1 WHERE id % 3 = 0");
 $pdo->exec("UPDATE appointments SET status = 'arrived' WHERE id % 7 = 0");
 $pdo->exec("UPDATE appointments SET status = 'cancelled' WHERE id % 11 = 0");
+// Sample website messages for the Inbox
+$eq = $pdo->prepare("INSERT INTO enquiries (kind, ref_title, name, phone, email, subject, message, status, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)");
+foreach ([
+    ['health_check', 'Full body check', 'Ruwan Silva', '0771234501', null, null, 'Can I come this Saturday morning?', 'new'],
+    ['course', 'Diploma in Nursing', 'Kavindi Perera', '0761234502', 'kavindi@example.com', null, 'A/L 2025, Biology stream', 'new'],
+    ['job', 'General application (talent pool)', 'Sanduni Rathnayake', '0751234503', null, null, 'Registered nurse, 3 years experience.', 'in_progress'],
+    ['contact', null, 'Ishara Bandara', '0711234504', null, 'Parking', 'Is there parking for patients?', 'done'],
+] as $i => $m) $eq->execute([...$m, '127.0.0.1', date('Y-m-d H:i:s', time() - $i * 5400)]);
+
 // Sample SMS log (nothing is really sent)
 foreach ($pdo->query('SELECT ref FROM appointments ORDER BY id DESC LIMIT 4')->fetchAll(PDO::FETCH_COLUMN) as $ref) {
     $a = get_appointment_by_ref($ref);
@@ -99,6 +114,18 @@ function map_url(string $path): ?string
         'book.php'               => 'book-preview.html',
         'booking.php'            => 'booking-preview.html',
         'check.php'              => 'check.html',
+        'opd.php'                => 'opd.html',
+        'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
+        'health-checks.php'      => 'health-checks.html',
+        'careers.php'            => 'careers.html',
+        'contact.php'            => 'contact.html',
+        'academy.php'            => 'academy.html',
+        'admin/inbox.php'        => isset($q['id']) ? 'admin/inbox-' . (int)$q['id'] . '.html' : 'admin/inbox.html',
+        'admin/download.php'     => 'admin/inbox.html',
+        'admin/packages.php'     => isset($q['id']) ? 'admin/package-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/package-new.html' : 'admin/packages.html'),
+        'admin/vacancies.php'    => isset($q['new']) || isset($q['id']) ? 'admin/vacancy-new.html' : 'admin/vacancies.html',
+        'admin/courses.php'      => isset($q['id']) ? 'admin/course-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/course-new.html' : 'admin/courses.html'),
+        'admin/specialty_edit.php' => 'admin/dept-' . (int)($q['id'] ?? 0) . '.html',
         'services.php'           => 'services.html',
         'news.php'               => 'news.html',
         'post.php'               => 'post-' . (int)($q['id'] ?? 0) . '.html',
@@ -157,6 +184,7 @@ $banner = <<<HTML
 .fc-preview{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#06164A;color:#fff;font:15px/1.4 "Source Sans 3",system-ui,sans-serif;padding:10px 14px;border-radius:8px;border-left:5px solid #E30613;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .fc-preview a{color:#fff;margin-left:12px} body{padding-bottom:84px} body.admin .side{padding-bottom:84px}
 @media print{.fc-preview{display:none}}
+@media (max-width:700px){.fc-preview{bottom:66px;left:8px;right:8px;font-size:13px;padding:8px 10px}body{padding-bottom:150px}}
 </style>
 <script>
 document.addEventListener('submit', function (e) {
@@ -201,7 +229,8 @@ function save_page(string $html, string $target): void
 $docIds = array_map(fn($d) => (int)$d['id'], doctors());
 $specIds = array_map(fn($s) => (int)$s['id'], specialties());
 
-foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php'] as $p) save_page(fetch($p), map_url($p));
+foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'health-checks.php', 'careers.php', 'contact.php', 'academy.php'] as $p) save_page(fetch($p), map_url($p));
+foreach (specialties_in_use() as $sp) save_page(fetch('specialty.php?id=' . (int)$sp['id']), 'dept-' . (int)$sp['id'] . '.html');
 foreach ($specIds as $s) {
     save_page(fetch("doctors.php?specialty=$s"), "doctors-$s.html");
     save_page(fetch("timetable.php?specialty=$s"), "timetable-$s.html");
@@ -214,7 +243,7 @@ foreach ($postIds as $id) save_page(fetch("post.php?id=$id"), "post-$id.html");
 
 // Sample booking page + confirmation (doctor B)
 $patientJar = "$tmp/patient.txt";
-$doctorPage = fetch('doctor.php?id=2');
+$doctorPage = fetch('doctor.php?id=' . $demoId);
 if (preg_match('/book\.php\?schedule=(\d+)&amp;date=([\d-]+)/', $doctorPage, $m)) {
     $bookHtml = fetch("book.php?schedule={$m[1]}&date={$m[2]}", $patientJar);
     save_page($bookHtml, 'book-preview.html');
@@ -229,7 +258,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'account'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'account', 'inbox', 'packages', 'vacancies', 'courses'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
@@ -237,15 +266,22 @@ foreach (db()->query('SELECT id FROM pages')->fetchAll(PDO::FETCH_COLUMN) as $id
 foreach (db()->query('SELECT id FROM posts')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/posts.php?id=$id", $adminJar), "admin/post-$id.html");
 save_page(fetch('admin/pages.php?new=1', $adminJar), 'admin/page-new.html');
 save_page(fetch('admin/posts.php?new=1', $adminJar), 'admin/post-new.html');
+foreach ($pdo->query('SELECT id FROM enquiries')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/inbox.php?id=$id", $adminJar), "admin/inbox-$id.html");
+foreach ($pdo->query('SELECT id FROM packages')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/packages.php?id=$id", $adminJar), "admin/package-$id.html");
+foreach ($pdo->query('SELECT id FROM courses')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/courses.php?id=$id", $adminJar), "admin/course-$id.html");
+foreach ($pdo->query('SELECT id FROM specialties')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/specialty_edit.php?id=$id", $adminJar), "admin/dept-$id.html");
+save_page(fetch('admin/packages.php?new=1', $adminJar), 'admin/package-new.html');
+save_page(fetch('admin/vacancies.php?new=1', $adminJar), 'admin/vacancy-new.html');
+save_page(fetch('admin/courses.php?new=1', $adminJar), 'admin/course-new.html');
 save_page(fetch('admin/print.php?date=' . date('Y-m-d', strtotime('+1 day')), $adminJar), 'admin/print.html');
 
 // Doctor portal (doctor B)
 $docJar = "$tmp/doctor.txt";
 $login = fetch('portal/login.php', $docJar);
 save_page($login, 'portal/login.html');
-fetch('portal/login.php', $docJar, ['csrf' => csrf_from($login), 'username' => 'dr.b', 'password' => 'preview-only']);
+fetch('portal/login.php', $docJar, ['csrf' => csrf_from($login), 'username' => 'demo', 'password' => 'preview-only']);
 // signing in opens the patient list, which marks bookings as seen; reset some so "New" shows
-$pdo->exec('UPDATE appointments SET seen_by_doctor = 0 WHERE doctor_id = 2 AND id % 3 <> 0');
+$pdo->exec('UPDATE appointments SET seen_by_doctor = 0 WHERE doctor_id = ' . $demoId . ' AND id % 3 <> 0');
 foreach (['index', 'timetable', 'password'] as $p) save_page(fetch("portal/$p.php", $docJar), "portal/$p.html");
 
 // Show the SMS page as if a provider were set up (no bookings happen after this point)

@@ -33,3 +33,16 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   select(tabs[0]);
 });
+
+// IHT course filter chips
+document.addEventListener('DOMContentLoaded', function () {
+  var chips = document.querySelectorAll('.chips .chip');
+  if (!chips.length) return;
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chips.forEach(function (c) { c.classList.toggle('is-on', c === chip); c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+      var level = chip.getAttribute('data-level');
+      document.querySelectorAll('.course').forEach(function (card) { card.hidden = !!level && card.getAttribute('data-level') !== level; });
+    });
+  });
+});

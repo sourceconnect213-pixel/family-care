@@ -4,15 +4,22 @@ $pageTitle = $pageTitle ?? '';
 $active = $active ?? '';
 $hospital = setting('hospital_name') . ', ' . setting('hospital_town');
 $nav = [
-    'home'      => ['index.php', 'Home'],
-    'doctors'   => ['doctors.php', 'Find a doctor'],
-    'timetable' => ['timetable.php', 'Timetable'],
-    'services'  => ['services.php', 'Services'],
-    'news'      => ['news.php', 'Health tips'],
-    'contact'   => ['index.php#contact', 'Contact us'],
+    'home'     => ['index.php', 'Home'],
+    'doctors'  => ['doctors.php', 'Find a doctor'],
+    'opd'      => ['opd.php', 'OPD'],
+    'services' => ['services.php', 'Services'],
+    'health'   => ['health-checks.php', 'Health checks'],
+    'contact'  => ['contact.php', 'Contact us'],
 ];
 $topLinks = [];
-foreach (pages(true) as $pg) $topLinks['page-' . $pg['slug']] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+foreach (pages(true) as $pg) {
+    if ($pg['slug'] === 'careers') continue; // has its own page
+    $topLinks['page-' . $pg['slug']] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+}
+$topLinks['timetable'] = ['timetable.php', 'Timetable'];
+$topLinks['news'] = ['news.php', 'Health tips'];
+$topLinks['careers'] = ['careers.php', 'Careers'];
+$topLinks['academy'] = ['academy.php', setting('academy_short') . ' Academy'];
 $topLinks['check'] = ['check.php', 'My booking'];
 ?><!DOCTYPE html>
 <html lang="en">
@@ -25,7 +32,7 @@ $topLinks['check'] = ['check.php', 'My booking'];
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(base_url('assets/css/style.css')) ?>?v=3">
+<link rel="stylesheet" href="<?= e(base_url('assets/css/style.css')) ?>?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -36,6 +43,10 @@ $topLinks['check'] = ['check.php', 'My booking'];
       <strong><?= e(setting('hospital_name')) ?></strong>
       <span><?= e(setting('hospital_town')) ?></span>
     </span>
+  </a>
+  <a class="masthead__sub<?= $active === 'academy' ? ' is-current' : '' ?>" href="<?= e(base_url('academy.php')) ?>">
+    <img src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="74" height="36">
+    <span><?= e(setting('academy_short')) ?> Academy</span>
   </a>
 
   <div class="masthead__menus">

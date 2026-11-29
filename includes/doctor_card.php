@@ -9,7 +9,7 @@ ksort($days);
   <?= doctor_avatar($d) ?>
   <div class="doc-card__body">
     <h3><a href="<?= e(base_url('doctor.php?id=' . (int)$d['id'])) ?>"><?= e($d['name']) ?></a></h3>
-    <p class="doc-card__spec"><?= e($d['specialty'] ?? 'Doctor') ?></p>
+    <p class="doc-card__spec"><?= e($d['specialty'] ?? 'Doctor') ?><?= $d['booking_mode'] === 'walkin' ? ' <span class="pill">Walk in</span>' : '' ?></p>
     <?php if ($d['qualifications']): ?><p class="doc-card__qual"><?= e($d['qualifications']) ?></p><?php endif; ?>
     <p class="doc-card__days" aria-label="Session days">
       <?php foreach (WEEKDAYS_SHORT as $i => $wd): ?>
@@ -17,5 +17,5 @@ ksort($days);
       <?php endforeach; ?>
     </p>
   </div>
-  <a class="btn btn--navy btn--small" href="<?= e(base_url('doctor.php?id=' . (int)$d['id'])) ?>">See sessions</a>
+  <a class="btn btn--navy btn--small" href="<?= e(base_url('doctor.php?id=' . (int)$d['id'])) ?>"><?= $d['booking_mode'] === 'walkin' ? 'See duty times' : ($cardSchedules ? 'See sessions' : 'View profile') ?></a>
 </article>

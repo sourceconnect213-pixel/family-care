@@ -55,7 +55,7 @@ require __DIR__ . '/includes/header.php';
       </div>
       <dl class="ticket__facts">
         <div><dt>Date</dt><dd><?= e(fmt_date($date)) ?></dd></div>
-        <div><dt>Session</dt><dd><?= e(fmt_time($sch['start_time'])) ?> – <?= e(fmt_time($sch['end_time'])) ?><?= $sch['room'] ? ', ' . e($sch['room']) : '' ?></dd></div>
+        <div><dt>Session</dt><dd><?= e(session_range($sch)) ?><?= $sch['room'] ? ', ' . e($sch['room']) : '' ?></dd></div>
         <?php if ($state['state'] === 'open'): ?>
         <div class="ticket__number"><dt>Your number will be</dt><dd>No. <?= (int)$state['next'] ?><small>Estimated time <?= e(fmt_time(estimated_time($sch, (int)$state['next']))) ?></small></dd></div>
         <?php endif; ?>
@@ -73,7 +73,7 @@ require __DIR__ . '/includes/header.php';
 
       <?php if ($state['state'] !== 'open'): ?>
         <div class="alert alert--error" role="alert">
-          <?= e(['full' => 'This session is fully booked.', 'leave' => 'The doctor is not available for this session.', 'closed' => 'Online booking for this session has closed.', 'invalid' => 'The doctor does not hold this session on that date.'][$state['state']] ?? 'This session can\'t be booked.') ?>
+          <?= e(['full' => 'This session is fully booked.', 'leave' => 'The doctor is not available for this session.', 'closed' => 'Online booking for this session has closed.', 'invalid' => 'The doctor does not hold this session on that date.', 'walkin' => 'This is an OPD doctor. No booking is needed: just walk in during duty hours.'][$state['state']] ?? 'This session can\'t be booked.') ?>
         </div>
         <a class="btn btn--navy" href="doctor.php?id=<?= (int)$doc['id'] ?>">Pick another session</a>
       <?php else: ?>

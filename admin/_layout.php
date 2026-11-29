@@ -4,19 +4,32 @@ require_once __DIR__ . '/../includes/functions.php';
 function admin_header(string $title, string $active = ''): void
 {
     $admin = current_admin();
-    $nav = [
-        'dashboard'    => ['index.php', 'Dashboard'],
-        'appointments' => ['appointments.php', 'Appointments'],
-        'doctors'      => ['doctors.php', 'Doctors & sessions'],
-        'leaves'       => ['leaves.php', 'Doctor leave'],
-        'specialties'  => ['specialties.php', 'Specialties'],
-        'content'      => ['content.php', 'Website: home page'],
-        'pages'        => ['pages.php', 'Website: pages'],
-        'posts'        => ['posts.php', 'Website: health tips'],
-        'services'     => ['services.php', 'Website: services'],
-        'settings'     => ['settings.php', 'Hospital settings'],
-        'sms'          => ['sms.php', 'SMS messages'],
-        'account'      => ['account.php', 'Staff accounts'],
+    $inbox = $admin ? new_enquiry_count() : 0;
+    $groups = [
+        '' => [
+            'dashboard'    => ['index.php', 'Dashboard'],
+            'inbox'        => ['inbox.php', 'Inbox' . ($inbox ? " ($inbox new)" : '')],
+        ],
+        'Patients' => [
+            'appointments' => ['appointments.php', 'Appointments'],
+            'doctors'      => ['doctors.php', 'Doctors & sessions'],
+            'leaves'       => ['leaves.php', 'Doctor leave'],
+        ],
+        'Website' => [
+            'content'      => ['content.php', 'Home page'],
+            'specialties'  => ['specialties.php', 'Departments'],
+            'services'     => ['services.php', 'General services'],
+            'packages'     => ['packages.php', 'Health checks'],
+            'pages'        => ['pages.php', 'Pages'],
+            'posts'        => ['posts.php', 'Health tips & news'],
+            'vacancies'    => ['vacancies.php', 'Careers'],
+            'courses'      => ['courses.php', setting('academy_short') . ' Academy'],
+        ],
+        'Settings' => [
+            'settings'     => ['settings.php', 'Hospital settings'],
+            'sms'          => ['sms.php', 'SMS messages'],
+            'account'      => ['account.php', 'Staff accounts'],
+        ],
     ];
     ?><!DOCTYPE html>
 <html lang="en">
@@ -29,7 +42,7 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin.css?v=3">
+<link rel="stylesheet" href="../assets/css/admin.css?v=4">
 </head>
 <body class="admin">
 <?php if ($admin): ?>
@@ -39,8 +52,11 @@ function admin_header(string $title, string $active = ''): void
     <span><strong><?= e(setting('hospital_name')) ?></strong><small>Admin panel</small></span>
   </a>
   <nav aria-label="Admin">
-    <?php foreach ($nav as $key => [$href, $label]): ?>
-      <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+    <?php foreach ($groups as $group => $nav): ?>
+      <?php if ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
+      <?php foreach ($nav as $key => [$href, $label]): ?>
+        <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= $key === 'inbox' && $inbox ? ' class="has-new"' : '' ?>><?= e($label) ?></a>
+      <?php endforeach; ?>
     <?php endforeach; ?>
   </nav>
   <div class="side__foot">

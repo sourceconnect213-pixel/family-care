@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/includes/functions.php';
 
+if (($_GET['slug'] ?? '') === 'careers') redirect('careers.php');
 $page = get_page((string)($_GET['slug'] ?? ''));
 if (!$page) {
     [$nfTitle, $nfText, $nfLink, $nfLinkText] = ['Page not found', 'This page may have moved.', 'index.php', 'Go to the home page'];
@@ -13,6 +14,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-hero<?= $img ? ' page-hero--photo' : '' ?>"<?= $img ? ' style="--hero-img: url(\'' . e($img) . '\')"' : '' ?>>
   <div class="wrap">
+    <?= breadcrumbs([['Home', 'index.php'], [$page['title']]]) ?>
     <h1><?= e($page['title']) ?></h1>
     <?php if ($page['summary']): ?><p class="lead"><?= e($page['summary']) ?></p><?php endif; ?>
   </div>

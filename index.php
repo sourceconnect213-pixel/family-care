@@ -2,25 +2,24 @@
 require __DIR__ . '/includes/functions.php';
 
 $today = date('Y-m-d');
+$onDuty = on_duty_now();
+$nextDuty = $onDuty ? null : next_duty();
+
+// Booked clinics today (walk-in OPD duty is shown separately); after the last one, show tomorrow's
+$clinics = fn($date) => array_values(array_filter(sessions_on($date), fn($r) => $r['state'] !== 'walkin'));
 $boardDate = $today;
-$board = sessions_on($today);
-// Show tomorrow when today's sessions have all finished
-$stillOn = array_values(array_filter($board, fn($r) => strtotime("$today {$r['schedule']['end_time']}") > time()));
-if (!$stillOn) {
+$board = array_values(array_filter($clinics($today), fn($r) => session_end_ts($r['schedule'], $today) > time()));
+if (!$board) {
     $boardDate = date('Y-m-d', strtotime('tomorrow'));
-    $board = sessions_on($boardDate);
-} else {
-    $board = $stillOn;
+    $board = $clinics($boardDate);
 }
-$specs = specialties();
-$allDoctors = doctors();
-$counts = [];
-foreach ($allDoctors as $d) $counts[$d['specialty_id']] = ($counts[$d['specialty_id']] ?? 0) + 1;
+$specs = specialties_in_use();
 $medical = group_by_letter($specs);
 $general = group_by_letter(services());
 $about = get_page('about');
 $features = array_slice(array_values(array_filter(pages(), fn($pg) => $pg['slug'] !== 'about')), 0, 2);
 $latest = posts(3);
+$ihtCourses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
 $heroImage = site_image_url(setting('hero_image'));
 $aboutImage = site_image_url(setting('about_image'));
 
@@ -38,7 +37,7 @@ require __DIR__ . '/includes/header.php';
         <div class="finder__row">
           <select id="finder-spec" name="specialty">
             <option value="">All specialties</option>
-            <?php foreach ($specs as $s): if (empty($counts[$s['id']])) continue; ?>
+            <?php foreach ($specs as $s): ?>
               <option value="<?= (int)$s['id'] ?>"><?= e($s['name']) ?></option>
             <?php endforeach; ?>
           </select>
@@ -50,14 +49,31 @@ require __DIR__ . '/includes/header.php';
 
     <aside class="board" aria-labelledby="board-title">
       <div class="board__head">
-        <h2 id="board-title"><?= $boardDate === $today ? 'Today\'s channelling' : 'Tomorrow\'s channelling' ?></h2>
-        <time datetime="<?= e($boardDate) ?>"><?= e(fmt_date($boardDate, 'D j M')) ?></time>
+        <h2 id="board-title">Today at <?= e(setting('hospital_name')) ?></h2>
+        <time datetime="<?= e($today) ?>"><?= e(fmt_date($today, 'D j M')) ?></time>
       </div>
+
+      <a class="duty" href="opd.php">
+        <span class="duty__label"><span class="duty__dot" aria-hidden="true"></span>OPD, walk in</span>
+        <?php if ($onDuty): ?>
+          <?php foreach ($onDuty as $r): $s = $r['schedule']; ?>
+            <strong><?= e($s['doctor_name']) ?></strong>
+            <small>On duty now, until <?= e(fmt_time($s['end_time'])) ?><?= is_overnight($s) && $r['date'] === $today ? ' tomorrow' : '' ?></small>
+          <?php endforeach; ?>
+        <?php elseif ($nextDuty): ?>
+          <strong>Next doctor: <?= e($nextDuty['schedule']['doctor_name']) ?></strong>
+          <small>From <?= e(fmt_time($nextDuty['schedule']['start_time'])) ?><?= $nextDuty['date'] !== $today ? ' ' . e(fmt_date($nextDuty['date'], 'l')) : '' ?>. For emergencies call <?= e(setting('emergency_phone')) ?></small>
+        <?php else: ?>
+          <strong>See the OPD timetable</strong>
+        <?php endif; ?>
+      </a>
+
+      <h3 class="board__sub"><?= $boardDate === $today ? 'Specialist clinics today' : 'Specialist clinics tomorrow' ?></h3>
       <?php if (!$board): ?>
-        <p class="board__empty">No doctor sessions scheduled. See the <a href="timetable.php">weekly timetable</a>.</p>
+        <p class="board__empty">No booked clinics <?= $boardDate === $today ? 'today' : 'tomorrow' ?>. <a href="doctors.php">See all doctors</a> or call <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a> to book.</p>
       <?php else: ?>
         <ul class="board__list">
-          <?php foreach (array_slice($board, 0, 6) as $r): $s = $r['schedule']; ?>
+          <?php foreach (array_slice($board, 0, 5) as $r): $s = $r['schedule']; ?>
             <li class="board__row">
               <span class="board__time"><?= e(fmt_time($s['start_time'])) ?></span>
               <span class="board__doc">
@@ -76,8 +92,8 @@ require __DIR__ . '/includes/header.php';
             </li>
           <?php endforeach; ?>
         </ul>
-        <?php if (count($board) > 6): ?>
-          <a class="board__more" href="timetable.php">See all <?= count($board) ?> sessions</a>
+        <?php if (count($board) > 5): ?>
+          <a class="board__more" href="timetable.php">See all <?= count($board) ?> clinics</a>
         <?php endif; ?>
       <?php endif; ?>
     </aside>
@@ -98,7 +114,7 @@ require __DIR__ . '/includes/header.php';
           <div class="az__group">
             <span class="az__letter" aria-hidden="true"><?= e($letter) ?></span>
             <ul>
-              <?php foreach ($items as $s): ?><li><a href="doctors.php?specialty=<?= (int)$s['id'] ?>"><?= e($s['name']) ?></a></li><?php endforeach; ?>
+              <?php foreach ($items as $s): ?><li><a href="specialty.php?id=<?= (int)$s['id'] ?>"><?= e($s['name']) ?></a></li><?php endforeach; ?>
             </ul>
           </div>
         <?php endforeach; ?>
@@ -162,6 +178,25 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 <?php endif; ?>
+
+<section class="iht-band" aria-labelledby="iht-title">
+  <div class="wrap iht-band__grid">
+    <div>
+      <img src="assets/img/iht-logo.jpg" alt="" width="222" height="109" class="iht-band__logo">
+      <h2 id="iht-title"><?= e(setting('academy_name')) ?></h2>
+      <p class="iht-band__tag"><?= e(setting('academy_tagline')) ?></p>
+      <p><?= e(setting('academy_intro')) ?></p>
+      <a class="btn btn--red" href="academy.php">Explore courses</a>
+    </div>
+    <?php if ($ihtCourses): ?>
+    <ul class="iht-band__courses">
+      <?php foreach ($ihtCourses as $c): ?>
+        <li><a href="academy.php#courses"><span><?= e($c['level']) ?><?= $c['duration'] ? ', ' . e($c['duration']) : '' ?></span><strong><?= e($c['title']) ?></strong></a></li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+  </div>
+</section>
 
 <section class="section section--mist steps-section">
   <div class="wrap">

@@ -20,6 +20,7 @@ if (is_post()) {
         $st->execute([$official !== '' ? normalize_phone($official) : '', 'official_number']);
         $st->execute([empty($_POST['sms_to_patient']) ? '0' : '1', 'sms_to_patient']);
         $st->execute([empty($_POST['sms_to_official']) ? '0' : '1', 'sms_to_official']);
+        $st->execute([empty($_POST['notify_enquiries']) ? '0' : '1', 'notify_enquiries']);
         // The API key is never shown again; an empty box keeps the saved key
         $key = trim((string)($_POST['sms_api_key'] ?? ''));
         if ($key !== '') $st->execute([$key, 'sms_api_key']);
@@ -36,7 +37,7 @@ if (is_post()) {
 }
 
 $log = $pdo->query('SELECT * FROM sms_log ORDER BY id DESC LIMIT 100')->fetchAll();
-$kinds = ['patient_booked' => 'Patient: booked', 'patient_cancelled' => 'Patient: cancelled', 'official_booked' => 'Official: new channelling', 'official_cancelled' => 'Official: cancelled', 'test' => 'Test'];
+$kinds = ['official_enquiry' => 'Official: website message', 'patient_booked' => 'Patient: booked', 'patient_cancelled' => 'Patient: cancelled', 'official_booked' => 'Official: new channelling', 'official_cancelled' => 'Official: cancelled', 'test' => 'Test'];
 $hasKey = setting('sms_api_key') !== '';
 
 admin_header('SMS messages', 'sms');
@@ -62,6 +63,7 @@ admin_header('SMS messages', 'sms');
     <label class="span-2">Hospital's official number <span class="secret-note">(gets the channelling alerts)</span><input name="official_number" type="tel" value="<?= e(setting('official_number')) ?>" placeholder="0771234567"></label>
     <label class="check"><input type="checkbox" name="sms_to_patient" value="1"<?= setting('sms_to_patient') === '1' ? ' checked' : '' ?>> Text the patient</label>
     <label class="check"><input type="checkbox" name="sms_to_official" value="1"<?= setting('sms_to_official') === '1' ? ' checked' : '' ?>> Text the official number</label>
+    <label class="check span-2"><input type="checkbox" name="notify_enquiries" value="1"<?= setting('notify_enquiries') === '1' ? ' checked' : '' ?>> Also text the official number about new website messages (contact, health checks, job and course applications)</label>
     <div class="span-4 row-gap"><button class="btn btn--red" type="submit">Save SMS settings</button></div>
   </form>
   <form method="post" style="margin-top:12px">

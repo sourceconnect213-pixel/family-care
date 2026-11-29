@@ -30,7 +30,7 @@ if (is_post()) {
     else {
         [$image, $err] = save_site_image($_FILES['image'] ?? [], $post['image'] ?? null);
         if (!empty($_POST['remove_image']) && $image) { delete_site_image($image); $image = null; }
-        $kind = ($_POST['kind'] ?? '') === 'news' ? 'news' : 'tip';
+        $kind = in_array($_POST['kind'] ?? '', ['news', 'academy'], true) ? $_POST['kind'] : 'tip';
         $vals = [$title, $kind, trim((string)$_POST['summary']), trim((string)$_POST['body']), $image, $yt ?: null, $date, empty($_POST['published']) ? 0 : 1];
         if ($post) {
             $pdo->prepare('UPDATE posts SET title=?, kind=?, summary=?, body=?, image=?, youtube_url=?, published_on=?, published=? WHERE id=?')->execute([...$vals, $id]);
@@ -58,7 +58,7 @@ if (!$editing) {
           <tr class="<?= $p['published'] ? '' : 'is-muted' ?>">
             <td class="nowrap"><?= e(fmt_date($p['published_on'], 'j M Y')) ?></td>
             <td><strong><a href="posts.php?id=<?= (int)$p['id'] ?>"><?= e($p['title']) ?></a></strong><?= youtube_id($p['youtube_url']) ? ' <span class="chip">Video</span>' : '' ?></td>
-            <td><?= $p['kind'] === 'news' ? 'News' : 'Health tip' ?></td>
+            <td><?= ['news' => 'News', 'academy' => setting('academy_short') . ' Academy'][$p['kind']] ?? 'Health tip' ?></td>
             <td><?= !$p['published'] ? 'Hidden' : ($future ? 'Scheduled' : 'Published') ?></td>
             <td class="nowrap"><a class="btn btn--ghost btn--small" href="posts.php?id=<?= (int)$p['id'] ?>">Edit</a></td>
           </tr>
@@ -84,6 +84,7 @@ admin_header($post ? 'Edit article' : 'Write an article', 'posts');
     <select name="kind">
       <option value="tip"<?= ($post['kind'] ?? 'tip') === 'tip' ? ' selected' : '' ?>>Health tip</option>
       <option value="news"<?= ($post['kind'] ?? '') === 'news' ? ' selected' : '' ?>>News</option>
+      <option value="academy"<?= ($post['kind'] ?? '') === 'academy' ? ' selected' : '' ?>><?= e(setting('academy_short')) ?> Academy news</option>
     </select>
   </label>
   <label>Date <span class="help">(future dates publish on that day)</span><input type="date" name="published_on" value="<?= e($post['published_on'] ?? date('Y-m-d')) ?>" required></label>

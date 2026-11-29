@@ -24,10 +24,10 @@ if (is_post()) {
 }
 
 $specs = specialties();
-admin_header('Specialties', 'specialties');
+admin_header('Departments (specialties)', 'specialties');
 ?>
 <section class="panel">
-  <p class="muted">Specialties group doctors on the website. Lower order numbers show first.</p>
+  <p class="muted">Specialties group doctors on the website, and each one with doctors gets its own department page. Lower order numbers show first. Specialties without active doctors are hidden from patients.</p>
   <div class="table-scroll">
   <table class="table table--form">
     <thead><tr><th>Order</th><th>Name</th><th>Short description</th><th></th></tr></thead>
@@ -39,6 +39,7 @@ admin_header('Specialties', 'specialties');
         <td><input form="<?= $fid ?>" name="description" value="<?= e($s['description']) ?>" aria-label="Description"></td>
         <td class="nowrap">
           <form id="<?= $fid ?>" method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--navy btn--small">Save</button></form>
+          <a class="btn btn--ghost btn--small" href="specialty_edit.php?id=<?= (int)$s['id'] ?>">Department page</a>
           <form method="post" class="inline" onsubmit="return confirm('Delete this specialty? Doctors in it will have no specialty.')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--danger btn--small">Delete</button></form>
         </td>
       </tr>

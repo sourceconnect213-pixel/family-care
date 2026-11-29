@@ -6,3 +6,5 @@ uploads/doctors/*
 _site/
 uploads/site/*
 !uploads/site/.gitkeep
+uploads/private/*
+!uploads/private/.htaccess

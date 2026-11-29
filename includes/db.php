@@ -50,6 +50,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 1) db_migrate_v1($pdo, $auto, $text, $long, $engine);
     if ($version < 2) db_migrate_v2($pdo, $auto, $text, $long, $engine);
     if ($version < 3) db_migrate_v3($pdo, $auto, $text, $long, $engine);
+    if ($version < 4) db_migrate_v4($pdo, $auto, $text, $long, $engine);
 }
 
 /** Version 1: core tables and sample data */
@@ -328,4 +329,162 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
     ] as $k => $v) $st->execute([$k, $v]);
 
     $pdo->exec("UPDATE settings SET svalue = '3' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 4: the hospital's real doctors, OPD duty roster (walk-in, overnight shifts),
+ * department pages, health check packages, careers, IHT Academy courses and an enquiries inbox.
+ */
+function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, string $engine): void
+{
+    // walk-in doctors (OPD) show a duty roster instead of taking bookings
+    $pdo->exec("ALTER TABLE doctors ADD COLUMN booking_mode VARCHAR(10) NOT NULL DEFAULT 'channel'");
+    foreach (['intro' => $long, 'highlights' => $long, 'phone' => 'VARCHAR(40)', 'hours' => $long, 'location' => $text, 'image' => $text] as $col => $type) {
+        $pdo->exec("ALTER TABLE specialties ADD COLUMN $col $type");
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS packages (
+        id $auto,
+        name $text NOT NULL,
+        price DECIMAL(10,2) NOT NULL DEFAULT 0,
+        tests $long,
+        note $long,
+        sort_order INT NOT NULL DEFAULT 0,
+        active INT NOT NULL DEFAULT 1
+    )$engine");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS vacancies (
+        id $auto,
+        title $text NOT NULL,
+        department $text,
+        job_type VARCHAR(40),
+        closing_date VARCHAR(10),
+        description $long,
+        active INT NOT NULL DEFAULT 1,
+        created_at $text NOT NULL
+    )$engine");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS courses (
+        id $auto,
+        title $text NOT NULL,
+        level VARCHAR(40) NOT NULL DEFAULT 'Certificate',
+        duration VARCHAR(60),
+        intake VARCHAR(60),
+        fee VARCHAR(60),
+        requirements $long,
+        description $long,
+        image $text,
+        sort_order INT NOT NULL DEFAULT 0,
+        active INT NOT NULL DEFAULT 1
+    )$engine");
+
+    // Every form on the website lands here: contact, feedback, health checks, job and course applications
+    $pdo->exec("CREATE TABLE IF NOT EXISTS enquiries (
+        id $auto,
+        kind VARCHAR(20) NOT NULL,
+        ref_id INT,
+        ref_title $text,
+        name $text NOT NULL,
+        phone VARCHAR(20),
+        email $text,
+        subject $text,
+        message $long,
+        attachment $text,
+        attachment_name $text,
+        status VARCHAR(12) NOT NULL DEFAULT 'new',
+        ip VARCHAR(45),
+        created_at $text NOT NULL
+    )$engine");
+    try { $pdo->exec('CREATE INDEX idx_enq_status ON enquiries (status)'); } catch (PDOException $e) {}
+
+    /* ---- the hospital's doctors (from the hospital's own list) ---- */
+    // Remove the sample doctors, unless test bookings were made with them (then hide them)
+    $pdo->exec("UPDATE doctors SET active = 0 WHERE name LIKE 'Dr. Sample Doctor %'");
+    $pdo->exec("DELETE FROM doctors WHERE name LIKE 'Dr. Sample Doctor %' AND id NOT IN (SELECT doctor_id FROM appointments)");
+
+    $specId = function (string $name, string $desc, int $sort) use ($pdo): int {
+        $st = $pdo->prepare('SELECT id FROM specialties WHERE name = ?');
+        $st->execute([$name]);
+        if ($id = $st->fetchColumn()) {
+            $pdo->prepare('UPDATE specialties SET description = ?, sort_order = ? WHERE id = ?')->execute([$desc, $sort, $id]);
+            return (int)$id;
+        }
+        $pdo->prepare('INSERT INTO specialties (name, description, sort_order) VALUES (?,?,?)')->execute([$name, $desc, $sort]);
+        return (int)$pdo->lastInsertId();
+    };
+    $opd    = $specId('OPD', 'Walk-in doctors for everyday illness, day and night. No appointment needed.', -10);
+    $scan   = $specId('Ultrasound Scan', 'Ultrasound scans by our scan doctors.', -9);
+    $vog    = $specId('Obstetrician & Gynaecologist', 'Pregnancy care and women\'s health (VOG).', -8);
+    $dental = $specId('Dental Surgeon', 'Check-ups, fillings, extractions and cleaning.', -7);
+
+    $pdo->prepare("UPDATE specialties SET intro = ?, highlights = ?, hours = ?, location = ? WHERE id = ?")->execute([
+        "Our OPD is open every day, with a doctor on duty from morning until late night and through the night. You don't need an appointment: come to the OPD counter and you'll be seen in order.",
+        "Fever, cough, cold and infections\nWounds, minor injuries and dressings\nBlood pressure and blood sugar checks\nMedical certificates\nReferral to our specialists and laboratory",
+        "Open 24 hours, every day", 'Ground floor', $opd]);
+
+    $now = date('Y-m-d H:i:s');
+    $doctors = [
+        // name, specialty, mode, sessions [weekday(s), start, end]  (end before start = finishes next morning)
+        ['Dr. V.P. Gamage', $opd, 'walkin', [[[0, 1, 2, 3, 4, 5, 6], '17:00', '21:00']]],
+        ['Dr. K.K.W. Perera', $opd, 'walkin', [[[1, 2], '08:00', '17:00'], [[5], '14:00', '17:00']]],
+        ['Dr. N.P. Wijesundara', $opd, 'walkin', [[[3, 6, 0], '08:00', '17:00'], [[1, 2, 3, 4, 5, 6], '21:00', '06:00']]],
+        ['Dr. Chinthaka Vipulanga', $opd, 'walkin', [[[0], '21:00', '06:00']]],
+        ['Dr. Krishangar', $scan, 'channel', []],
+        ['Dr. Vigneshwaraja', $scan, 'channel', []],
+        ['Dr. Pradeep', $vog, 'channel', []],
+        ['Dr. Kaushalya', $dental, 'channel', []],
+    ];
+    $dst = $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, created_at, booking_mode) VALUES (?, ?, NULL, NULL, 0, 1, ?, ?)');
+    $sst = $pdo->prepare('INSERT INTO schedules (doctor_id, weekday, start_time, end_time, max_patients, minutes_per_patient, room, active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)');
+    $exists = $pdo->prepare('SELECT 1 FROM doctors WHERE name = ?');
+    foreach ($doctors as [$name, $spec, $mode, $sessions]) {
+        $exists->execute([$name]);
+        if ($exists->fetchColumn()) continue;
+        $dst->execute([$name, $spec, $now, $mode]);
+        $id = (int)$pdo->lastInsertId();
+        foreach ($sessions as [$days, $start, $end]) {
+            foreach ($days as $w) $sst->execute([$id, $w, $start, $end, 50, 10, $mode === 'walkin' ? 'OPD' : null]);
+        }
+    }
+
+    /* ---- health check packages (sample prices: edit in admin) ---- */
+    $st = $pdo->prepare('INSERT INTO packages (name, price, tests, note, sort_order) VALUES (?,?,?,?,?)');
+    foreach ([
+        ['Basic health check', 4500, "Full blood count\nFasting blood sugar\nLipid profile\nUrine full report\nDoctor's consultation", 'Come fasting for 10–12 hours.'],
+        ['Diabetes check', 6500, "Fasting blood sugar\nHbA1c\nLipid profile\nSerum creatinine\nUrine microalbumin\nDoctor's consultation", 'Come fasting for 10–12 hours.'],
+        ['Full body check', 14500, "Full blood count, ESR\nFasting blood sugar, HbA1c\nLipid profile\nLiver and kidney function\nThyroid (TSH)\nUrine full report\nECG\nUltrasound scan of the abdomen\nDoctor's consultation", 'Come fasting for 10–12 hours. Takes about 3 hours.'],
+    ] as $i => $pk) $st->execute([$pk[0], $pk[1], $pk[2], $pk[3] . "\n(Sample package and price: edit in Admin → Health checks.)", $i]);
+
+    /* ---- IHT Academy courses (samples: edit in admin) ---- */
+    $st = $pdo->prepare('INSERT INTO courses (title, level, duration, intake, fee, requirements, description, sort_order) VALUES (?,?,?,?,?,?,?,?)');
+    foreach ([
+        ['Diploma in Nursing', 'Diploma', '2 years', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. A/L (any stream) or O/L with 6 passes including Science, English and Maths',
+            "Classroom learning with hands-on training in our wards, OPD and emergency unit, taught by our doctors and senior nurses."],
+        ['Certificate in Caregiving', 'Certificate', '6 months', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. O/L',
+            "Learn to care for elders, children and patients at home and in hospital: hygiene, feeding, mobility, vital signs and first aid."],
+        ['Pharmacy Assistant Certificate', 'Certificate', '6 months', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. O/L with Science and Maths',
+            "Medicines, prescriptions, dispensing and stock keeping, with practice in our 24-hour pharmacy."],
+        ['First Aid & Basic Life Support', 'Short course', '2 days', 'Monthly', 'Ask for fees', 'Open to everyone',
+            "CPR, choking, bleeding, burns and fractures. Ideal for schools, offices and families."],
+    ] as $i => $c) $st->execute([$c[0], $c[1], $c[2], $c[3], $c[4], $c[5], $c[6] . "\n\n(Sample course: edit or delete it in Admin → IHT Academy courses.)", $i]);
+
+    $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
+    foreach ([
+        'map_embed_url'      => '',
+        'academy_name'       => 'Institute of Health & Technology',
+        'academy_short'      => 'IHT',
+        'academy_tagline'    => 'Where health care professionals equip',
+        'academy_intro'      => 'The Institute of Health & Technology is the training arm of Family Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and pharmacists.',
+        'academy_highlights' => "Hands-on training inside a working hospital\nTaught by practising doctors and nurses\nSmall classes and personal guidance\nCertificates recognised by employers",
+        'academy_phone'      => '',
+        'academy_email'      => '',
+        'notify_enquiries'   => '1',
+    ] as $k => $v) $st->execute([$k, $v]);
+
+    // Defaults that no longer match the real OPD (only changed if nobody edited them)
+    $pdo->prepare("UPDATE settings SET svalue = ? WHERE skey = 'opening_hours' AND svalue = ?")
+        ->execute(["OPD: open 24 hours, every day\nPharmacy & laboratory: 24 hours", "OPD: open daily, 7.00 am – 10.00 pm\nPharmacy & laboratory: 24 hours"]);
+    $pdo->exec("UPDATE settings SET svalue = 'Doctors' WHERE skey = 'stat2_label' AND svalue = 'Specialist doctors'");
+
+    $pdo->exec("UPDATE settings SET svalue = '4' WHERE skey = 'schema_version'");
 }

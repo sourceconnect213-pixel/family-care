@@ -91,7 +91,7 @@ portal_header('My patients', 'patients');
     <p class="muted">No patients booked for this date.</p>
   <?php endif; ?>
   <?php foreach ($bySession as $rows): $first = $rows[0]; $active = array_filter($rows, fn($r) => $r['status'] !== 'cancelled'); ?>
-    <h3><?= e(fmt_time($first['start_time'])) ?> – <?= e(fmt_time($first['end_time'])) ?> session<?= $first['room'] ? ', ' . e($first['room']) : '' ?> <span class="muted">· <?= count($active) ?> of <?= (int)$first['max_patients'] ?> booked</span></h3>
+    <h3><?= e(session_range($first)) ?> session<?= $first['room'] ? ', ' . e($first['room']) : '' ?> <span class="muted">· <?= count($active) ?> of <?= (int)$first['max_patients'] ?> booked</span></h3>
     <div class="table-scroll">
     <table class="table">
       <thead><tr><th>No.</th><th>Est. time</th><th>Patient</th><th>Phone</th><th>Note</th><th>Status</th><th></th></tr></thead>

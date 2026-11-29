@@ -37,11 +37,11 @@ admin_header('Doctors & sessions', 'doctors');
     <?php foreach ($list as $d): $sch = doctor_schedules((int)$d['id'], false); ?>
       <tr class="<?= $d['active'] ? '' : 'is-muted' ?>">
         <td class="avatar-cell"><?= doctor_avatar($d) ?></td>
-        <td><strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong><br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?></small></td>
+        <td><strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong><br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?><?= $d['booking_mode'] === 'walkin' ? ', walk-in OPD' : '' ?></small></td>
         <td>
-          <?php if (!$sch): ?><span class="warn">No sessions: patients can't book</span><?php endif; ?>
+          <?php if (!$sch): ?><span class="warn">No sessions: patients are asked to call</span><?php endif; ?>
           <?php foreach ($sch as $s): ?>
-            <span class="chip<?= $s['active'] ? '' : ' chip--off' ?>"><?= e(WEEKDAYS_SHORT[(int)$s['weekday']]) ?> <?= e(fmt_time($s['start_time'])) ?></span>
+            <span class="chip<?= $s['active'] ? '' : ' chip--off' ?>"><?= e(WEEKDAYS_SHORT[(int)$s['weekday']]) ?> <?= e(fmt_time($s['start_time'])) ?><?= is_overnight($s) ? ' (night)' : '' ?></span>
           <?php endforeach; ?>
         </td>
         <td class="nowrap"><?= e(money($d['fee'])) ?></td>
