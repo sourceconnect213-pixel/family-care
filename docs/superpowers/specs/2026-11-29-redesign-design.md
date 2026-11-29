@@ -1,6 +1,6 @@
 # F Care Hospital website: full UI/UX redesign
 
-Date: 2026-11-29 · Status: draft for approval
+Date: 2026-11-29 · Status: **approved by the owner on 2026-11-29**
 
 ## 1. Intent
 
@@ -166,7 +166,7 @@ Every page is rebuilt on the new design system. Behaviour notes:
 - Dates and times in Sinhala use Sinhala month and day names and "පෙ.ව." / "ප.ව." for am/pm.
 - **Content entered in the admin panel** (page text, doctor bios, articles, packages, courses, services) is shown as entered, in one language. *Builder's call, recorded here:* specialty names get an optional Sinhala name field (`name_si`), because they appear on almost every page; other content stays single-language in this project.
 - Doctor names stay as entered (English).
-- Every Sinhala string is written by the builder and listed in one file for the hospital to review before launch; the file header says so.
+- Every Sinhala string is written by the builder. **The main admin reviews and corrects them** in a new admin page, *Translations* (main admin only): a searchable list of every interface text showing the English, the current Sinhala, and a field to change it. Corrections are stored in the database (`translations` table, key → Sinhala) and override the built-in Sinhala file; a "Reset to default" action removes an override. Keys the main admin has not yet looked at are marked "Not reviewed" so review progress is visible.
 - SMS texts stay as they are (English) in this project.
 
 ## 8. Admin panel and doctor portal
@@ -179,6 +179,21 @@ Same design system (16 px base, same colours, type, controls), English only.
 - **Doctor portal:** phone-first "My patients today" list with large numbers and status buttons, then upcoming days; profile and timetable restyled.
 - Login, setup and password pages restyled to match.
 - All permissions, roles and actions stay exactly as they are.
+
+## 8a. Photos
+
+The hospital has real photos and will add them through the admin panel. Every photo slot must look finished both **with** a photo and **without** one:
+
+| Slot | Where it is set | With a photo | Without |
+|---|---|---|---|
+| Home photo (`hero_image`) | Admin → Home page | Shown as a large rounded image below the hero actions on phones and below the board on desktop, with alt text from a new "Photo description" field | Hidden; layout closes up |
+| About photo (`about_image`) | Admin → Home page | Beside the About text | Logo on a soft wash panel |
+| Department banner | Admin → Departments | Banner at the top of the department page with a dark gradient for legible text | Plain wash header |
+| Doctor photo | Admin → Doctors / doctor's My profile | Inside the shield shape | Initials in the shield |
+| Course photo | Admin → IHT Academy | Top of the course card | Card without image |
+| Article photo | Admin → Health tips & news | Card and article image | Navy card with shield mark |
+
+Uploaded photos are resized on upload to at most 1600 px wide (and a 600 px version for cards) so phones on slow connections load them quickly; GD is already used by the site. Every photo gets alt text (from its description field, or empty `alt` when purely decorative).
 
 ## 9. Approaches considered
 
@@ -213,7 +228,7 @@ Where checks run: the server-side checks (status codes, PHP warnings, broken int
 
 Two phases, each its own pull request, each passing §10 before review:
 
-1. **Public site**: design system, header/footer, every public page, booking flow, Sinhala/English, preview builder update.
+1. **Public site**: design system, header/footer, every public page, booking flow, Sinhala/English, the admin Translations page and photo handling (§8a) needed to run it, preview builder update.
 2. **Admin panel and doctor portal**: same design system, "Today" check-in view, responsive tables and forms.
 
 ## 12. Left to the builder
@@ -228,7 +243,8 @@ Exact copy (within the voice: plain, kind, specific), icon drawings, spacing det
 - The services A–Z tabs on the home page become two simple lists.
 - "Add to calendar" on the confirmation page.
 
-## 14. Open questions for the owner
+## 14. Owner's answers (2026-11-29)
 
-1. Who at the hospital will check the Sinhala wording before launch? (Launch waits for that review.)
-2. Any real photos of the hospital, staff or rooms to use? (Without them, the design uses colour, shape and the logo; no stock photos.)
+1. Sinhala wording is checked by **the main admin**, through the Translations page (§7).
+2. The hospital **has real photos** and will add them through the admin panel (§8a). No stock photos are used.
+3. The owner asked for every installed skill to be used and for no mistakes; §10 is the bar.
