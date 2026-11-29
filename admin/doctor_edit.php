@@ -95,20 +95,11 @@ if (is_post()) {
     }
 
     if ($doc && $action === 'login') {
-        $username = strtolower(trim((string)($_POST['username'] ?? '')));
-        $pass = (string)($_POST['password'] ?? '');
-        $enabled = empty($_POST['login_enabled']) ? 0 : 1;
-        $taken = $pdo->prepare('SELECT 1 FROM doctors WHERE username = ? AND id <> ?');
-        $taken->execute([$username, $id]);
-        if (!preg_match('/^[a-z0-9._-]{3,30}$/', $username)) flash('error', 'Username: 3–30 letters, numbers, dots or dashes.');
-        elseif ($taken->fetchColumn()) flash('error', 'Another doctor already uses that username.');
-        elseif ($pass !== '' && strlen($pass) < 8) flash('error', 'Password must be at least 8 characters.');
-        elseif ($enabled && $pass === '' && empty($doc['password_hash'])) flash('error', 'Set a password to turn on this doctor\'s login.');
-        else {
-            $pdo->prepare('UPDATE doctors SET username = ?, login_enabled = ? WHERE id = ?')->execute([$username, $enabled, $id]);
-            if ($pass !== '') $pdo->prepare('UPDATE doctors SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
-            flash('success', $enabled ? 'Doctor login saved. Give the username and password to the doctor in person.' : 'Doctor login turned off.');
-        }
+        if (!is_main_admin()) { flash('error', 'Only the main admin can change doctors\' logins.'); redirect('doctor_edit.php?id=' . $id); }
+        $enabled = !empty($_POST['login_enabled']);
+        $err = save_doctor_login($id, (string)($_POST['username'] ?? ''), (string)($_POST['password'] ?? ''), $enabled);
+        if ($err) flash('error', $err);
+        else flash('success', $enabled ? 'Doctor login saved. Give the username and password to the doctor in person.' : 'Doctor login turned off.');
         redirect('doctor_edit.php?id=' . $id . '#login');
     }
 
@@ -228,6 +219,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
   </form>
 </section>
 
+<?php if (is_main_admin()): ?>
 <section class="panel" id="login">
   <h2>Doctor login</h2>
   <p class="muted">The doctor signs in at <a href="../portal/login.php" target="_blank" rel="noopener"><?= e(portal_url()) ?></a> to see the patients who have channelled them. They can't see other doctors' patients.</p>
@@ -242,5 +234,6 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
     <div class="span-4"><button class="btn btn--navy" type="submit">Save login</button></div>
   </form>
 </section>
+<?php endif; ?>
 <?php endif; ?>
 <?php admin_footer(); ?>

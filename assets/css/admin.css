@@ -167,3 +167,9 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .status-buttons .is-current { outline: 3px solid var(--navy); outline-offset: 1px; }
 .hint { font-size: .85rem; color: var(--muted); font-weight: 400; margin: 4px 0 0; }
 .tile--alert { border-top-color: var(--red); }
+.login-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.2fr) auto auto; gap: 8px; align-items: center; }
+.login-row input { padding: .45em .6em; }
+@media (max-width: 1100px) { .login-row { grid-template-columns: 1fr 1fr; } }
+.side__foot small { color: #FFB3B7; }
+.profile-preview { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+.profile-preview .shield { --s: 72px; }

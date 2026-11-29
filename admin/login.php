@@ -18,6 +18,7 @@ if (is_post()) {
             login_succeeded();
             $_SESSION['admin_id'] = (int)$admin['id'];
             $_SESSION['admin_seen'] = time();
+            db()->prepare('UPDATE admins SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $admin['id']]);
             redirect('index.php');
         }
         login_failed();

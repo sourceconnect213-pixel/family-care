@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/_layout.php';
-require_admin();
+require_main();
 
 $fields = [
     'hospital_name'      => ['Hospital name', 'text'],

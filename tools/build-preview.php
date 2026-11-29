@@ -20,8 +20,10 @@ date_default_timezone_set('Asia/Colombo');
 /* ---------- 1. sample data ---------- */
 require $root . '/includes/functions.php';
 $pdo = db();
-$pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at) VALUES (?,?,?,?)')
-    ->execute(['admin', 'Front desk', password_hash('preview-only', PASSWORD_DEFAULT), date('Y-m-d H:i:s')]);
+$pdo->prepare("INSERT INTO admins (username, name, password_hash, created_at, role, last_login_at) VALUES (?,?,?,?, 'main', ?)")
+    ->execute(['admin', 'Main admin', password_hash('preview-only', PASSWORD_DEFAULT), date('Y-m-d H:i:s'), date('Y-m-d H:i:s')]);
+$pdo->prepare("INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?, 'staff')")
+    ->execute(['desk', 'Front desk', password_hash('preview-only', PASSWORD_DEFAULT), date('Y-m-d H:i:s')]);
 // The real specialists have no session times yet, so the booking demo uses one clearly marked demo doctor
 $dental = (int)$pdo->query("SELECT id FROM specialties WHERE name = 'Dental Surgeon'")->fetchColumn() ?: null;
 $pdo->prepare("INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, created_at, booking_mode, username, login_enabled, password_hash)
@@ -126,6 +128,8 @@ function map_url(string $path): ?string
         'admin/vacancies.php'    => isset($q['new']) || isset($q['id']) ? 'admin/vacancy-new.html' : 'admin/vacancies.html',
         'admin/courses.php'      => isset($q['id']) ? 'admin/course-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/course-new.html' : 'admin/courses.html'),
         'admin/specialty_edit.php' => 'admin/dept-' . (int)($q['id'] ?? 0) . '.html',
+        'admin/doctor_accounts.php' => 'admin/doctor-logins.html',
+        'portal/profile.php'     => 'portal/profile.html',
         'services.php'           => 'services.html',
         'news.php'               => 'news.html',
         'post.php'               => 'post-' . (int)($q['id'] ?? 0) . '.html',
@@ -217,6 +221,8 @@ function save_page(string $html, string $target): void
     }, $html);
     $html = str_replace('onchange="this.form.submit()"', 'onchange="fcPreviewChange(this)"', $html);
     $html = preg_replace('/<form(?![^>]*novalidate)/', '<form novalidate', $html); // let the preview handle every button
+    global $base;
+    $html = str_replace($base, 'https://your-website/', $html); // full addresses (e.g. the doctor portal link) shouldn't show the build server
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);
     $html = str_replace('</head>', '<meta name="robots" content="noindex, nofollow">' . "\n</head>", $html);
     $html = preg_replace('#<body([^>]*)>#', '<body$1>' . str_replace('{ROOT}', $dir === '' ? '' : '../', $banner), $html, 1);
@@ -270,6 +276,7 @@ foreach ($pdo->query('SELECT id FROM enquiries')->fetchAll(PDO::FETCH_COLUMN) as
 foreach ($pdo->query('SELECT id FROM packages')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/packages.php?id=$id", $adminJar), "admin/package-$id.html");
 foreach ($pdo->query('SELECT id FROM courses')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/courses.php?id=$id", $adminJar), "admin/course-$id.html");
 foreach ($pdo->query('SELECT id FROM specialties')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/specialty_edit.php?id=$id", $adminJar), "admin/dept-$id.html");
+save_page(fetch('admin/doctor_accounts.php', $adminJar), 'admin/doctor-logins.html');
 save_page(fetch('admin/packages.php?new=1', $adminJar), 'admin/package-new.html');
 save_page(fetch('admin/vacancies.php?new=1', $adminJar), 'admin/vacancy-new.html');
 save_page(fetch('admin/courses.php?new=1', $adminJar), 'admin/course-new.html');
@@ -282,7 +289,7 @@ save_page($login, 'portal/login.html');
 fetch('portal/login.php', $docJar, ['csrf' => csrf_from($login), 'username' => 'demo', 'password' => 'preview-only']);
 // signing in opens the patient list, which marks bookings as seen; reset some so "New" shows
 $pdo->exec('UPDATE appointments SET seen_by_doctor = 0 WHERE doctor_id = ' . $demoId . ' AND id % 3 <> 0');
-foreach (['index', 'timetable', 'password'] as $p) save_page(fetch("portal/$p.php", $docJar), "portal/$p.html");
+foreach (['index', 'timetable', 'password', 'profile'] as $p) save_page(fetch("portal/$p.php", $docJar), "portal/$p.html");
 
 // Show the SMS page as if a provider were set up (no bookings happen after this point)
 $pdo->exec("UPDATE settings SET svalue = 'notify_lk' WHERE skey = 'sms_provider'");

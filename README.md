@@ -27,6 +27,16 @@ The **public website** has a two-row header with large "Channel your doctor" and
 
 **IHT Academy.** The Institute of Health & Technology (the hospital's training arm) has its own page in the IHT colours: courses by level (diploma, certificate, short course) with duration, intake and fee, an application form, and IHT news. It is also linked from the header, the home page and the footer. Edit it in Admin → IHT Academy.
 
+**Who signs in where.**
+
+| Account | Where | Sees and does |
+|---|---|---|
+| **Main admin** | `/admin` | Everything: all appointments, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
+| **Staff** (front desk) | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
+| **Doctor** | `/portal` | Only their own appointments (new bookings highlighted), their timetable and leave, and their own profile (qualifications, about, photo) |
+
+The first account, created at `/admin/` on a new site, is the main admin. The main admin adds staff accounts in Admin → Staff accounts, and sets up every doctor's username and password in Admin → **Doctor logins**, which also shows each doctor's upcoming bookings and last sign-in. There is always at least one main admin.
+
 Each **doctor gets their own login** at `/portal`. There they see only their own patients: new bookings are highlighted, with a 14-day overview, each session's patient list (number, estimated time, age, phone, note) and their timetable and leave. They can mark patients Arrived, Completed or No show, and change their password. The admin sets up each doctor's username and password on the doctor's page in the admin panel.
 
 **SMS messages** (Admin → SMS messages), sent through a Sri Lankan SMS gateway (Notify.lk or Text.lk) under the hospital's sender ID:
@@ -48,7 +58,7 @@ No database server is needed: data is stored in `data/family_care.sqlite`, creat
 
 1. Upload all files to `public_html` (or a sub-folder).
 2. Make sure `data/` and `uploads/doctors/` are writable by PHP (permissions 755 or 775).
-3. Open `https://your-domain/admin/` and create the first admin account. That setup page only works once.
+3. Open `https://your-domain/admin/` and create the **main admin** account. That setup page only works once.
 4. In **Hospital settings**, replace the placeholder phone numbers, email, address and Google Maps link.
 5. In **SMS messages**, choose the provider, enter the API details and sender ID from your SMS account, and the hospital's official number. Press "Send a test SMS".
 6. In **Doctors & sessions**, replace the six sample doctors with the real doctors and their sessions. Delete or hide the samples.

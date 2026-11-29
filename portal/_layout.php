@@ -15,7 +15,7 @@ function portal_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin.css?v=2">
+<link rel="stylesheet" href="../assets/css/admin.css?v=5">
 </head>
 <body class="admin portal">
 <?php if ($doc): ?>
@@ -27,6 +27,7 @@ function portal_header(string $title, string $active = ''): void
   <nav aria-label="Doctor portal">
     <a href="index.php"<?= $active === 'patients' ? ' aria-current="page"' : '' ?>>My patients</a>
     <a href="timetable.php"<?= $active === 'timetable' ? ' aria-current="page"' : '' ?>>My timetable</a>
+    <a href="profile.php"<?= $active === 'profile' ? ' aria-current="page"' : '' ?>>My profile</a>
     <a href="password.php"<?= $active === 'password' ? ' aria-current="page"' : '' ?>>Change password</a>
   </nav>
   <div class="side__foot">

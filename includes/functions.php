@@ -144,7 +144,7 @@ function current_admin(): ?array
     if (empty($_SESSION['admin_id'])) return null;
     static $admin = false;
     if ($admin === false) {
-        $st = db()->prepare('SELECT id, username, name FROM admins WHERE id = ?');
+        $st = db()->prepare('SELECT id, username, name, role FROM admins WHERE id = ?');
         $st->execute([$_SESSION['admin_id']]);
         $admin = $st->fetch() ?: null;
     }
@@ -163,6 +163,56 @@ function require_admin(): array
     }
     $_SESSION['admin_seen'] = time();
     return $a;
+}
+
+const ADMIN_ROLES = ['main' => 'Main admin', 'staff' => 'Staff'];
+
+function is_main_admin(): bool
+{
+    return (current_admin()['role'] ?? '') === 'main';
+}
+
+/** Pages only the main admin may open: staff accounts, doctor logins, hospital settings, SMS */
+function require_main(): array
+{
+    $a = require_admin();
+    if ($a['role'] !== 'main') {
+        flash('error', 'Only the main admin can open that page.');
+        redirect('index.php');
+    }
+    return $a;
+}
+
+/**
+ * Create or change a doctor's portal login.
+ * @return string|null error message, or null when saved
+ */
+function save_doctor_login(int $doctorId, string $username, string $password, bool $enabled): ?string
+{
+    $pdo = db();
+    $doc = get_doctor($doctorId, false);
+    if (!$doc) return 'Doctor not found.';
+    $username = strtolower(trim($username));
+    $taken = $pdo->prepare('SELECT 1 FROM doctors WHERE username = ? AND id <> ?');
+    $taken->execute([$username, $doctorId]);
+    if (!preg_match('/^[a-z0-9._-]{3,30}$/', $username)) return 'Username: 3–30 letters, numbers, dots or dashes.';
+    if ($taken->fetchColumn()) return 'Another doctor already uses that username.';
+    if ($password !== '' && strlen($password) < 8) return 'Password must be at least 8 characters.';
+    if ($enabled && $password === '' && empty($doc['password_hash'])) return 'Set a password to turn on this doctor\'s login.';
+    $pdo->prepare('UPDATE doctors SET username = ?, login_enabled = ? WHERE id = ?')->execute([$username, $enabled ? 1 : 0, $doctorId]);
+    if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
+    return null;
+}
+
+/** "3 hours ago", "2 days ago", "never" */
+function time_ago(?string $when): string
+{
+    if (!$when) return 'Never';
+    $d = time() - strtotime($when);
+    if ($d < 3600) return max(1, intdiv($d, 60)) . ' min ago';
+    if ($d < 86400) return intdiv($d, 3600) . ' hours ago';
+    if ($d < 86400 * 30) return intdiv($d, 86400) . ' days ago';
+    return fmt_date($when, 'j M Y');
 }
 
 function admin_count(): int

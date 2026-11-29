@@ -14,6 +14,7 @@ function admin_header(string $title, string $active = ''): void
             'appointments' => ['appointments.php', 'Appointments'],
             'doctors'      => ['doctors.php', 'Doctors & sessions'],
             'leaves'       => ['leaves.php', 'Doctor leave'],
+            'doctor_logins' => ['doctor_accounts.php', 'Doctor logins', 'main'],
         ],
         'Website' => [
             'content'      => ['content.php', 'Home page'],
@@ -26,9 +27,9 @@ function admin_header(string $title, string $active = ''): void
             'courses'      => ['courses.php', setting('academy_short') . ' Academy'],
         ],
         'Settings' => [
-            'settings'     => ['settings.php', 'Hospital settings'],
-            'sms'          => ['sms.php', 'SMS messages'],
-            'account'      => ['account.php', 'Staff accounts'],
+            'settings'     => ['settings.php', 'Hospital settings', 'main'],
+            'sms'          => ['sms.php', 'SMS messages', 'main'],
+            'account'      => ['account.php', ($admin['role'] ?? '') === 'main' ? 'Staff accounts' : 'My account'],
         ],
     ];
     ?><!DOCTYPE html>
@@ -42,7 +43,7 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin.css?v=4">
+<link rel="stylesheet" href="../assets/css/admin.css?v=5">
 </head>
 <body class="admin">
 <?php if ($admin): ?>
@@ -54,13 +55,13 @@ function admin_header(string $title, string $active = ''): void
   <nav aria-label="Admin">
     <?php foreach ($groups as $group => $nav): ?>
       <?php if ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
-      <?php foreach ($nav as $key => [$href, $label]): ?>
+      <?php foreach ($nav as $key => $item): [$href, $label] = $item; if (($item[2] ?? '') === 'main' && ($admin['role'] ?? '') !== 'main') continue; ?>
         <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= $key === 'inbox' && $inbox ? ' class="has-new"' : '' ?>><?= e($label) ?></a>
       <?php endforeach; ?>
     <?php endforeach; ?>
   </nav>
   <div class="side__foot">
-    <span>Signed in as <strong><?= e($admin['name']) ?></strong></span>
+    <span>Signed in as <strong><?= e($admin['name']) ?></strong><br><small><?= e(ADMIN_ROLES[$admin['role']] ?? '') ?></small></span>
     <a href="../index.php" target="_blank" rel="noopener">View website</a>
     <form method="post" action="logout.php"><?= csrf_field() ?><button type="submit" class="linkish">Sign out</button></form>
   </div>

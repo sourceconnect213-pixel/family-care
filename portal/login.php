@@ -15,6 +15,7 @@ if (is_post()) {
             login_succeeded();
             $_SESSION['doctor_id'] = (int)$doc['id'];
             $_SESSION['doctor_seen'] = time();
+            db()->prepare('UPDATE doctors SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $doc['id']]);
             redirect('index.php');
         }
         login_failed();

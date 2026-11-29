@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/_layout.php';
-require_admin();
+require_main();
 $pdo = db();
 
 if (is_post()) {

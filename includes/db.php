@@ -52,6 +52,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 3) db_migrate_v3($pdo, $auto, $text, $long, $engine);
     if ($version < 4) db_migrate_v4($pdo, $auto, $text, $long, $engine);
     if ($version < 5) db_migrate_v5($pdo);
+    if ($version < 6) db_migrate_v6($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -503,4 +504,14 @@ function db_migrate_v5(PDO $pdo): void
     $pdo->exec("UPDATE settings SET svalue = 'info@fcarehospital.lk' WHERE skey = 'email' AND svalue = 'info@familycare.lk'");
     $pdo->exec("UPDATE settings SET svalue = 'FCare' WHERE skey = 'sms_sender_id' AND svalue = 'FamilyCare'");
     $pdo->exec("UPDATE settings SET svalue = '5' WHERE skey = 'schema_version'");
+}
+
+/** Version 6: a main admin (full control) and staff accounts (day-to-day work); last sign-in times */
+function db_migrate_v6(PDO $pdo): void
+{
+    $pdo->exec("ALTER TABLE admins ADD COLUMN role VARCHAR(10) NOT NULL DEFAULT 'staff'");
+    $pdo->exec("UPDATE admins SET role = 'main'"); // everyone who already had an account keeps full access
+    $pdo->exec('ALTER TABLE admins ADD COLUMN last_login_at VARCHAR(19)');
+    $pdo->exec('ALTER TABLE doctors ADD COLUMN last_login_at VARCHAR(19)');
+    $pdo->exec("UPDATE settings SET svalue = '6' WHERE skey = 'schema_version'");
 }
