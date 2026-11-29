@@ -54,6 +54,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 5) db_migrate_v5($pdo);
     if ($version < 6) db_migrate_v6($pdo);
     if ($version < 7) db_migrate_v7($pdo);
+    if ($version < 8) db_migrate_v8($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -529,6 +530,29 @@ function db_migrate_v7(PDO $pdo): void
         $st->execute([suggest_doctor_username($d['name'], (int)$d['id']), $d['id']]);
     }
     $pdo->exec("UPDATE settings SET svalue = '7' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 8 (public site redesign): a table for Sinhala interface text, a Sinhala name for each specialty,
+ * and screen-reader descriptions for the two home page photos. Purely additive.
+ */
+function db_migrate_v8(PDO $pdo): void
+{
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS translations (
+        tkey VARCHAR(100) PRIMARY KEY,
+        si TEXT NULL,
+        reviewed INT NOT NULL DEFAULT 0,
+        updated_at VARCHAR(19)
+    )$engine");
+    $pdo->exec('ALTER TABLE specialties ADD COLUMN name_si VARCHAR(255)');
+    $has = $pdo->prepare('SELECT 1 FROM settings WHERE skey = ?');
+    $add = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?, '')");
+    foreach (['hero_image_alt', 'about_image_alt'] as $k) {
+        $has->execute([$k]);
+        if (!$has->fetchColumn()) $add->execute([$k]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '8' WHERE skey = 'schema_version'");
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

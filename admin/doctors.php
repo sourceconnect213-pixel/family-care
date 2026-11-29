@@ -17,7 +17,7 @@ if (is_post()) {
             flash('error', 'This doctor has appointment records, so they can\'t be deleted. Hide them from the website instead.');
         } else {
             $doc = get_doctor($id, false);
-            if ($doc && $doc['photo']) @unlink(UPLOAD_DIR . '/' . $doc['photo']);
+            if ($doc) delete_photo($doc['photo'], 'doctors');
             db()->prepare('DELETE FROM doctors WHERE id = ?')->execute([$id]);
             flash('success', 'Doctor deleted.');
         }

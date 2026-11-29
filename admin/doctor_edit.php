@@ -28,22 +28,9 @@ if (is_post()) {
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
 
         $photo = $doc['photo'] ?? null;
-        if (!empty($_FILES['photo']['name'])) {
-            $f = $_FILES['photo'];
-            $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
-            $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
-            if (!$ext) $errors[] = 'Photo must be a JPG, PNG or WebP image.';
-            elseif ($f['size'] > 3 * 1024 * 1024) $errors[] = 'Photo must be smaller than 3 MB.';
-            else {
-                if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0775, true);
-                $newName = bin2hex(random_bytes(10)) . '.' . $ext;
-                if (move_uploaded_file($f['tmp_name'], UPLOAD_DIR . '/' . $newName)) {
-                    if ($photo) @unlink(UPLOAD_DIR . '/' . $photo);
-                    $photo = $newName;
-                } else $errors[] = 'Couldn\'t save the photo. Check that the uploads folder is writable.';
-            }
-        }
-        if (!empty($_POST['remove_photo']) && $photo) { @unlink(UPLOAD_DIR . '/' . $photo); $photo = null; }
+        [$photo, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', $photo, 800);
+        if ($photoErr) $errors[] = $photoErr;
+        if (!empty($_POST['remove_photo']) && $photo) { delete_photo($photo, 'doctors'); $photo = null; }
 
         if (!$errors) {
             if ($doc) {

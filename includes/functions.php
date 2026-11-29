@@ -62,8 +62,8 @@ function initials(string $name): string
 
 function doctor_avatar(array $doc, string $class = ''): string
 {
-    if (!empty($doc['photo']) && is_file(__DIR__ . '/../' . UPLOAD_URL . '/' . $doc['photo'])) {
-        return '<span class="shield ' . e($class) . '"><img src="' . e(base_url(UPLOAD_URL . '/' . $doc['photo'])) . '" alt="" loading="lazy"></span>';
+    if ($url = photo_url($doc['photo'] ?? null, 'doctors', true)) {
+        return '<span class="shield ' . e($class) . '"><img src="' . e($url) . '" alt="" loading="lazy"></span>';
     }
     return '<span class="shield shield--initials ' . e($class) . '" aria-hidden="true">' . e(initials($doc['name'])) . '</span>';
 }
@@ -678,33 +678,12 @@ function portal_url(): string
 const SITE_UPLOAD_DIR = __DIR__ . '/../uploads/site';
 const SITE_UPLOAD_URL = 'uploads/site';
 
-/**
- * Save an uploaded photo (JPG, PNG or WebP, up to 5 MB) under uploads/site.
- * @return array [filename|null, error|null]
- */
-function save_site_image(array $f, ?string $replace = null): array
-{
-    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return [$replace, null];
-    $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
-    $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
-    if (!$ext) return [$replace, 'Photo must be a JPG, PNG or WebP image.'];
-    if ($f['size'] > 5 * 1024 * 1024) return [$replace, 'Photo must be smaller than 5 MB.'];
-    if (!is_dir(SITE_UPLOAD_DIR)) mkdir(SITE_UPLOAD_DIR, 0775, true);
-    $name = bin2hex(random_bytes(10)) . '.' . $ext;
-    if (!move_uploaded_file($f['tmp_name'], SITE_UPLOAD_DIR . '/' . $name)) return [$replace, 'Couldn\'t save the photo. Check that the uploads folder is writable.'];
-    if ($replace) delete_site_image($replace);
-    return [$name, null];
-}
+/** Site photos (home, pages, courses, news, departments): see includes/images.php */
+function save_site_image(array $f, ?string $replace = null): array { return save_photo($f, 'site', $replace, 1600); }
 
-function delete_site_image(?string $name): void
-{
-    if ($name && preg_match('/^[a-f0-9]{20}\.(jpg|png|webp)$/', $name)) @unlink(SITE_UPLOAD_DIR . '/' . $name);
-}
+function delete_site_image(?string $name): void { delete_photo($name, 'site'); }
 
-function site_image_url(?string $name): ?string
-{
-    return $name && is_file(SITE_UPLOAD_DIR . '/' . $name) ? base_url(SITE_UPLOAD_URL . '/' . $name) : null;
-}
+function site_image_url(?string $name, bool $card = false): ?string { return photo_url($name, 'site', $card); }
 
 function pages(bool $menuOnly = false): array
 {
@@ -766,6 +745,7 @@ function tel(string $phone): string
 {
     return 'tel:' . preg_replace('/[^\d+]/', '', $phone);
 }
+require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/forms.php';
 
 /** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */

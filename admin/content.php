@@ -19,6 +19,7 @@ if (is_post()) {
     }
     $errors = [];
     foreach (['hero_image', 'about_image'] as $k) {
+        $st->execute([trim(mb_substr((string)($_POST["{$k}_alt"] ?? ''), 0, 200)), "{$k}_alt"]);
         $current = setting($k) ?: null;
         if (!empty($_POST["remove_$k"])) { delete_site_image($current); $current = null; }
         [$name, $err] = save_site_image($_FILES[$k] ?? [], $current);
@@ -51,6 +52,7 @@ admin_header('Website: home page', 'content');
           <?php if ($url): ?><img src="<?= e($url) ?>" alt="" class="thumb"><?php endif; ?>
           <label><?= e($label) ?> <input type="file" name="<?= e($k) ?>" accept="image/jpeg,image/png,image/webp"></label>
           <?php if ($url): ?><label class="check"><input type="checkbox" name="remove_<?= e($k) ?>" value="1"> Remove photo</label><?php endif; ?>
+          <label>Photo description (for people using screen readers) <input name="<?= e($k) ?>_alt" value="<?= e(setting($k . '_alt')) ?>" maxlength="200"></label>
         </div>
       <?php endforeach; ?>
     </div>
