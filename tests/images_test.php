@@ -185,3 +185,36 @@ test('uploading the home photo in Admin saves both files and the photo descripti
     assert_same(600, getimagesize(path_of($name, 'site', true))[0]);
     assert_same('The front of the hospital', $get('hero_image_alt'));
 });
+
+test('a huge image on a small memory limit is stored as the original bytes, not a fatal error', function () {
+    global $tmp, $saved;
+    // a real small JPEG whose header claims 9000x9000: far more than GD could decode under 64M
+    $f = make_image('jpg', 40, 40, '.jpg');
+    $bytes = file_get_contents($f);
+    $pos = strpos($bytes, "\xFF\xC0");
+    assert_true($pos !== false, 'SOF marker');
+    $bytes = substr_replace($bytes, pack('nn', 9000, 9000), $pos + 5, 4);
+    file_put_contents($f, $bytes);
+    assert_same(9000, getimagesize($f)[0], 'fixture header');
+    $script = tempnam(sys_get_temp_dir(), 'fc-child-') . '.php';
+    $tmp[] = $script;
+    file_put_contents($script, '<?php require ' . var_export(dirname(__DIR__) . '/includes/functions.php', true) . ';
+        $f = ["name" => "big.jpg", "tmp_name" => $argv[1], "error" => 0, "size" => filesize($argv[1])];
+        echo json_encode(save_photo($f, "site", null, 1600));');
+    $p = proc_open([PHP_BINARY, '-d', 'memory_limit=64M', $script, $f], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__), getenv());
+    $out = stream_get_contents($pipes[1]);
+    $err = stream_get_contents($pipes[2]);
+    proc_close($p);
+    $r = json_decode($out, true);
+    assert_true(is_array($r), "child output: $out $err");
+    assert_same(null, $r[1]);
+    $saved[] = [$r[0], 'site'];
+    assert_same($bytes, file_get_contents(path_of($r[0], 'site')), 'main is the original');
+    assert_same($bytes, file_get_contents(path_of($r[0], 'site', true)), 'card is the original');
+});
+
+test('a normal-size photo is still re-encoded by GD', function () {
+    [$name] = keep(save_photo(upload(make_image('jpg', 1200, 600, '.jpg')), 'site', null, 1600), 'site');
+    assert_same(file_get_contents(path_of($name, 'site')) !== file_get_contents(path_of($name, 'site', true)), true, 'two different encodings');
+    assert_same(600, getimagesize(path_of($name, 'site', true))[0]);
+});

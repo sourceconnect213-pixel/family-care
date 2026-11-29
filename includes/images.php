@@ -35,13 +35,13 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     $name = bin2hex(random_bytes(10)) . '.' . $ext;
     $card = photo_card_name($name);
 
-    $full = photo_encode($f['tmp_name'], $info, $ext, $maxWidth);
-    $small = $full === null ? null : photo_encode($f['tmp_name'], $info, $ext, 600);
-    if ($full === null || $small === null) { // this server's GD can't handle the file: keep the original bytes
+    $enc = photo_encode($f['tmp_name'], $info, $ext, $maxWidth);
+    if ($enc === null) { // this server's GD can't handle the file (or not enough memory): keep the original bytes
         $bytes = @file_get_contents($f['tmp_name']);
         if ($bytes === false) return [$replace, 'Couldn\'t save the photo. Check that the uploads folder is writable.'];
-        $full = $small = $bytes;
+        $enc = [$bytes, $bytes];
     }
+    [$full, $small] = $enc;
     if (@file_put_contents("$path/$name", $full) === false || @file_put_contents("$path/$card", $small) === false) {
         @unlink("$path/$name");
         @unlink("$path/$card");
@@ -51,13 +51,41 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     return [$name, null];
 }
 
-/** Re-encoded image bytes no wider than $maxWidth (never enlarged), or null when GD can't do it */
-function photo_encode(string $file, array $info, string $ext, int $maxWidth): ?string
+/** memory_limit in bytes (PHP_INT_MAX when unlimited) */
+function photo_memory_limit(): int
+{
+    $v = trim((string)ini_get('memory_limit'));
+    if ($v === '' || $v === '-1') return PHP_INT_MAX;
+    $n = (int)$v;
+    return match (strtolower(substr($v, -1))) { 'g' => $n * 1073741824, 'm' => $n * 1048576, 'k' => $n * 1024, default => $n };
+}
+
+/** True when GD can decode and scale an image this size without running out of memory (raising the limit once if allowed) */
+function photo_memory_fits(int $w, int $h): bool
+{
+    // source + one working copy (rotated or scaled) + the card copy, with headroom
+    $need = (int)($w * $h * 4 * 2.3 * 1.3) + 4 * 1048576;
+    $limit = photo_memory_limit();
+    if ($limit === PHP_INT_MAX) return true;
+    if ($limit - memory_get_usage() >= $need) return true;
+    $target = $need + memory_get_usage();
+    if ($target > 512 * 1048576) return false;
+    @ini_set('memory_limit', (string)max($target, $limit));
+    return photo_memory_limit() - memory_get_usage() >= $need;
+}
+
+/**
+ * [full, card] re-encoded image bytes, no wider than $maxWidth and 600 (never enlarged), or null when GD
+ * can't do it. The file is decoded once; the card is made from the already scaled image.
+ */
+function photo_encode(string $file, array $info, string $ext, int $maxWidth): ?array
 {
     if (!function_exists('imagecreatefromstring') || !function_exists('imagescale')) return null;
     if ($ext === 'webp' && !function_exists('imagewebp')) return null;
+    if (!photo_memory_fits((int)$info[0], (int)$info[1])) return null;
     $bytes = @file_get_contents($file);
     $im = $bytes === false ? false : @imagecreatefromstring($bytes);
+    unset($bytes);
     if (!$im) return null;
 
     if ($ext === 'jpg' && function_exists('exif_read_data') && function_exists('imagerotate')) {
@@ -65,15 +93,27 @@ function photo_encode(string $file, array $info, string $ext, int $maxWidth): ?s
         $angle = [3 => 180, 6 => -90, 8 => 90][(int)($exif['Orientation'] ?? 1)] ?? 0;
         if ($angle) {
             $rotated = imagerotate($im, $angle, 0);
-            if ($rotated) $im = $rotated;
+            imagedestroy($im);
+            if (!$rotated) return null;
+            $im = $rotated;
         }
     }
+    $full = photo_scale_encode($im, $maxWidth, $ext);
+    if ($full === null) return null;
+    $small = photo_scale_encode($im, 600, $ext);
+    imagedestroy($im);
+    return $small === null ? null : [$full, $small];
+}
+
+/** Bytes of $im scaled to at most $maxWidth wide (never enlarged); frees nothing but its own copy */
+function photo_scale_encode(GdImage $im, int $maxWidth, string $ext): ?string
+{
     $w = imagesx($im);
-    $h = imagesy($im);
+    $copy = null;
     if ($w > $maxWidth) {
-        $scaled = imagescale($im, $maxWidth, max(1, (int)round($h * $maxWidth / $w)));
-        if (!$scaled) return null;
-        $im = $scaled;
+        $copy = imagescale($im, $maxWidth, max(1, (int)round(imagesy($im) * $maxWidth / $w)));
+        if (!$copy) return null;
+        $im = $copy;
     }
     if ($ext === 'png' || $ext === 'webp') {
         imagealphablending($im, false);
@@ -86,6 +126,7 @@ function photo_encode(string $file, array $info, string $ext, int $maxWidth): ?s
         default => imagejpeg($im, null, 85),
     };
     $out = ob_get_clean();
+    if ($copy) imagedestroy($copy);
     return $ok && $out !== '' && $out !== false ? $out : null;
 }
 
