@@ -43,12 +43,12 @@ function money($amount): string
 
 function fmt_time(string $hhmm): string
 {
-    return date('g.i a', strtotime($hhmm));
+    return i18n_time(strtotime($hhmm));
 }
 
 function fmt_date(string $ymd, string $format = 'l, j F Y'): string
 {
-    return date($format, strtotime($ymd));
+    return i18n_date($format, strtotime($ymd));
 }
 
 function initials(string $name): string
@@ -747,6 +747,7 @@ function tel(string $phone): string
 }
 require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/forms.php';
+require_once __DIR__ . '/i18n.php';
 
 /** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */
 function breadcrumbs(array $items): string
