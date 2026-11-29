@@ -50,6 +50,14 @@ function assert_not_contains(string $haystack, string $needle): void
     }
 }
 
+/** Register cleanup (stop a server, delete a file) to run before the process exits, even when tests failed */
+function on_test_exit(callable $fn): void
+{
+    $GLOBALS['fc_cleanup'][] = $fn;
+}
+
+// exit() inside a shutdown function skips later shutdown functions, so run all cleanup here first
 register_shutdown_function(function () {
+    foreach ($GLOBALS['fc_cleanup'] ?? [] as $fn) $fn();
     if ($GLOBALS['fc_tests']['failed'] > 0) exit(1);
 });

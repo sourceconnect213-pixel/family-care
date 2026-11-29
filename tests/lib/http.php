@@ -21,7 +21,7 @@ final class Client
     public function __construct(private string $base)
     {
         $this->jar = tempnam(sys_get_temp_dir(), 'fc-jar-');
-        register_shutdown_function(fn() => @unlink($this->jar));
+        on_test_exit(fn() => @unlink($this->jar));
     }
 
     public function get(string $path): Response
@@ -75,7 +75,7 @@ function start_server(): string
     $env['FC_I18N_STRICT'] = '1';
     $proc = proc_open(['php', '-S', "127.0.0.1:$port", '-t', $root], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root, $env);
     if (!is_resource($proc)) throw new RuntimeException('Could not start php -S');
-    register_shutdown_function(function () use ($proc) {
+    on_test_exit(function () use ($proc) {
         proc_terminate($proc);
         proc_close($proc);
     });

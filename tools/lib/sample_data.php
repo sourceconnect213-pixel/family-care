@@ -68,7 +68,7 @@ function seed_sample_data(PDO $pdo): array
 
     return [
         'demo_doctor_id' => $demoId,
-        'admin' => ['main', 'preview-only'],
+        'admin' => ['admin', 'preview-only'],
         'staff' => ['desk', 'preview-only'],
         'doctor' => ['demo', 'preview-only'],
     ];
