@@ -173,3 +173,28 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .side__foot small { color: #FFB3B7; }
 .profile-preview { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
 .profile-preview .shield { --s: 72px; }
+.issue-all { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.linkbtn { background: none; border: 0; padding: 0; margin-top: 4px; font: inherit; font-size: .85rem; color: var(--navy-soft); text-decoration: underline; cursor: pointer; }
+.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.slip { background: #fff; border: 2px dashed #B9C4DA; border-radius: 8px; padding: 18px 20px; break-inside: avoid; }
+.slip header { display: flex; gap: 10px; align-items: center; border-bottom: 3px solid var(--red); padding-bottom: 10px; margin-bottom: 12px; }
+.slip header strong { display: block; font-family: var(--font-head); color: var(--navy); font-size: .95rem; }
+.slip header span { font-size: .8rem; color: var(--muted); }
+.slip__name { font: 600 1.15rem var(--font-head); color: var(--navy); margin: 0 0 10px; }
+.slip__name small { display: block; font: 400 .85rem var(--font-body); color: var(--muted); }
+.slip dl { margin: 0 0 10px; display: grid; gap: 6px; }
+.slip dt { font-size: .8rem; color: var(--muted); }
+.slip dd { margin: 0; font-weight: 600; word-break: break-all; }
+.slip__code { font: 600 1.15rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: .03em; color: var(--ink); }
+.slip__note { font-size: .82rem; color: var(--muted); margin: 0; }
+@media print {
+  body.admin { display: block; background: #fff; }
+  .side, .slips-head, .main__title { display: none !important; }
+  .main { padding: 0; }
+  .slips { grid-template-columns: 1fr 1fr; }
+}
+/* The side menu got long: scroll the whole sidebar instead of hiding items behind the footer */
+@media (min-width: 861px) {
+  .side { overflow-y: auto; }
+  .side nav { flex: 1 0 auto; overflow: visible; }
+}

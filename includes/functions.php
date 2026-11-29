@@ -200,8 +200,40 @@ function save_doctor_login(int $doctorId, string $username, string $password, bo
     if ($password !== '' && strlen($password) < 8) return 'Password must be at least 8 characters.';
     if ($enabled && $password === '' && empty($doc['password_hash'])) return 'Set a password to turn on this doctor\'s login.';
     $pdo->prepare('UPDATE doctors SET username = ?, login_enabled = ? WHERE id = ?')->execute([$username, $enabled ? 1 : 0, $doctorId]);
-    if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
+    // A password chosen by the admin is temporary: the doctor picks their own at first sign-in
+    if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 1 WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
     return null;
+}
+
+/** Easy-to-read temporary password, e.g. "Kp7m-Q2xw-9Rt" */
+function temp_password(): string
+{
+    $chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $out = '';
+    for ($i = 0; $i < 12; $i++) {
+        if ($i === 4 || $i === 8) $out .= '-';
+        $out .= $chars[random_int(0, strlen($chars) - 1)];
+    }
+    return $out;
+}
+
+/**
+ * Give doctors a username (if missing), a new temporary password and switch their login on.
+ * @return array slips: [['name', 'specialty', 'username', 'password'], ...] — shown once, never stored in plain text
+ */
+function issue_doctor_logins(array $doctorIds): array
+{
+    $slips = [];
+    foreach ($doctorIds as $id) {
+        $doc = get_doctor((int)$id, false);
+        if (!$doc) continue;
+        $username = $doc['username'] ?: suggest_doctor_username($doc['name'], (int)$doc['id']);
+        $password = temp_password();
+        if (save_doctor_login((int)$doc['id'], $username, $password, true) === null) {
+            $slips[] = ['name' => $doc['name'], 'specialty' => $doc['specialty'], 'username' => $username, 'password' => $password];
+        }
+    }
+    return $slips;
 }
 
 /** "3 hours ago", "2 days ago", "never" */
@@ -604,6 +636,10 @@ function require_doctor(): array
         redirect('login.php');
     }
     $_SESSION['doctor_seen'] = time();
+    if (!empty($d['must_change_password']) && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'password.php') {
+        flash('info', 'Welcome! Please choose your own password before you continue.');
+        redirect('password.php');
+    }
     return $d;
 }
 

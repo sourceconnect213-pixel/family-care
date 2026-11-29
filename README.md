@@ -37,6 +37,8 @@ The **public website** has a two-row header with large "Channel your doctor" and
 
 The first account, created at `/admin/` on a new site, is the main admin. The main admin adds staff accounts in Admin → Staff accounts, and sets up every doctor's username and password in Admin → **Doctor logins**, which also shows each doctor's upcoming bookings and last sign-in. There is always at least one main admin.
 
+**Setting up doctors' logins.** Every doctor already has a username (for example `dr.gamage`). In Admin → Doctor logins, the main admin presses **Create logins for all doctors without one**: each doctor gets a temporary password on a printable slip (shown once only; passwords are never stored in readable form). At first sign-in the doctor must choose their own password. If a slip is lost, press **New temporary password** for that doctor.
+
 Each **doctor gets their own login** at `/portal`. There they see only their own patients: new bookings are highlighted, with a 14-day overview, each session's patient list (number, estimated time, age, phone, note) and their timetable and leave. They can mark patients Arrived, Completed or No show, and change their password. The admin sets up each doctor's username and password on the doctor's page in the admin panel.
 
 **SMS messages** (Admin → SMS messages), sent through a Sri Lankan SMS gateway (Notify.lk or Text.lk) under the hospital's sender ID:

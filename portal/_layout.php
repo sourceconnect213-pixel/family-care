@@ -15,7 +15,7 @@ function portal_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin.css?v=5">
+<link rel="stylesheet" href="../assets/css/admin.css?v=6">
 </head>
 <body class="admin portal">
 <?php if ($doc): ?>

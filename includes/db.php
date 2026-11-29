@@ -53,6 +53,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 4) db_migrate_v4($pdo, $auto, $text, $long, $engine);
     if ($version < 5) db_migrate_v5($pdo);
     if ($version < 6) db_migrate_v6($pdo);
+    if ($version < 7) db_migrate_v7($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -514,4 +515,39 @@ function db_migrate_v6(PDO $pdo): void
     $pdo->exec('ALTER TABLE admins ADD COLUMN last_login_at VARCHAR(19)');
     $pdo->exec('ALTER TABLE doctors ADD COLUMN last_login_at VARCHAR(19)');
     $pdo->exec("UPDATE settings SET svalue = '6' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 7: every doctor gets a portal username ready (login stays off until the main admin creates a
+ * password), and passwords set by the admin must be changed by the doctor at first sign-in.
+ */
+function db_migrate_v7(PDO $pdo): void
+{
+    $pdo->exec('ALTER TABLE doctors ADD COLUMN must_change_password INT NOT NULL DEFAULT 0');
+    $st = $pdo->prepare('UPDATE doctors SET username = ? WHERE id = ?');
+    foreach ($pdo->query("SELECT id, name FROM doctors WHERE username IS NULL OR username = '' ORDER BY id")->fetchAll() as $d) {
+        $st->execute([suggest_doctor_username($d['name'], (int)$d['id']), $d['id']]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '7' WHERE skey = 'schema_version'");
+}
+
+/** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */
+function suggest_doctor_username(string $name, int $exceptId = 0): string
+{
+    $clean = preg_replace('/^(dr|prof|mr|mrs|ms)\.?\s+/i', '', trim($name));
+    $parts = preg_split('/[\s.]+/', strtolower($clean), -1, PREG_SPLIT_NO_EMPTY);
+    $parts = array_values(array_filter(array_map(fn($p) => preg_replace('/[^a-z0-9]/', '', $p), $parts), 'strlen'));
+    $last = end($parts) ?: 'doctor';
+    $initials = implode('', array_map(fn($p) => $p[0], array_slice($parts, 0, -1)));
+    $taken = db()->prepare('SELECT 1 FROM doctors WHERE username = ? AND id <> ?');
+    foreach (array_filter(["dr.$last", $initials ? "dr.$initials$last" : null]) as $u) {
+        $u = substr($u, 0, 30);
+        $taken->execute([$u, $exceptId]);
+        if (!$taken->fetchColumn()) return $u;
+    }
+    for ($i = 2; ; $i++) {
+        $u = substr("dr.$last", 0, 27) . $i;
+        $taken->execute([$u, $exceptId]);
+        if (!$taken->fetchColumn()) return $u;
+    }
 }
