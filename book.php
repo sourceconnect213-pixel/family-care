@@ -25,7 +25,7 @@
 require __DIR__ . '/includes/functions.php';
 
 const BOOK_TOKEN_TTL = 3600; // a review page older than this has to be reviewed again
-const BOOK_DRAFT_TTL = 1800; // how long kept details fill in the next details form
+const BOOK_DRAFT_TTL = 600; // how long a kept name and phone wait for the next details form (shared devices)
 const BOOK_DATE_CHIPS = 7;   // a week of open dates on step 1, then "See more dates" (phones see the sessions sooner)
 
 $isPost = is_post();
@@ -138,17 +138,16 @@ $blank = ['name' => '', 'phone' => '', 'nic' => '', 'age' => '', 'gender' => '',
 $action = $isPost ? $in('action') : 'show';
 if ($isPost && !in_array($action, ['review', 'edit', 'confirm'], true)) $action = 'review'; // the old one-step form sent none
 
-// Kept details (Review Focus 2): fill in the next details form for a while
+// Kept details (Review Focus 2): only after a confirm that found the session full or closed, only name and phone,
+// used by the next details form and deleted in that same request (a shared device never shows them twice)
 $draft = $_SESSION['book_draft'] ?? null;
-if (!is_array($draft) || ($draft['at'] ?? 0) < time() - BOOK_DRAFT_TTL) {
-    unset($_SESSION['book_draft']);
-    $draft = null;
-}
+if (!$isPost) unset($_SESSION['book_draft']);
+if (!is_array($draft) || ($draft['at'] ?? 0) < time() - BOOK_DRAFT_TTL) $draft = null;
 $keep = function (array $p): void {
-    $_SESSION['book_draft'] = ['p' => $p, 'at' => time()];
+    $_SESSION['book_draft'] = ['p' => ['name' => (string)$p['name'], 'phone' => (string)$p['phone']], 'at' => time()];
 };
 
-$p = $draft['p'] ?? $blank;
+$p = $isPost ? $blank : array_merge($blank, $draft['p'] ?? []);
 $agree = false;
 $errors = [];
 $alert = ''; // why this time can't be booked, or why the booking is not made yet
@@ -176,13 +175,12 @@ if ($isPost) {
     } elseif ($action === 'review' && $sameName) {
         redirect('booking.php?ref=' . urlencode($done['ref']) . '&new=1'); // the review page sent again after booking
     } elseif ($state['state'] !== 'open') {
-        $keep($p);
+        if ($action === 'confirm') $keep($p);
     } elseif ($action === 'review') {
         $tokens = array_filter((array)($_SESSION['book_tokens'] ?? []), fn($t) => is_array($t) && $t['at'] >= time() - BOOK_TOKEN_TTL);
         $tokens[$key] = ['token' => bin2hex(random_bytes(32)), 'at' => time()];
         $_SESSION['book_tokens'] = $tokens;
         $token = $tokens[$key]['token'];
-        $keep($p);
         $step = 3;
     } elseif (!$isLive) {
         $alert = t('book.err_token');

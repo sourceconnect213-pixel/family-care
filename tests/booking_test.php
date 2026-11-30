@@ -364,13 +364,98 @@ test('if the session fills between review and confirm, step 2 says so, keeps the
         assert_contains($r->body, "href=\"book.php?doctor=$demo&amp;date=$d\"");
         assert_contains($r->body, 'Choose another time');
         assert_same(0, booked((int)$s['id'], $d), 'nothing booked');
-        // Choosing another time: the next details form starts with the kept details
-        $d2 = day(18);
-        $next = $c->get('book.php?schedule=' . sched($demo, $d2)['id'] . "&date=$d2");
-        assert_contains($next->body, 'value="Kept Patient"');
     } finally {
         db()->prepare('UPDATE schedules SET max_patients = 20 WHERE id = ?')->execute([$s['id']]);
     }
+});
+
+/* ---------- Kept details (Review Focus 2): name and phone only, once, for 10 minutes ---------- */
+
+/** The input value attribute of a step 2 field */
+function field_value(string $html, string $name): string
+{
+    $n = xp($html)->query('//input[@name="' . $name . '"]')->item(0);
+    return $n ? $n->getAttribute('value') : '';
+}
+
+/** A full session, then a confirm that finds it full: leaves the draft in the client's session. Returns [schedule id, fields]. */
+function failed_confirm(Client $c, int $demo, int $dayN, string $notes = 'Bring reports'): array
+{
+    $d = day($dayN);
+    $s = sched($demo, $d);
+    $fields = confirm_fields(review($c, (int)$s['id'], $d, ['patient_name' => 'Kept Patient', 'phone' => '0779876543', 'notes' => $notes])->body);
+    db()->prepare('UPDATE schedules SET max_patients = 0 WHERE id = ?')->execute([$s['id']]);
+    try {
+        confirm($c, $fields);
+    } finally {
+        db()->prepare('UPDATE schedules SET max_patients = 20 WHERE id = ?')->execute([$s['id']]);
+    }
+    return [(int)$s['id'], $fields];
+}
+
+function step2_url(int $demo, int $dayN): string
+{
+    $d = day($dayN);
+    return 'book.php?schedule=' . sched($demo, $d)['id'] . "&date=$d";
+}
+
+test('after a plain review, another step 2 form is empty', function () use ($base, $demo) {
+    $c = new Client($base);
+    $d = day(19);
+    review($c, (int)sched($demo, $d)['id'], $d, ['patient_name' => 'Reviewed Only', 'notes' => 'Private symptoms']);
+    $next = $c->get(step2_url($demo, 20));
+    assert_same('', field_value($next->body, 'patient_name'));
+    assert_same('', field_value($next->body, 'phone'));
+    assert_not_contains($next->body, 'Reviewed Only');
+    assert_not_contains($next->body, 'Private symptoms');
+});
+
+test('after a failed confirm the first step 2 form has name and phone but not notes, and the second is empty', function () use ($base, $demo) {
+    $c = new Client($base);
+    failed_confirm($c, $demo, 21);
+    $first = $c->get(step2_url($demo, 22));
+    assert_same('Kept Patient', field_value($first->body, 'patient_name'));
+    assert_same('0779876543', field_value($first->body, 'phone'));
+    assert_not_contains($first->body, 'Bring reports');
+    $second = $c->get(step2_url($demo, 23));
+    assert_same('', field_value($second->body, 'patient_name'));
+    assert_same('', field_value($second->body, 'phone'));
+});
+
+test('a kept draft older than 10 minutes is not used', function () use ($base, $demo) {
+    $c = new Client($base);
+    failed_confirm($c, $demo, 24);
+    // Age the draft in this client's session file
+    $jar = (new ReflectionProperty($c, 'jar'))->getValue($c);
+    assert_true((bool)preg_match('/fcsess\t(\w+)/', (string)file_get_contents($jar), $m), 'a session cookie');
+    $dir = ini_get('session.save_path') ?: sys_get_temp_dir();
+    $file = rtrim(preg_replace('/^\d+;(\d+;)?/', '', $dir), '/') . '/sess_' . $m[1];
+    assert_true(is_file($file), 'the session file ' . $file);
+    $raw = (string)file_get_contents($file);
+    $old = time() - 601;
+    $aged = preg_replace('/(book_draft\|a:2:\{.*?s:2:"at";i:)\d+;/s', '${1}' . $old . ';', $raw, 1, $n);
+    assert_same(1, $n, 'draft found in the session');
+    file_put_contents($file, $aged);
+    $next = $c->get(step2_url($demo, 25));
+    assert_same('', field_value($next->body, 'patient_name'));
+    assert_same('', field_value($next->body, 'phone'));
+});
+
+test('a successful booking clears a kept draft', function () use ($base, $demo) {
+    $c = new Client($base);
+    failed_confirm($c, $demo, 26);
+    // A new review and confirm on another day succeeds (the draft is still there: nothing has read step 2 in between)
+    $d = day(27);
+    $s = sched($demo, $d);
+    $f = confirm_fields(review($c, (int)$s['id'], $d, ['patient_name' => 'Booked Person', 'phone' => '0712223344'])->body);
+    // review() read step 2 first, which consumed the draft; put one back to prove booking clears it
+    failed_confirm($c, $demo, 28);
+    $r = confirm($c, $f);
+    assert_same(302, $r->code);
+    ref_from($r->location);
+    $next = $c->get(step2_url($demo, 29));
+    assert_same('', field_value($next->body, 'patient_name'));
+    assert_same('', field_value($next->body, 'phone'));
 });
 
 test('a walk-in doctor gets the walk-in message on step 1, step 2 and review, and nothing is booked', function () use ($base) {
