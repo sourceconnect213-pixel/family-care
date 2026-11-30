@@ -111,14 +111,20 @@ document.addEventListener('DOMContentLoaded', function () {
   select(tabs[0]);
 });
 
-// IHT course filter chips (academy.php): only the buttons that carry data-level, so no other page's chips are touched
+// IHT course filter (academy.php). The level chips are links to ?level=, which filter on the server, so the page works
+// without this. With JavaScript the same chips filter in place: they carry data-level, and so do the course cards.
 document.addEventListener('DOMContentLoaded', function () {
-  var chips = document.querySelectorAll('.chips button.chip[data-level]');
+  var chips = document.querySelectorAll('.chips .chip[data-level]');
   if (!chips.length) return;
   chips.forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      chips.forEach(function (c) { c.classList.toggle('is-on', c === chip); c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+    chip.addEventListener('click', function (e) {
+      e.preventDefault();
       var level = chip.getAttribute('data-level');
+      chips.forEach(function (c) {
+        var on = c === chip;
+        c.classList.toggle('is-on', on);
+        if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+      });
       document.querySelectorAll('.course').forEach(function (card) { card.hidden = !!level && card.getAttribute('data-level') !== level; });
     });
   });

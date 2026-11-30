@@ -137,9 +137,11 @@ $banner = <<<HTML
 </div>
 <style>
 .fc-preview{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#06164A;color:#fff;font:15px/1.4 "Source Sans 3",system-ui,sans-serif;padding:10px 14px;border-radius:8px;border-left:5px solid #E30613;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.fc-preview a{color:#fff;margin-left:12px} body{padding-bottom:84px} body.admin .side{padding-bottom:84px}
+.fc-preview a{color:#fff;margin-left:12px} body,body.has-bottom-bar{padding-bottom:84px} body.admin .side{padding-bottom:84px}
 @media print{.fc-preview{display:none}}
-@media (max-width:700px){.fc-preview{bottom:66px;left:8px;right:8px;font-size:13px;padding:8px 10px}body{padding-bottom:150px}}
+/* The public pages' phone bottom bar (about 88px) is fixed to the bottom edge below 64rem, so the note sits above it there and the page pads for both */
+@media (max-width:63.99rem){body.has-bottom-bar .fc-preview{bottom:calc(96px + env(safe-area-inset-bottom))}body.has-bottom-bar{padding-bottom:calc(96px + 90px + env(safe-area-inset-bottom))}}
+@media (max-width:700px){.fc-preview{left:8px;right:8px;font-size:13px;padding:8px 10px}body{padding-bottom:150px}body.has-bottom-bar{padding-bottom:calc(96px + 150px + env(safe-area-inset-bottom))}}
 </style>
 <script>
 document.addEventListener('submit', function (e) {
