@@ -1,46 +1,73 @@
 <?php
+/**
+ * Doctors directory (spec §6): a search box, specialty chips and "Available today", then a card for every doctor.
+ * The filters are plain links and a GET form, so finding a doctor works without JavaScript; assets/js/site.js
+ * filters the cards as you type with the same rules as filter_doctors() and updates the live count.
+ * Every doctor's card is on the page; the ones that do not match the filters are hidden.
+ * Parameters (kept for shared links): specialty (id), q, today=1.
+ */
 require __DIR__ . '/includes/functions.php';
 
 $specId = (int)($_GET['specialty'] ?? 0) ?: null;
 $q = trim((string)($_GET['q'] ?? ''));
-$list = doctors($specId, $q);
-$specs = specialties_in_use();
+$today = ($_GET['today'] ?? '') === '1';
+$now = time();
 
-$pageTitle = 'Doctors';
+$specs = specialties_in_use();
+$specsById = array_column(specialties(), null, 'id');
+$availableToday = doctors_available_today($now);
+$all = doctors();
+$list = filter_doctors($all, $q, $specId, $today, $now);
+$shown = array_column($list, null, 'id'); // every doctor is on the page; the ones that do not match are hidden, so the JavaScript filter can show them again
+
+/** doctors.php with the given filters (empty ones left out) */
+$dirUrl = function (?int $specialty, bool $withToday) use ($q): string {
+    $query = array_filter(['specialty' => $specialty ?: null, 'q' => $q !== '' ? $q : null, 'today' => $withToday ? '1' : null], fn($v) => $v !== null);
+    return base_url('doctors.php') . ($query ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');
+};
+
+$pageTitle = t('nav.doctors');
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-head">
+<section class="section dir" aria-labelledby="dir-title">
   <div class="wrap">
-    <h1>Find a doctor</h1>
-    <p class="lead">Choose a doctor to see their sessions and book an appointment number.</p>
-    <form class="filter" method="get">
-      <label class="sr-only" for="q">Doctor name</label>
-      <input id="q" type="search" name="q" value="<?= e($q) ?>" placeholder="Search by doctor name">
-      <label class="sr-only" for="specialty">Specialty</label>
-      <select id="specialty" name="specialty">
-        <option value="">All specialties</option>
-        <?php foreach ($specs as $s): ?>
-          <option value="<?= (int)$s['id'] ?>"<?= $specId === (int)$s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-      <button class="btn btn--navy" type="submit">Search</button>
+    <h1 id="dir-title"><?= e(t('doctors.title')) ?></h1>
+    <p class="lead"><?= e(t('doctors.lead')) ?></p>
+
+    <form class="home-search dir-search" id="doctors-form" action="<?= e(base_url('doctors.php')) ?>" method="get" role="search">
+      <label class="sr-only" for="dir-q"><?= e(t('doctors.search_label')) ?></label>
+      <?= icon('search') ?>
+      <input id="dir-q" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('doctors.search_hint')) ?>" autocomplete="off" enterkeyhint="search">
+      <?php if ($specId): ?><input type="hidden" name="specialty" value="<?= $specId ?>"><?php endif; ?>
+      <?php if ($today): ?><input type="hidden" name="today" value="1"><?php endif; ?>
+      <button class="btn" type="submit"><?= e(t('doctors.search')) ?></button>
     </form>
-  </div>
-</section>
-<section class="section">
-  <div class="wrap">
-    <?php if (!$list): ?>
-      <div class="empty">
-        <p>No doctors match that search.</p>
-        <a class="btn btn--ghost" href="doctors.php">Show all doctors</a>
-      </div>
-    <?php else: ?>
-      <p class="result-count"><?= count($list) ?> <?= count($list) === 1 ? 'doctor' : 'doctors' ?></p>
-      <div class="doc-grid">
-        <?php foreach ($list as $d): include __DIR__ . '/includes/doctor_card.php'; endforeach; ?>
-      </div>
-    <?php endif; ?>
+
+    <nav class="dir-filters" aria-label="<?= e(t('doctors.filters')) ?>">
+      <ul class="chips dir-filters__today">
+        <li><a class="chip" href="<?= e($dirUrl($specId, !$today)) ?>" data-chip="today"<?= $today ? ' aria-current="true"' : '' ?>><?= e(t('doctors.today')) ?></a></li>
+      </ul>
+      <ul class="chips">
+        <li><a class="chip" href="<?= e($dirUrl(null, $today)) ?>" data-chip="all"<?= $specId ? '' : ' aria-current="true"' ?>><?= e(t('doctors.all')) ?></a></li>
+        <?php foreach ($specs as $s): ?>
+          <li><a class="chip" href="<?= e($dirUrl((int)$s['id'], $today)) ?>" data-chip="specialty" data-id="<?= (int)$s['id'] ?>"<?= $specId === (int)$s['id'] ? ' aria-current="true"' : '' ?>><?= e(spec_name($s)) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </nav>
+
+    <p class="dir-count" id="doctors-count" aria-live="polite" aria-atomic="true"
+       data-one="<?= e(t('doctors.count_one')) ?>" data-other="<?= e(t('doctors.count_other')) ?>"><?= e(tn('doctors.count', count($list))) ?></p>
+
+    <div class="dir-empty" id="doctors-empty"<?= $list ? ' hidden' : '' ?>>
+      <p class="dir-empty__title"><?= e(t('doctors.empty')) ?></p>
+      <p><?= e(t('doctors.empty_hint')) ?></p>
+      <a class="btn btn--line" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('doctors.show_all')) ?></a>
+    </div>
+
+    <ul class="home-docs dir-grid" id="doctors-list">
+      <?php foreach ($all as $d) { $dcSpecs = $specsById; $dcToday = $availableToday; $dcHidden = !isset($shown[$d['id']]); include __DIR__ . '/includes/doctor_card.php'; } ?>
+    </ul>
   </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

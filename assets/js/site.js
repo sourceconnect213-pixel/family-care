@@ -123,3 +123,79 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+// Doctors directory (doctors.php). Every doctor's card is in the page and the chips are plain links, so the page works
+// without this. Here typing and the chips filter the cards at once, with the same rules as filter_doctors() in PHP:
+// the search text is found in the doctor's name or specialty (ignoring case), a specialty chip keeps one specialty,
+// and "Available today" keeps the cards marked data-today="1". The count is a polite live region, so a screen reader
+// hears "3 doctors" as you type. The address is kept in step, so the page can be shared or reloaded as it is.
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('doctors-form');
+  var list = document.getElementById('doctors-list');
+  var count = document.getElementById('doctors-count');
+  var empty = document.getElementById('doctors-empty');
+  if (!form || !list || !count || !empty) return;
+
+  var input = form.querySelector('input[name="q"]');
+  var cards = Array.prototype.slice.call(list.querySelectorAll('.dir-card'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.dir-filters [data-chip]'));
+  var path = form.getAttribute('action');
+  var state = { q: input.value, specialty: '', today: false };
+  chips.forEach(function (a) {
+    if (a.getAttribute('aria-current') !== 'true') return;
+    if (a.dataset.chip === 'specialty') state.specialty = a.dataset.id;
+    if (a.dataset.chip === 'today') state.today = true;
+  });
+
+  function url(specialty, today) {
+    var parts = [];
+    if (specialty) parts.push('specialty=' + encodeURIComponent(specialty));
+    var q = state.q.trim();
+    if (q) parts.push('q=' + encodeURIComponent(q));
+    if (today) parts.push('today=1');
+    return path + (parts.length ? '?' + parts.join('&') : '');
+  }
+
+  function apply() {
+    var q = state.q.trim().toLowerCase();
+    var n = 0;
+    cards.forEach(function (card) {
+      var show = (!state.specialty || card.dataset.specialty === state.specialty) &&
+        (!state.today || card.dataset.today === '1') &&
+        (!q || card.dataset.name.toLowerCase().indexOf(q) !== -1 || card.dataset.spec.toLowerCase().indexOf(q) !== -1);
+      card.hidden = !show;
+      if (show) n++;
+    });
+    var text = (n === 1 ? count.dataset.one : count.dataset.other).replace('{n}', n);
+    if (count.textContent !== text) count.textContent = text; // only a change is announced
+    empty.hidden = n > 0;
+
+    chips.forEach(function (a) {
+      var kind = a.dataset.chip;
+      var on = kind === 'all' ? !state.specialty : kind === 'today' ? state.today : state.specialty === a.dataset.id;
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      a.setAttribute('href', kind === 'today' ? url(state.specialty, !state.today) : url(kind === 'all' ? '' : a.dataset.id, state.today));
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('input[type="hidden"]'), function (h) { h.remove(); });
+    [['specialty', state.specialty], ['today', state.today ? '1' : '']].forEach(function (p) {
+      if (!p[1]) return;
+      var h = document.createElement('input');
+      h.type = 'hidden'; h.name = p[0]; h.value = p[1];
+      form.insertBefore(h, form.querySelector('button'));
+    });
+    if (window.history && history.replaceState) history.replaceState(null, '', url(state.specialty, state.today));
+  }
+
+  input.addEventListener('input', function () { state.q = input.value; apply(); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); input.blur(); }); // the list is already filtered
+  chips.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let "open in a new tab" work
+      e.preventDefault();
+      if (a.dataset.chip === 'today') state.today = !state.today;
+      else state.specialty = a.dataset.chip === 'all' ? '' : a.dataset.id;
+      apply();
+    });
+  });
+  apply();
+});

@@ -24,8 +24,7 @@ $specById = array_column(specialties(), null, 'id');
 $specOf = fn(array $d): string => isset($specById[$d['specialty_id']]) ? spec_name($specById[$d['specialty_id']]) : '';
 $doctorsAll = doctors();
 $specialists = array_slice(array_values(array_filter($doctorsAll, fn($d) => $d['booking_mode'] !== 'walkin')), 0, 6);
-$when = fn(array $r): string => t($r['date'] === $today ? 'home.when_today' : ($r['date'] === $tomorrow ? 'home.when_tomorrow' : 'home.when_date'),
-    ['date' => fmt_date($r['date'], 'D j M'), 'time' => fmt_time($r['schedule']['start_time'])]);
+$when = 'session_when';
 
 // Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
 $opdId = opd_specialty_id();

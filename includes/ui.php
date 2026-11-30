@@ -218,3 +218,10 @@ function step_indicator(int $current): string
     }
     return $html . '</ol>';
 }
+
+/** "today, 4.00 pm", "tomorrow, 4.00 pm" or "Thu 3 Dec, 4.00 pm" for a session row ('schedule' and 'date'), in the current language */
+function session_when(array $r): string
+{
+    $key = $r['date'] === date('Y-m-d') ? 'home.when_today' : ($r['date'] === date('Y-m-d', strtotime('tomorrow')) ? 'home.when_tomorrow' : 'home.when_date');
+    return t($key, ['date' => fmt_date($r['date'], 'D j M'), 'time' => fmt_time($r['schedule']['start_time'])]);
+}

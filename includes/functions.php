@@ -54,9 +54,13 @@ function fmt_date(string $ymd, string $format = 'l, j F Y'): string
 function initials(string $name): string
 {
     $name = preg_replace('/^(Dr\.?|Prof\.?|Mr\.?|Mrs\.?|Ms\.?)\s+/i', '', trim($name));
-    $parts = preg_split('/[\s.]+/', $name, -1, PREG_SPLIT_NO_EMPTY);
+    $name = preg_replace('/\([^)]*\)/u', ' ', $name); // "(preview only)" is a note, not part of the name
+    // Words are runs of letters and their marks; U+200D (the Sinhala conjunct joiner) stays inside a word
+    $parts = preg_split('/[^\p{L}\p{M}\x{200D}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
     $out = '';
-    foreach (array_slice($parts, -2) as $p) $out .= mb_strtoupper(mb_substr($p, 0, 1));
+    foreach (array_slice($parts, -2) as $p) {
+        if (preg_match('/\p{L}/u', $p, $m)) $out .= mb_strtoupper($m[0]);
+    }
     return $out ?: 'DR';
 }
 
@@ -782,11 +786,62 @@ function opd_specialty_id(): ?int
     return $id ? (int)$id : null;
 }
 
-/** First open session for a channelling doctor, or null */
+/**
+ * First open session for a channelling doctor, or null. Walks the booking window day by day and stops at the
+ * first open session (upcoming_sessions() computes every session of every day first). Same rules as
+ * upcoming_sessions(): a session that has already started today is skipped.
+ */
 function next_open_session(int $doctorId): ?array
 {
-    foreach (upcoming_sessions($doctorId) as $sessions) {
-        foreach ($sessions as $r) if ($r['state'] === 'open') return $r;
+    $schedules = doctor_schedules($doctorId);
+    if (!$schedules) return null;
+    $days = (int)setting('booking_days_ahead', '30');
+    for ($i = 0; $i <= $days; $i++) {
+        $date = date('Y-m-d', strtotime("today +$i days"));
+        $w = weekday_of($date);
+        foreach ($schedules as $s) {
+            if ((int)$s['weekday'] !== $w) continue;
+            $state = session_state($s, $date);
+            if ($state['state'] === 'closed' && $i === 0) continue; // already started today
+            if ($state['state'] === 'open') return ['schedule' => $s, 'date' => $date] + $state;
+        }
     }
     return null;
+}
+
+/**
+ * Ids of the doctors who are around at $now: an OPD shift or a clinic that started today (or last night, for a
+ * night shift) and has not ended, and is not on leave. Keys are doctor ids.
+ * @return array<int, true>
+ */
+function doctors_available_today(?int $now = null): array
+{
+    $now ??= time();
+    $out = [];
+    foreach ([date('Y-m-d', $now - 86400), date('Y-m-d', $now)] as $date) {
+        foreach (sessions_on($date) as $r) {
+            if ($r['state'] === 'leave') continue;
+            if (session_end_ts($r['schedule'], $date) > $now) $out[(int)$r['schedule']['doctor_id']] = true;
+        }
+    }
+    return $out;
+}
+
+/**
+ * The doctors directory filter (doctors.php; the page's JavaScript applies the same rules to the cards).
+ * $q matches the doctor's name or the specialty name in the current language (spec_name()), ignoring case;
+ * $specialtyId keeps one specialty; $today keeps doctors who are available today (doctors_available_today()).
+ */
+function filter_doctors(array $doctors, string $q, ?int $specialtyId, bool $today, ?int $now = null): array
+{
+    $q = mb_strtolower(trim($q));
+    $specs = array_column(specialties(), null, 'id');
+    $availableToday = $today ? doctors_available_today($now) : [];
+    return array_values(array_filter($doctors, function (array $d) use ($q, $specialtyId, $today, $specs, $availableToday): bool {
+        if ($specialtyId && (int)$d['specialty_id'] !== $specialtyId) return false;
+        if ($today && !isset($availableToday[(int)$d['id']])) return false;
+        if ($q === '') return true;
+        $spec = isset($specs[$d['specialty_id']]) ? spec_name($specs[$d['specialty_id']]) : '';
+        return str_contains(mb_strtolower((string)$d['name']), $q) || str_contains(mb_strtolower($spec), $q);
+    }));
 }

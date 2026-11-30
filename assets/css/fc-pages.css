@@ -275,3 +275,38 @@
 @media (min-width: 64rem) {
   .home-find--map { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
 }
+
+/* ==========================================================================
+   Doctors directory (doctors.php): search, chips, live count, then the cards.
+   The cards are the home page's .doc-tile (shield, name, specialty, next session, one action) with a
+   qualifications line. Every card is in the page; the filters hide the ones that do not match.
+   ========================================================================== */
+.dir h1 { margin-bottom: var(--s2); }
+.dir .lead { margin-bottom: var(--s5); }
+.dir-search { margin-bottom: var(--s4); }
+.dir-filters { margin-bottom: var(--s3); }
+.dir-filters .chips { margin-bottom: var(--s2); }
+.dir-filters .chip { text-align: start; }
+
+.dir-count { margin: 0 0 var(--s4); color: var(--muted); font-size: var(--t-small); font-weight: 700; }
+
+.dir-card[hidden], .dir-empty[hidden] { display: none; }
+.dir-card__qual { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--t-small); }
+
+.dir-empty {
+  padding: var(--s5);
+  border: 2px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+.dir-empty p { max-width: var(--measure); }
+.dir-empty__title { margin-bottom: var(--s1); font-size: var(--t-h3); font-weight: 700; }
+.dir-empty .btn { margin-top: var(--s2); }
+/* Directory cards keep the action under the text (a card is narrower than the home page's tile) and start at the top */
+.dir-card { align-items: start; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "shield body" "action action"; }
+.dir-card .doc-tile__action { justify-self: stretch; }
+@media (min-width: 30rem) {
+  .dir-card { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "shield body" "shield action"; }
+  .dir-card .doc-tile__action { justify-self: start; min-width: 12rem; }
+}
