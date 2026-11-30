@@ -1,123 +1,148 @@
 <?php
+/**
+ * A department page (spec §6): banner, then for the walk-in OPD the "on duty now" card and the weekly roster (today first
+ * on phones), the intro, what the department offers, its doctors (the directory's cards) and a contact card.
+ * opd.php sets $specialtyId and includes this file, so the OPD page is the department page of the walk-in specialty;
+ * specialty.php?id= works for every department. This file declares no functions (it can be included).
+ * Works without JavaScript: it is all server-rendered links.
+ */
 require_once __DIR__ . '/includes/functions.php';
 
 $spec = isset($specialtyId) ? get_specialty($specialtyId) : get_specialty((int)($_GET['id'] ?? 0));
 $docs = $spec ? doctors((int)$spec['id']) : [];
 if (!$spec || !$docs) {
-    [$nfTitle, $nfText, $nfLink, $nfLinkText] = ['Department not found', 'We may not have doctors in this specialty right now. Call us to ask.', 'services.php', 'See all services'];
+    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('dept.not_found'), t('dept.not_found_text'), base_url('services.php'), t('dept.see_services')];
     require __DIR__ . '/includes/not_found.php';
 }
+$now = page_now();
+$specId = (int)$spec['id'];
+$specName = spec_name($spec);
+$isOpd = $specId === opd_specialty_id();
 $walkin = array_values(array_filter($docs, fn($d) => $d['booking_mode'] === 'walkin'));
 $channel = array_values(array_filter($docs, fn($d) => $d['booking_mode'] !== 'walkin'));
-$onDuty = $walkin ? array_values(array_filter(on_duty_now(), fn($r) => in_array((int)$r['schedule']['doctor_id'], array_map(fn($d) => (int)$d['id'], $walkin), true))) : [];
-$roster = $walkin ? duty_roster((int)$spec['id']) : [];
+$walkinIds = array_map(fn($d) => (int)$d['id'], $walkin);
+$onDuty = $walkin ? array_values(array_filter(on_duty_now('walkin', $now), fn($r) => in_array((int)$r['schedule']['doctor_id'], $walkinIds, true))) : [];
+$onDutyIds = array_map('intval', array_column(array_column($onDuty, 'schedule'), 'id'));
+$walkinById = array_column($walkin, null, 'id');
+$roster = $walkin ? duty_roster($specId) : [];
+$todayW = (int)date('w', $now);
 $highlights = lines($spec['highlights']);
-$img = site_image_url($spec['image']);
-$isOpd = (int)$spec['id'] === opd_specialty_id();
+$bannerImg = photo_img($spec['image'], 'site', '', '100vw'); // decorative: the heading says what the page is about; '' when there is no photo
+$phone = trim((string)$spec['phone']) !== '' ? $spec['phone'] : setting('phone');
+$hospital = setting('hospital_name');
+$title = $isOpd ? t('opd.title') : $specName;
 
-$pageTitle = $spec['name'];
+// Specialties and who is around today, once for every doctor card (includes/doctor_card.php)
+$dcSpecs = array_column(specialties(), null, 'id');
+$dcToday = doctors_available_today($now);
+
+$pageTitle = $isOpd ? t('opd.crumb') : $specName;
 $active = $isOpd ? 'opd' : 'services';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-hero<?= $img ? ' page-hero--photo' : '' ?>"<?= $img ? ' style="--hero-img: url(\'' . e($img) . '\')"' : '' ?>>
-  <div class="wrap">
-    <?= breadcrumbs([['Home', 'index.php'], ['Services', 'services.php'], [$spec['name']]]) ?>
-    <h1><?= e($isOpd ? 'OPD: walk-in doctors' : $spec['name']) ?></h1>
-    <p class="lead"><?= e($spec['description']) ?></p>
+<header class="dept-banner <?= $bannerImg !== '' ? 'dept-banner--photo' : 'dept-banner--plain' ?>">
+  <?php if ($bannerImg !== ''): ?><?= $bannerImg ?><span class="dept-banner__shade" aria-hidden="true"></span><?php endif; ?>
+  <div class="wrap dept-banner__inner">
+    <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.services'), 'services.php'], [$isOpd ? t('opd.crumb') : $specName]]) ?>
+    <h1><?= e($title) ?></h1>
+    <?php if (trim((string)$spec['description']) !== ''): ?><p class="lead"><?= e($spec['description']) ?></p><?php endif; ?>
   </div>
-</section>
+</header>
 
 <?php if ($walkin): ?>
-<section class="section section--tight-top">
-  <div class="wrap duty-now">
-    <div class="duty-now__status<?= $onDuty ? ' is-on' : '' ?>">
-      <span class="duty__dot" aria-hidden="true"></span>
-      <?php if ($onDuty): ?>
-        <div>
-          <p class="duty-now__label">Doctor on duty now</p>
-          <?php foreach ($onDuty as $r): ?>
-            <p class="duty-now__name"><?= e($r['schedule']['doctor_name']) ?> <small>until <?= e(fmt_time($r['schedule']['end_time'])) ?></small></p>
+<section class="section section--wash opd-top" aria-label="<?= e(t('opd.on_duty')) ?>">
+  <div class="wrap opd-top__grid">
+    <?php if ($onDuty): ?>
+      <section class="card duty-card is-on" aria-labelledby="duty-title">
+        <h2 id="duty-title"><span class="pulse" aria-hidden="true"></span><?= e(t('opd.on_duty')) ?></h2>
+        <ul class="duty-card__list">
+          <?php foreach ($onDuty as $r): $s = $r['schedule']; ?>
+            <li class="duty-card__doc">
+              <?= shield(['name' => $s['doctor_name'], 'photo' => $walkinById[$s['doctor_id']]['photo'] ?? null], 'sm') ?>
+              <span class="duty-card__who">
+                <a class="duty-card__name" href="<?= e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) ?>"><?= e($s['doctor_name']) ?></a>
+                <span class="duty-card__until"><?= e(t(is_overnight($s) ? 'opd.night_until' : 'opd.until', ['time' => fmt_time($s['end_time'])])) ?></span>
+              </span>
+            </li>
           <?php endforeach; ?>
-        </div>
-      <?php else: $next = next_duty(); ?>
-        <div>
-          <p class="duty-now__label">No OPD doctor on duty right now</p>
-          <?php if ($next): ?><p class="duty-now__name"><?= e($next['schedule']['doctor_name']) ?> <small>from <?= e(fmt_time($next['schedule']['start_time'])) ?><?= $next['date'] !== date('Y-m-d') ? ', ' . e(fmt_date($next['date'], 'l')) : '' ?></small></p><?php endif; ?>
-          <p class="duty-now__help">In an emergency call <a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a>.</p>
-        </div>
-      <?php endif; ?>
-    </div>
-    <p class="duty-now__note">No appointment needed. Come to the OPD counter<?= $spec['location'] ? ' (' . e($spec['location']) . ')' : '' ?> and you'll be seen in order.</p>
+        </ul>
+      </section>
+    <?php else: $next = next_duty('walkin', $now); ?>
+      <section class="card duty-card is-off" aria-labelledby="duty-title">
+        <h2 id="duty-title"><?= icon('clock') ?><?= e(t('opd.none')) ?></h2>
+        <?php if ($next): $nextToday = $next['date'] === date('Y-m-d', $now); ?>
+          <p class="duty-card__next"><?= e(t($nextToday ? 'opd.next' : 'opd.next_day', ['doctor' => $next['schedule']['doctor_name'], 'time' => fmt_time($next['schedule']['start_time']), 'day' => fmt_date($next['date'], 'l')])) ?></p>
+        <?php endif; ?>
+        <a class="btn btn--line btn--red" href="<?= e(tel(setting('emergency_phone'))) ?>"><?= icon('phone') ?><?= e(t('opd.emergency', ['phone' => setting('emergency_phone')])) ?></a>
+      </section>
+    <?php endif; ?>
+    <section class="card counter-card" aria-labelledby="counter-title">
+      <h2 id="counter-title"><?= icon('check') ?><?= e(t('doctor.walk_in_title')) ?></h2>
+      <p><?= e(trim((string)$spec['location']) !== '' ? t('opd.counter_at', ['where' => $spec['location']]) : t('opd.counter')) ?></p>
+    </section>
   </div>
 </section>
 <?php endif; ?>
 
 <section class="section">
   <div class="wrap dept-layout">
-    <div>
-      <?php if ($spec['intro']): ?><div class="prose"><?= paragraphs($spec['intro']) ?></div><?php endif; ?>
+    <div class="dept-main">
+      <?php if ($walkin): ?>
+        <section class="dept-block" aria-labelledby="roster-title">
+          <h2 id="roster-title"><?= e(t('opd.roster')) ?></h2>
+          <ol class="roster" aria-label="<?= e(t('opd.roster_label')) ?>">
+            <?php foreach ($roster as $w => $shifts): $offset = ($w - $todayW + 7) % 7; $isToday = $offset === 0; ?>
+              <li class="roster__day<?= $isToday ? ' is-today' : '' ?>" data-today="<?= $offset ?>" style="--pos: <?= $offset ?>">
+                <h3 class="roster__name"><?= e(t('day_' . $w)) ?><?= $isToday ? ' <span class="roster__tag">' . e(t('status.today')) . '</span>' : '' ?></h3>
+                <?php if (!$shifts): ?>
+                  <p class="roster__empty"><?= e(t('opd.empty_day')) ?></p>
+                <?php else: ?>
+                  <ul class="roster__shifts">
+                    <?php foreach ($shifts as $s): ?>
+                      <li class="shift<?= is_overnight($s) ? ' shift--night' : '' ?>">
+                        <span class="shift__time"><?= e(session_range($s)) ?></span>
+                        <a class="shift__doc" href="<?= e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) ?>"><?= e($s['doctor_name']) ?></a>
+                        <?php if (in_array((int)$s['id'], $onDutyIds, true)): ?><span class="board__tag board__tag--now"><?= e(t('opd.on_duty_tag')) ?></span><?php endif; ?>
+                      </li>
+                    <?php endforeach; ?>
+                  </ul>
+                <?php endif; ?>
+              </li>
+            <?php endforeach; ?>
+          </ol>
+        </section>
+      <?php endif; ?>
+
+      <?php if (trim((string)$spec['intro']) !== ''): ?><div class="prose dept-block"><?= paragraphs($spec['intro']) ?></div><?php endif; ?>
 
       <?php if ($highlights): ?>
-        <h2 class="section__title">What we offer</h2>
-        <ul class="offer-list">
-          <?php foreach ($highlights as $h): ?><li><?= e($h) ?></li><?php endforeach; ?>
-        </ul>
+        <section class="dept-block" aria-labelledby="offer-title">
+          <h2 id="offer-title"><?= e(t('dept.offer')) ?></h2>
+          <ul class="offer-list">
+            <?php foreach ($highlights as $h): ?><li><?= icon('check') ?><span><?= e($h) ?></span></li><?php endforeach; ?>
+          </ul>
+        </section>
       <?php endif; ?>
 
-      <?php if ($walkin): ?>
-        <h2 class="section__title">Weekly duty roster</h2>
-        <div class="roster" role="table" aria-label="Doctors on duty each day">
-          <?php foreach ($roster as $w => $shifts): $isToday = $w === (int)date('w'); ?>
-            <div class="roster__day<?= $isToday ? ' is-today' : '' ?>" role="row">
-              <span class="roster__name" role="rowheader"><?= e(WEEKDAYS[$w]) ?><?= $isToday ? ' <small>Today</small>' : '' ?></span>
-              <span class="roster__shifts" role="cell">
-                <?php if (!$shifts): ?><em>No OPD doctor listed. Call to check.</em><?php endif; ?>
-                <?php foreach ($shifts as $s): ?>
-                  <span class="shift<?= is_overnight($s) ? ' shift--night' : ((int)substr($s['start_time'], 0, 2) >= 16 ? ' shift--evening' : '') ?>">
-                    <strong><?= e(session_range($s)) ?></strong><?= e($s['doctor_name']) ?>
-                  </span>
-                <?php endforeach; ?>
-              </span>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-
-      <?php if ($channel): ?>
-        <h2 class="section__title"><?= $walkin ? 'Specialists' : 'Our doctors' ?></h2>
-        <div class="dept-docs">
-          <?php foreach ($channel as $d): $next = next_open_session((int)$d['id']); ?>
-            <article class="dept-doc">
-              <?= doctor_avatar($d) ?>
-              <div>
-                <h3><a href="doctor.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></h3>
-                <?php if ($d['qualifications']): ?><p class="muted"><?= e($d['qualifications']) ?></p><?php endif; ?>
-                <?php if ($next): ?>
-                  <p class="dept-doc__next">Next: <?= e(fmt_date($next['date'], 'D j M')) ?>, <?= e(fmt_time($next['schedule']['start_time'])) ?></p>
-                <?php else: ?>
-                  <p class="dept-doc__next dept-doc__next--call">Call <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a> for session times</p>
-                <?php endif; ?>
-              </div>
-              <?php if ($next): ?>
-                <a class="btn btn--red btn--small" href="book.php?schedule=<?= (int)$next['schedule']['id'] ?>&amp;date=<?= e($next['date']) ?>">Book No. <?= (int)$next['next'] ?></a>
-              <?php else: ?>
-                <a class="btn btn--ghost btn--small" href="doctor.php?id=<?= (int)$d['id'] ?>">View profile</a>
-              <?php endif; ?>
-            </article>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
+      <?php foreach ([[$walkin, 'opd.doctors'], [$channel, $walkin ? 'dept.specialists' : 'dept.doctors']] as [$group, $key]): if (!$group) continue; ?>
+        <section class="dept-block" aria-labelledby="<?= e($key) ?>-title">
+          <h2 id="<?= e($key) ?>-title"><?= e(t($key)) ?></h2>
+          <ul class="home-docs dept-docs">
+            <?php foreach ($group as $d) include __DIR__ . '/includes/doctor_card.php'; ?>
+          </ul>
+        </section>
+      <?php endforeach; ?>
     </div>
 
-    <aside class="contact-card">
-      <h2>Contact details</h2>
+    <aside class="card contact-card" aria-labelledby="contact-title">
+      <h2 id="contact-title"><?= e(t('dept.contact')) ?></h2>
       <dl>
-        <div><dt>Phone</dt><dd><a href="<?= e(tel($spec['phone'] ?: setting('phone'))) ?>"><?= e($spec['phone'] ?: setting('phone')) ?></a></dd></div>
-        <?php if ($spec['hours']): ?><div><dt>Hours</dt><dd><?= nl2br(e($spec['hours'])) ?></dd></div><?php endif; ?>
-        <?php if ($spec['location']): ?><div><dt>Where</dt><dd><?= e($spec['location']) ?>, <?= e(setting('hospital_name')) ?></dd></div><?php endif; ?>
-        <div><dt>Emergency, 24 hours</dt><dd><a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></dd></div>
+        <div><dt><?= e(t('dept.phone')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div>
+        <?php if (trim((string)$spec['hours']) !== ''): ?><div><dt><?= e(t('dept.hours')) ?></dt><dd><?= nl2br(e($spec['hours'])) ?></dd></div><?php endif; ?>
+        <?php if (trim((string)$spec['location']) !== ''): ?><div><dt><?= e(t('dept.where')) ?></dt><dd><?= e(t('dept.where_at', ['place' => $spec['location'], 'hospital' => $hospital])) ?></dd></div><?php endif; ?>
+        <div><dt><?= e(t('dept.emergency')) ?></dt><dd><a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></dd></div>
       </dl>
-      <?php if ($channel): ?><a class="btn btn--navy" href="doctors.php?specialty=<?= (int)$spec['id'] ?>">See all session times</a><?php endif; ?>
+      <?php if ($channel): ?><a class="btn btn--line" href="<?= e(base_url('doctors.php?specialty=' . $specId)) ?>"><?= e(t('dept.all_times')) ?></a><?php endif; ?>
     </aside>
   </div>
 </section>

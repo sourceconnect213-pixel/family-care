@@ -578,3 +578,119 @@
   .section { padding-block: var(--s4); }
   .ticket { break-inside: avoid; }
 }
+
+/* ==========================================================================
+   OPD and department pages (opd.php, specialty.php): spec §6, §8a.
+   Banner (a photo under a dark gradient so the text stays legible, or a plain wash header), then for the
+   walk-in OPD the "on duty now" card beside "no booking needed", then the roster (today first on phones),
+   intro, what we offer, the doctors (the directory's cards) and the contact card.
+   ========================================================================== */
+.dept-banner { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--s5) var(--s6); }
+.dept-banner--plain { background: linear-gradient(var(--wash), var(--paper)); }
+.dept-banner__inner { min-width: 0; overflow-wrap: anywhere; }
+.dept-banner h1 { margin-bottom: var(--s2); }
+.dept-banner .lead { margin-bottom: 0; }
+.dept-banner--photo { display: flex; align-items: flex-end; min-height: 16rem; padding-block: var(--s6); background: var(--night); color: var(--paper); }
+.dept-banner--photo > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.dept-banner__shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(10 26 68 / .92), rgb(10 26 68 / .72) 55%, rgb(10 26 68 / .6)); }
+.dept-banner--photo :is(h1, .lead, .crumbs ol, .crumbs a, .crumbs li::before, .crumbs [aria-current="page"]) { color: var(--paper); }
+.dept-banner--photo :focus-visible { outline-color: var(--paper); }
+@media (min-width: 64rem) {
+  .dept-banner--photo { min-height: 20rem; }
+}
+
+.opd-top { padding-block: var(--s5); }
+.opd-top__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+@media (min-width: 48rem) {
+  .opd-top__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.duty-card { border-width: 2px; border-color: var(--ink); }
+.duty-card.is-on { border-color: var(--green); }
+.duty-card h2, .counter-card h2 { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3); font-size: var(--t-h3); }
+.duty-card__list { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.duty-card__doc { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.duty-card__who { min-width: 0; }
+.duty-card__name { display: block; padding-block: 12px; margin-block: -12px; font-size: var(--t-lead); font-weight: 700; line-height: max(1.25, var(--lh-min)); text-decoration: none; } /* 44px to tap */
+.duty-card__name:hover { text-decoration: underline; }
+.duty-card__until { display: block; color: var(--green); font-size: var(--t-small); font-weight: 700; }
+.duty-card__next { margin-bottom: var(--s4); font-weight: 700; }
+.counter-card p { max-width: var(--measure); }
+
+.dept-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7); }
+@media (min-width: 64rem) {
+  .dept-layout { grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; }
+}
+.dept-main { min-width: 0; }
+.dept-block + .dept-block { margin-top: var(--s7); }
+.dept-block h2 { margin-bottom: var(--s4); }
+
+/* Roster: one card per day. Phones put today first (--pos is the number of days from today); from 48rem it is Monday to Sunday */
+.roster { display: flex; flex-direction: column; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.roster__day { order: var(--pos, 0); display: grid; gap: var(--s2) var(--s5); min-width: 0; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); overflow-wrap: anywhere; }
+.roster__day.is-today { padding: calc(var(--s4) - 1px); border: 2px solid var(--ink); background: var(--wash); }
+.roster__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0; font-size: var(--t-body); }
+.roster__tag { display: inline-flex; padding: 0 var(--s2); border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font-size: var(--t-small); font-weight: 700; line-height: max(1.5, var(--lh-min)); }
+.roster__empty { margin: 0; color: var(--muted); }
+.roster__shifts { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.shift { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); min-width: 0; }
+.shift__time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.shift__doc { display: inline-flex; align-items: center; min-height: var(--tap); }
+.shift .board__tag--now { align-self: center; padding-block: 0; }
+@media (min-width: 48rem) {
+  .roster__day { order: 0; grid-template-columns: 10rem minmax(0, 1fr); align-items: start; }
+}
+
+.offer-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--s3) var(--s5); margin: 0; padding: 0; list-style: none; }
+.offer-list li { display: flex; align-items: flex-start; gap: var(--s3); min-width: 0; overflow-wrap: anywhere; }
+.offer-list .icon { margin-top: .2em; color: var(--green); }
+
+.contact-card h2 { font-size: var(--t-h3); }
+.contact-card dl { margin: 0 0 var(--s4); }
+.contact-card dl > div { padding-block: var(--s3); border-top: 1px solid var(--line); }
+.contact-card dl > div:first-child { padding-top: 0; border-top: 0; }
+.contact-card dt { color: var(--muted); font-size: var(--t-small); }
+.contact-card dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.contact-card dd a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.contact-card .btn { width: 100%; }
+
+/* ==========================================================================
+   Timetable (timetable.php): a day-by-day list (today first) below 64rem, the wide table from 64rem.
+   Both are in the page; CSS shows one.
+   ========================================================================== */
+.tt-page h1 { margin-bottom: var(--s2); }
+.tt-page .lead { margin-bottom: var(--s5); }
+.tt-filter { margin-bottom: var(--s5); }
+.tt-filter .chip { text-align: start; }
+
+.tt-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) {
+  .tt-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tt-day { min-width: 0; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); overflow-wrap: anywhere; }
+.tt-day.is-today { padding: calc(var(--s4) - 1px); border: 2px solid var(--ink); background: var(--wash); }
+.tt-day__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0 0 var(--s3); font-size: var(--t-body); }
+.tt-day__slots { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.tt-slot { display: grid; gap: var(--s1); }
+.tt-slot__time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tt-slot__who a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.tt-slot__who small { display: block; margin-top: calc(-1 * var(--s2)); color: var(--muted); }
+.tt-day__empty { margin: 0; color: var(--muted); }
+
+.tt-scroll { display: none; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+.tt-table { display: none; width: 100%; min-width: 60rem; border-collapse: collapse; }
+.tt-table :is(th, td) { padding: var(--s3); border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.tt-table thead th { background: var(--wash); border-bottom: 2px solid var(--ink); font-size: var(--t-small); }
+.tt-table thead small { display: block; font-weight: 700; }
+.tt-table tbody th { min-width: 14rem; font-weight: 700; }
+.tt-table tbody th a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.tt-table tbody th small { display: block; margin-top: calc(-1 * var(--s2)); color: var(--muted); font-weight: 400; }
+.tt-table tr:last-child :is(th, td) { border-bottom: 0; }
+.tt-table td.is-today, .tt-table thead th.is-today { background: var(--wash); }
+.tt-table thead th.is-today { border-bottom-width: 4px; }
+.tt-table__slot { display: block; font-variant-numeric: tabular-nums; }
+.tt-table__slot + .tt-table__slot { margin-top: var(--s2); }
+@media (min-width: 64rem) {
+  .tt-days { display: none; }
+  .tt-scroll { display: block; }
+  .tt-table { display: table; }
+}

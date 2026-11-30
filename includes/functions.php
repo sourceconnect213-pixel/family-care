@@ -398,11 +398,11 @@ function on_duty_now(?string $mode = 'walkin', ?int $now = null): array
 }
 
 /** Next duty shift for walk-in doctors, for "next doctor from…" */
-function next_duty(?string $mode = 'walkin'): ?array
+function next_duty(?string $mode = 'walkin', ?int $now = null): ?array
 {
-    $now = time();
+    $now ??= time();
     for ($i = 0; $i <= 7; $i++) {
-        $date = date('Y-m-d', strtotime("today +$i days"));
+        $date = date('Y-m-d', strtotime("+$i days", strtotime(date('Y-m-d', $now))));
         foreach (sessions_on($date) as $r) {
             $s = $r['schedule'];
             if ($mode && $s['booking_mode'] !== $mode) continue;
@@ -779,6 +779,21 @@ function breadcrumbs(array $items): string
         $html .= '<li>' . (!$last && isset($it[1]) ? '<a href="' . e(base_url($it[1])) . '">' . e($it[0]) . '</a>' : '<span aria-current="page">' . e($it[0]) . '</span>') . '</li>';
     }
     return $html . '</ol></nav>';
+}
+
+/**
+ * The page clock: time(), except that tests may fix it with the FC_NOW environment variable (a Unix time).
+ * It is honoured only when FC_DB_PATH names a database inside the system temp directory (tests/run.php uses a
+ * scratch database there), so a production request can never move the clock.
+ */
+function page_now(): int
+{
+    $fixed = getenv('FC_NOW');
+    $db = (string)getenv('FC_DB_PATH');
+    if ($fixed === false || !ctype_digit($fixed) || $db === '') return time();
+    $dir = realpath(dirname($db));
+    $tmp = realpath(sys_get_temp_dir());
+    return ($dir !== false && $tmp !== false && ($dir === $tmp || str_starts_with($dir, $tmp . DIRECTORY_SEPARATOR))) ? (int)$fixed : time();
 }
 
 /** Weekly duty roster for walk-in doctors: [weekday => [[schedule + doctor_name], ...]] ordered Mon..Sun */
