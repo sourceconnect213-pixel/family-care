@@ -15,6 +15,8 @@ const UI_ICONS = [
     'check'    => '<path d="m4.5 12.5 5 5L19.5 7"/>',
     'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.5"/>',
     'pin'      => '<path d="M12 21.5s-7-6.1-7-11.8a7 7 0 0 1 14 0c0 5.7-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.5"/>',
+    'alert'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+    'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
 ];
 
 /**

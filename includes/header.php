@@ -1,86 +1,108 @@
 <?php
+/**
+ * Page chrome, part 1 of 2 (spec §5): <head>, the one-row header and the menu sheet, then opens <main>.
+ * includes/footer.php closes <main> and adds the footer and the phone bottom bar.
+ *
+ * Pages set $pageTitle and $active before requiring this file. $active is one of the main pages
+ * (home doctors opd services health academy contact), which marks the header link, or a secondary
+ * page (timetable news careers check page-<slug>), which marks its link in the menu sheet.
+ *
+ * The menu works without JavaScript: the menu button is a link to #menu, which shows the sheet
+ * through :target; its close link goes to #menu-closed, a fixed point that never scrolls the page.
+ * assets/js/site.js turns both into buttons (aria-expanded, focus kept inside, Escape closes).
+ */
 /** @var string $pageTitle @var string $active */
 $pageTitle = $pageTitle ?? '';
 $active = $active ?? '';
-$hospital = setting('hospital_name') . ', ' . setting('hospital_town');
-$nav = [
-    'home'     => ['index.php', 'Home'],
-    'doctors'  => ['doctors.php', 'Find a doctor'],
-    'opd'      => ['opd.php', 'OPD'],
-    'services' => ['services.php', 'Services'],
-    'health'   => ['health-checks.php', 'Health checks'],
-    'contact'  => ['contact.php', 'Contact us'],
+$fcLang = current_lang();
+$fcOther = $fcLang === 'si' ? 'en' : 'si';
+$fcHospital = setting('hospital_name') . ', ' . setting('hospital_town');
+$fcCurrent = fn(string $key): string => $active === $key ? ' aria-current="page"' : '';
+$fcAsset = fn(string $path): string => e(base_url($path) . '?v=' . (@filemtime(dirname(__DIR__) . '/' . $path) ?: 1));
+
+// Main pages: in the header row on wide screens, and first in the menu sheet
+$fcMain = [
+    'doctors'  => ['doctors.php', t('nav.doctors')],
+    'opd'      => ['opd.php', t('nav.opd')],
+    'services' => ['services.php', t('nav.services')],
+    'health'   => ['health-checks.php', t('nav.health_checks')],
+    'academy'  => ['academy.php', t('nav.academy', ['short' => setting('academy_short')])],
+    'contact'  => ['contact.php', t('nav.contact')],
 ];
-$topLinks = [];
+// Secondary pages, in the menu sheet only: the website pages set "in the top menu" in the admin, then the fixed ones
+$fcMore = [];
 foreach (pages(true) as $pg) {
-    if ($pg['slug'] === 'careers') continue; // has its own page
-    $topLinks['page-' . $pg['slug']] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+    if ($pg['slug'] === 'careers') continue; // careers.php is its own page, below
+    $fcMore['page-' . $pg['slug']] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
 }
-$topLinks['timetable'] = ['timetable.php', 'Timetable'];
-$topLinks['news'] = ['news.php', 'Health tips'];
-$topLinks['careers'] = ['careers.php', 'Careers'];
-$topLinks['academy'] = ['academy.php', setting('academy_short') . ' Academy'];
-$topLinks['check'] = ['check.php', 'My booking'];
+$fcMore['timetable'] = ['timetable.php', t('nav.timetable')];
+$fcMore['news'] = ['news.php', t('nav.health_tips')];
+$fcMore['careers'] = ['careers.php', t('nav.careers')];
+$fcMore['check'] = ['check.php', t('nav.my_booking')];
 ?><!DOCTYPE html>
-<html lang="en">
+<html lang="<?= e($fcLang) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($pageTitle ? "$pageTitle | $hospital" : "$hospital | Doctor channelling") ?></title>
-<meta name="description" content="Channel doctors at <?= e($hospital) ?>. See doctor timetables and book your appointment number online.">
+<title><?= e($pageTitle !== '' ? "$pageTitle | $fcHospital" : $fcHospital . ' | ' . t('chrome.title_home')) ?></title>
+<meta name="description" content="<?= e(t('chrome.description', ['hospital' => $fcHospital])) ?>">
+<link rel="alternate" hreflang="en" href="<?= e(lang_url('en')) ?>">
+<link rel="alternate" hreflang="si" href="<?= e(lang_url('si')) ?>">
 <link rel="icon" href="<?= e(base_url('assets/img/favicon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(base_url('assets/css/style.css')) ?>?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="<?= $fcAsset('assets/css/fc-base.css') ?>">
+<link rel="stylesheet" href="<?= $fcAsset('assets/css/fc-components.css') ?>">
+<link rel="stylesheet" href="<?= $fcAsset('assets/css/fc-pages.css') ?>">
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="masthead">
-  <a class="masthead__brand" href="<?= e(base_url('index.php')) ?>">
-    <img src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="52" height="66">
-    <span class="brand__text">
-      <strong><?= e(setting('hospital_name')) ?></strong>
-      <span><?= e(setting('hospital_town')) ?></span>
-    </span>
-  </a>
-  <a class="masthead__sub<?= $active === 'academy' ? ' is-current' : '' ?>" href="<?= e(base_url('academy.php')) ?>">
-    <img src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="74" height="36">
-    <span><?= e(setting('academy_short')) ?> Academy</span>
-  </a>
-
-  <div class="masthead__menus">
-    <nav class="toplinks" aria-label="Hospital information">
-      <?php foreach ($topLinks as $key => [$href, $label]): ?>
-        <a href="<?= e(base_url($href)) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
-      <?php endforeach; ?>
-    </nav>
-    <nav id="site-nav" class="mainnav" aria-label="Main">
-      <?php foreach ($nav as $key => [$href, $label]): ?>
-        <a href="<?= e(base_url($href)) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
-      <?php endforeach; ?>
-      <span class="mainnav__extra">
-        <?php foreach ($topLinks as $key => [$href, $label]): ?>
-          <a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a>
+<body class="has-bottom-bar">
+<a class="skip-link" href="#main"><?= e(t('chrome.skip')) ?></a>
+<header class="site-header">
+  <div class="wrap site-header__row">
+    <a class="brand" href="<?= e(base_url('index.php')) ?>"<?= $fcCurrent('home') ?>>
+      <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="40" height="51">
+      <span class="brand__text"><span class="brand__name"><?= e(setting('hospital_name')) ?></span> <span class="brand__town"><?= e(setting('hospital_town')) ?></span></span>
+    </a>
+    <nav class="site-nav" aria-label="<?= e(t('nav.main')) ?>">
+      <ul>
+        <?php foreach ($fcMain as $key => [$href, $label]): ?>
+          <li><a href="<?= e(base_url($href)) ?>"<?= $fcCurrent($key) ?>><?= e($label) ?></a></li>
         <?php endforeach; ?>
-      </span>
+      </ul>
     </nav>
+    <div class="site-header__actions">
+      <a class="lang-switch" href="<?= e(lang_url($fcOther)) ?>" hreflang="<?= $fcOther ?>" lang="<?= $fcOther ?>"><?= e(t('lang.' . $fcOther)) ?></a>
+      <span class="menu-anchor" id="menu-closed"></span>
+      <a class="menu-button" href="#menu"><?= icon('menu') ?><span class="menu-button__label"><?= e(t('nav.menu')) ?></span></a>
+      <a class="btn btn--red site-header__cta" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
+    </div>
   </div>
-
-  <a class="masthead__cta masthead__cta--book" href="<?= e(base_url('doctors.php')) ?>">
-    <span>Channel</span><strong>your doctor</strong>
-  </a>
-  <a class="masthead__cta masthead__cta--call" href="<?= e(tel(setting('phone'))) ?>">
-    <span>Call us</span><strong><?= e(setting('phone')) ?></strong>
-  </a>
-  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
 </header>
 
-<div class="floaters" aria-label="Quick contact">
-  <a class="floater floater--red" href="<?= e(tel(setting('emergency_phone'))) ?>"><span>Emergency</span><strong><?= e(setting('emergency_phone')) ?></strong></a>
-  <a class="floater" href="<?= e(base_url('doctors.php')) ?>"><span>Channelling</span><strong>Book online</strong></a>
-  <?php if (setting('whatsapp')): ?>
-    <a class="floater floater--wa" href="https://wa.me/<?= e(sms_number(setting('whatsapp')) ?? '') ?>" target="_blank" rel="noopener"><span>WhatsApp</span><strong><?= e(setting('whatsapp')) ?></strong></a>
-  <?php endif; ?>
+<div class="sheet" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
+  <div class="sheet__head">
+    <h2 class="sheet__title" id="menu-title"><?= e(t('nav.menu')) ?></h2>
+    <a class="sheet__close" href="#menu-closed"><?= icon('close') ?><?= e(t('nav.close_menu')) ?></a>
+  </div>
+  <nav class="sheet__nav" aria-labelledby="menu-title">
+    <ul class="sheet__links">
+      <li><a href="<?= e(base_url('index.php')) ?>"<?= $fcCurrent('home') ?>><?= e(t('nav.home')) ?><?= icon('chevron') ?></a></li>
+      <?php foreach ($fcMain as $key => [$href, $label]): ?>
+        <li><a href="<?= e(base_url($href)) ?>"<?= $fcCurrent($key) ?>><?= e($label) ?><?= icon('chevron') ?></a></li>
+      <?php endforeach; ?>
+    </ul>
+    <ul class="sheet__links sheet__links--minor">
+      <?php foreach ($fcMore as $key => [$href, $label]): ?>
+        <li><a href="<?= e(base_url($href)) ?>"<?= $fcCurrent($key) ?>><?= e($label) ?></a></li>
+      <?php endforeach; ?>
+    </ul>
+  </nav>
+  <div class="sheet__foot">
+    <a class="btn btn--line btn--red btn--lg btn--block sheet__emergency" href="<?= e(tel(setting('emergency_phone'))) ?>">
+      <?= icon('phone') ?><span class="sheet__emergency-text"><span><?= e(t('chrome.emergency')) ?></span> <strong><?= e(setting('emergency_phone')) ?></strong></span>
+    </a>
+  </div>
 </div>
+
 <main id="main">

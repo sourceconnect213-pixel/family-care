@@ -317,7 +317,9 @@ a.board__name:hover { text-decoration: underline; }
 /* ---------- Breadcrumbs (breadcrumbs() in functions.php): one line, scrolls sideways inside itself on phones ---------- */
 .crumbs ol {
   display: flex; align-items: center; gap: var(--s2);
-  margin: 0; padding: 0; list-style: none;
+  /* The scroller clips what overflows it: 8px of padding (taken back by the margin, inside .wrap's own padding)
+     leaves room for the 3px focus ring and its 2px offset on every side */
+  margin: calc(-1 * var(--s2)); padding: var(--s2); list-style: none;
   overflow-x: auto; white-space: nowrap;
   color: var(--muted); font-size: var(--t-small);
 }
@@ -330,8 +332,9 @@ a.board__name:hover { text-decoration: underline; }
 .sheet {
   position: fixed; inset: 0; z-index: 100;
   display: none; flex-direction: column;
-  padding: var(--s4) var(--s4) calc(var(--s6) + env(safe-area-inset-bottom));
+  padding: var(--s4) var(--s4) 0; /* the bottom space is .sheet__foot's, so nothing scrolls into view under it */
   overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-bottom: calc(12rem + env(safe-area-inset-bottom)); /* a link reached with Tab scrolls clear of the sticky .sheet__foot */
   background: var(--paper);
   color: var(--ink);
 }
@@ -377,5 +380,158 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
 .has-bottom-bar { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 @media (min-width: 64rem) {
   .bottom-bar { display: none; }
+  .has-bottom-bar { padding-bottom: 0; }
+}
+
+/* ---------- Page chrome (includes/header.php, includes/footer.php) ----------
+   The header is one row at every width:
+     phones and tablets: logo, language switch, menu button (the bottom bar carries "Channel a doctor");
+     from 64rem: the red "Channel a doctor" joins the row;
+     from 80rem (Sinhala 90rem, its words are wider): the six main pages join too, and the menu button
+     shows just its icon (it still opens the sheet, which adds the secondary pages).
+   The header row may run wider than the page content (up to 90rem), so that the Sinhala row fits at 1440px. */
+.site-header { border-bottom: 1px solid var(--line); background: var(--paper); }
+.site-header__row { display: flex; align-items: center; gap: var(--s3); max-width: 90rem; min-height: 72px; padding-block: var(--s2); }
+
+/* Logo and name. The name wraps beside the logo rather than push the controls off a 320px screen */
+.brand { display: inline-flex; align-items: center; gap: var(--s3); min-width: 0; min-height: var(--tap); color: var(--ink); text-decoration: none; }
+.brand__logo { flex: none; width: 40px; height: auto; }
+.brand__text { display: flex; flex-direction: column; min-width: 0; line-height: max(1.2, var(--lh-min)); }
+.brand__name { font-weight: 800; letter-spacing: var(--track-head); }
+.brand__town { color: var(--muted); font-size: var(--t-small); }
+.brand:hover .brand__name { text-decoration: underline; text-decoration-thickness: 2px; }
+
+.site-nav { display: none; }
+/* wraps to a second line, rather than widen the page, if a corrected translation runs long */
+.site-nav ul { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.site-nav a {
+  display: inline-flex; align-items: center;
+  min-height: var(--tap); padding: var(--s2);
+  border-radius: var(--r-sm);
+  color: var(--ink); font-weight: 700; line-height: max(1.25, var(--lh-min));
+  text-decoration: none; white-space: nowrap;
+}
+.site-nav a:lang(si) { font-size: var(--t-small); } /* Sinhala letters stand taller than Latin at the same size */
+.site-nav a:hover { background: var(--wash); }
+.site-nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .45em; }
+
+.site-header__actions { display: flex; align-items: center; gap: var(--s2); flex: none; margin-left: auto; }
+
+/* Language switch and menu button: quiet outlined controls, 48px square or more */
+.lang-switch, .menu-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-width: 48px; min-height: 48px;
+  padding: var(--s2) var(--s3);
+  border: 2px solid var(--line); border-radius: var(--r-sm);
+  background: var(--paper); color: var(--ink);
+  font-weight: 700; line-height: max(1.25, var(--lh-min));
+  text-decoration: none; white-space: nowrap;
+  touch-action: manipulation;
+}
+.lang-switch:hover, .menu-button:hover { border-color: var(--ink); }
+.menu-button { padding-inline: var(--s2); }
+.menu-button .icon { width: 1.5rem; height: 1.5rem; }
+/* The word "Menu" shows from 40rem until the main pages join the row; screen readers always hear it */
+.menu-button__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.site-header__cta { display: none; }
+
+/* Where the menu's close link points without JavaScript: fixed, so going there never scrolls the page,
+   and placed just before the menu button, so Tab carries on from there */
+.menu-anchor { position: fixed; top: 0; left: 0; }
+
+@media (min-width: 40rem) {
+  .menu-button { padding-inline: var(--s3); }
+  .menu-button__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@media (min-width: 64rem) {
+  .site-header__row { min-height: 88px; gap: var(--s4); }
+  .site-header__cta { display: inline-flex; }
+}
+@media (min-width: 80rem) {
+  .site-nav:not(:lang(si)) { display: block; }
+  .menu-button:not(:lang(si)) { padding-inline: var(--s2); }
+  .menu-button__label:not(:lang(si)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 90rem) {
+  .site-nav { display: block; }
+  .menu-button { padding-inline: var(--s2); }
+  .menu-button__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Menu sheet additions: title, the secondary pages in two columns, and the emergency number,
+   which stays in view at the foot of the sheet while the page list scrolls under it */
+.sheet:focus { outline: none; } /* the dialog itself takes focus when JavaScript opens it; its links show the ring */
+.sheet__title { margin: 0; font-size: var(--t-h3); }
+.sheet__links a .icon { color: var(--muted); }
+.sheet__links--minor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s4); }
+.sheet__foot { position: sticky; bottom: 0; margin-top: auto; padding-block: var(--s3) calc(var(--s5) + env(safe-area-inset-bottom)); background: var(--paper); }
+.sheet__emergency { justify-content: flex-start; padding-inline: var(--s4); text-align: left; }
+.sheet__emergency-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
+.sheet__emergency-text strong { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Footer: on wash; the phone numbers are its largest text ---------- */
+.site-footer {
+  padding-block: var(--s7) var(--s5);
+  border-top: 1px solid var(--line);
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+.site-footer__grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s6) var(--s5);
+  margin-block: var(--s6);
+}
+.site-footer__col > :last-child { margin-bottom: 0; }
+.site-footer__heading { margin-bottom: var(--s2); font-size: var(--t-body); }
+.site-footer__heading:not(:first-child) { margin-top: var(--s5); }
+.site-footer ul { margin: 0; padding: 0; list-style: none; }
+.site-footer__address { margin-bottom: var(--s2); font-style: normal; }
+.site-footer__hours { margin: 0; }
+.site-footer__email { margin: var(--s3) 0 0; }
+.site-footer__links a, .site-footer__directions, .site-footer__signin a {
+  display: inline-flex; align-items: center; gap: var(--s2);
+  min-width: var(--tap); min-height: var(--tap);
+  color: var(--ink); text-decoration: none;
+}
+.site-footer__links a:hover, .site-footer__directions:hover, .site-footer__signin a:hover { text-decoration: underline; }
+.site-footer__directions { font-weight: 700; }
+
+.phone-list { display: grid; gap: var(--s3); }
+.phone-link { display: inline-flex; flex-direction: column; min-height: var(--tap); color: var(--ink); text-decoration: none; }
+.phone-link__label { color: var(--muted); font-size: var(--t-small); }
+.phone-link__number { font-size: 1.375rem; font-weight: 800; line-height: max(1.25, var(--lh-min)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phone-link:hover .phone-link__number { text-decoration: underline; text-decoration-thickness: 2px; }
+.phone-link--emergency .phone-link__number { color: var(--red); }
+
+.site-footer__iht {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5);
+  padding-block: var(--s5);
+  border-top: 1px solid var(--line);
+}
+.site-footer__iht img { flex: none; border-radius: var(--r-sm); }
+.site-footer__iht p { flex: 1 1 20rem; max-width: var(--measure); margin: 0; }
+.site-footer__iht a { font-weight: 700; }
+
+.site-footer__base {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s5);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+  color: var(--muted); font-size: var(--t-small);
+}
+.site-footer__base p { margin: 0; }
+.site-footer__signin { display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
+
+/* With the bottom bar, the footer's wash runs on behind it instead of leaving a white strip under the footer */
+.has-bottom-bar .site-footer {
+  margin-bottom: calc(-88px - env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--s5) + 88px + env(safe-area-inset-bottom));
+}
+@media (min-width: 64rem) {
+  .has-bottom-bar .site-footer { margin-bottom: 0; padding-bottom: var(--s5); }
+}
+
+/* Printing (a booking confirmation, a timetable): keep the hospital's name and logo, drop the controls and the footer */
+@media print {
+  .skip-link, .site-nav, .site-header__actions, .sheet, .bottom-bar, .site-footer { display: none !important; }
   .has-bottom-bar { padding-bottom: 0; }
 }

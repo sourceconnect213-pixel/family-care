@@ -1,54 +1,104 @@
+<?php
+/**
+ * Page chrome, part 2 of 2 (spec §5): closes <main>, then the footer (phones, address and hours,
+ * page links, the IHT line, sign-in links) and the phone-only bottom bar. Uses $fcHospital and $fcAsset
+ * from includes/header.php, which every page requires first.
+ */
+$fcEmergency = setting('emergency_phone');
+$fcWhatsapp = sms_number(setting('whatsapp'));
+$fcPatients = [
+    ['doctors.php', t('nav.doctors')],
+    ['opd.php', t('nav.opd')],
+    ['timetable.php', t('nav.timetable')],
+    ['health-checks.php', t('nav.health_checks')],
+    ['check.php', t('nav.check')],
+    ['news.php', t('nav.health_tips')],
+];
+$fcPages = [];
+foreach (pages() as $pg) {
+    if ($pg['slug'] !== 'careers') $fcPages[] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
+}
+$fcPages[] = ['services.php', t('nav.services')];
+$fcPages[] = ['careers.php', t('nav.careers')];
+$fcPages[] = ['academy.php', t('nav.academy', ['short' => setting('academy_short')])];
+$fcPages[] = ['contact.php', t('nav.contact')];
+?>
 </main>
+
 <footer class="site-footer">
-  <div class="hotlines">
-    <div class="wrap hotlines__grid">
-      <a href="<?= e(tel(setting('phone'))) ?>"><span>Channelling</span><strong><?= e(setting('phone')) ?></strong></a>
-      <a href="<?= e(tel(setting('emergency_phone'))) ?>" class="is-red"><span>Emergency, 24 hours</span><strong><?= e(setting('emergency_phone')) ?></strong></a>
-      <?php if (setting('lab_phone')): ?>
-        <a href="<?= e(tel(setting('lab_phone'))) ?>"><span>Laboratory</span><strong><?= e(setting('lab_phone')) ?></strong></a>
-      <?php else: ?>
-        <a href="mailto:<?= e(setting('email')) ?>"><span>Email</span><strong><?= e(setting('email')) ?></strong></a>
-      <?php endif; ?>
+  <div class="wrap">
+    <a class="brand" href="<?= e(base_url('index.php')) ?>">
+      <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="40" height="51">
+      <span class="brand__text"><span class="brand__name"><?= e(setting('hospital_name')) ?></span> <span class="brand__town"><?= e(setting('hospital_town')) ?></span></span>
+    </a>
+
+    <div class="site-footer__grid">
+      <section class="site-footer__col" aria-labelledby="footer-call">
+        <h2 class="site-footer__heading" id="footer-call"><?= e(t('footer.call_us')) ?></h2>
+        <ul class="phone-list">
+          <li><a class="phone-link" href="<?= e(tel(setting('phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_main')) ?></span> <span class="phone-link__number"><?= e(setting('phone')) ?></span></a></li>
+          <li><a class="phone-link phone-link--emergency" href="<?= e(tel($fcEmergency)) ?>"><span class="phone-link__label"><?= e(t('chrome.emergency')) ?></span> <span class="phone-link__number"><?= e($fcEmergency) ?></span></a></li>
+          <?php if (setting('lab_phone') !== ''): ?>
+            <li><a class="phone-link" href="<?= e(tel(setting('lab_phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_lab')) ?></span> <span class="phone-link__number"><?= e(setting('lab_phone')) ?></span></a></li>
+          <?php endif; ?>
+          <?php if ($fcWhatsapp !== null): ?>
+            <li><a class="phone-link" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><span class="phone-link__label"><?= e(t('footer.whatsapp')) ?></span> <span class="phone-link__number"><?= e(setting('whatsapp')) ?></span></a></li>
+          <?php endif; ?>
+        </ul>
+        <?php if (setting('email') !== ''): ?>
+          <p class="site-footer__email"><?= e(t('footer.email')) ?>: <a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></p>
+        <?php endif; ?>
+      </section>
+
+      <section class="site-footer__col" aria-labelledby="footer-visit">
+        <h2 class="site-footer__heading" id="footer-visit"><?= e(t('footer.find_us')) ?></h2>
+        <address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address>
+        <?php if (setting('map_url') !== ''): ?>
+          <p><a class="site-footer__directions" href="<?= e(setting('map_url')) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
+        <?php endif; ?>
+        <h2 class="site-footer__heading" id="footer-hours"><?= e(t('footer.hours')) ?></h2>
+        <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>
+      </section>
+
+      <nav class="site-footer__col" aria-labelledby="footer-patients">
+        <h2 class="site-footer__heading" id="footer-patients"><?= e(t('footer.patients')) ?></h2>
+        <ul class="site-footer__links">
+          <?php foreach ($fcPatients as [$href, $label]): ?>
+            <li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li>
+          <?php endforeach; ?>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__col" aria-labelledby="footer-hospital">
+        <h2 class="site-footer__heading" id="footer-hospital"><?= e(t('footer.hospital')) ?></h2>
+        <ul class="site-footer__links">
+          <?php foreach ($fcPages as [$href, $label]): ?>
+            <li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?></a></li>
+          <?php endforeach; ?>
+        </ul>
+      </nav>
     </div>
-  </div>
-  <div class="wrap site-footer__grid">
-    <div>
-      <img src="<?= e(base_url('assets/img/logo.png')) ?>" alt="<?= e(setting('hospital_name')) ?> logo" width="56" height="71">
-      <p class="site-footer__name"><?= e(setting('hospital_name')) ?><br><?= e(setting('hospital_town')) ?></p>
-      <p><?= e(setting('address')) ?></p>
+
+    <div class="site-footer__iht">
+      <img src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="132" height="65" loading="lazy" decoding="async">
+      <p><?= e(t('footer.iht', ['academy' => setting('academy_name'), 'hospital' => setting('hospital_name')])) ?>
+        <a href="<?= e(base_url('academy.php')) ?>"><?= e(t('footer.iht_link', ['short' => setting('academy_short')])) ?></a></p>
     </div>
-    <div>
-      <h2>Patients</h2>
-      <p><a href="<?= e(base_url('doctors.php')) ?>">Find a doctor</a></p>
-      <p><a href="<?= e(base_url('opd.php')) ?>">OPD duty roster</a></p>
-      <p><a href="<?= e(base_url('timetable.php')) ?>">Doctor timetable</a></p>
-      <p><a href="<?= e(base_url('health-checks.php')) ?>">Health checks</a></p>
-      <p><a href="<?= e(base_url('check.php')) ?>">Check or cancel a booking</a></p>
+
+    <div class="site-footer__base">
+      <p>&copy; <?= date('Y') ?> <?= e($fcHospital) ?></p>
+      <ul class="site-footer__signin">
+        <li><a href="<?= e(base_url('portal/login.php')) ?>"><?= e(t('footer.doctor_sign_in')) ?></a></li>
+        <li><a href="<?= e(base_url('admin/login.php')) ?>"><?= e(t('footer.staff_sign_in')) ?></a></li>
+      </ul>
     </div>
-    <div>
-      <h2>Hospital</h2>
-      <?php foreach (pages() as $pg): if ($pg['slug'] === 'careers') continue; ?>
-        <p><a href="<?= e(base_url('page.php?slug=' . urlencode($pg['slug']))) ?>"><?= e($pg['title']) ?></a></p>
-      <?php endforeach; ?>
-      <p><a href="<?= e(base_url('services.php')) ?>">Services</a></p>
-      <p><a href="<?= e(base_url('news.php')) ?>">Health tips &amp; news</a></p>
-      <p><a href="<?= e(base_url('careers.php')) ?>">Careers</a></p>
-      <p><a href="<?= e(base_url('contact.php')) ?>">Contact us</a></p>
-    </div>
-    <div>
-      <h2>Opening hours</h2>
-      <p><?= nl2br(e(setting('opening_hours'))) ?></p>
-    </div>
-  </div>
-  <div class="wrap site-footer__family">
-    <a href="<?= e(base_url('academy.php')) ?>"><img src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="<?= e(setting('academy_name')) ?>" width="148" height="72"></a>
-    <p><?= e(setting('academy_name')) ?>: training the next generation of nurses, carers and health workers at <?= e(setting('hospital_name')) ?>. <a href="<?= e(base_url('academy.php')) ?>">See courses</a></p>
-  </div>
-  <div class="wrap site-footer__base">
-    <span>&copy; <?= date('Y') ?> <?= e(setting('hospital_name')) ?>, <?= e(setting('hospital_town')) ?></span>
-    <span><a href="<?= e(base_url('portal/login.php')) ?>">Doctor sign in</a> &nbsp; <a href="<?= e(base_url('admin/login.php')) ?>">Staff sign in</a></span>
   </div>
 </footer>
-<script src="<?= e(base_url('assets/js/site.js')) ?>?v=4" defer></script>
+
+<div class="bottom-bar">
+  <a class="btn btn--red" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
+  <a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a>
+</div>
+<script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>
 </body>
 </html>

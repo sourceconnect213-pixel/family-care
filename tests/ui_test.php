@@ -38,7 +38,7 @@ test('icon label is escaped', function () {
 });
 
 test('every icon in the set renders a stroke svg with its own class', function () {
-    foreach (['calendar', 'phone', 'search', 'chevron', 'menu', 'close', 'check', 'clock', 'pin'] as $name) {
+    foreach (['calendar', 'phone', 'search', 'chevron', 'menu', 'close', 'check', 'clock', 'pin', 'alert', 'info'] as $name) {
         $svg = icon($name);
         assert_true(str_starts_with($svg, '<svg'), "$name starts with <svg");
         assert_contains($svg, 'class="icon icon--' . $name . '"');

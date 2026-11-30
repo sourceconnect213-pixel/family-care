@@ -94,11 +94,14 @@ function flash(string $type, string $msg): void
     $_SESSION['flash'][] = [$type, $msg];
 }
 
+/** Messages saved with flash(), each marked by an icon as well as its colour: a tick, an alert sign or an info sign */
 function render_flash(): string
 {
+    $icons = ['success' => 'check', 'error' => 'alert', 'info' => 'info'];
     $html = '';
     foreach ($_SESSION['flash'] ?? [] as [$type, $msg]) {
-        $html .= '<div class="alert alert--' . e($type) . '" role="status">' . e($msg) . '</div>';
+        // The message is a <span>, so the admin panel (block .alert, no .icon rule) keeps icon and text on one line
+        $html .= '<div class="alert alert--' . e($type) . '" role="status">' . icon($icons[$type] ?? 'info') . ' <span>' . e($msg) . '</span></div>';
     }
     unset($_SESSION['flash']);
     return $html;
