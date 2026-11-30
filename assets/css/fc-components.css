@@ -49,7 +49,7 @@
   border-radius: var(--r-md);
   background-color: var(--btn-bg);
   color: var(--btn-fg);
-  font-size: var(--t-body); font-weight: 700; line-height: 1.25;
+  font-size: var(--t-body); font-weight: 700; line-height: max(1.25, var(--lh-min));
   text-align: center; text-decoration: none; text-wrap: balance;
   cursor: pointer;
   touch-action: manipulation;
@@ -84,7 +84,7 @@
   border-radius: var(--r-sm);
   background-color: var(--paper);
   color: var(--ink);
-  font-size: var(--t-body); line-height: 1.4;
+  font-size: var(--t-body); line-height: max(1.4, var(--lh-min));
 }
 .field :where(input, select, textarea)::placeholder { color: var(--muted); opacity: 1; }
 .field :where(textarea) { min-height: 8rem; resize: vertical; }
@@ -127,7 +127,7 @@
   border-radius: var(--r-sm);
   background: var(--paper);
   color: var(--ink);
-  font-size: var(--t-small); font-weight: 700; line-height: 1.25;
+  font-size: var(--t-small); font-weight: 700; line-height: max(1.25, var(--lh-min));
   text-align: center; text-decoration: none;
   cursor: pointer;
 }
@@ -155,7 +155,7 @@
 .shield--lg { --s: 128px; }
 .shield--initials {
   padding-bottom: calc(var(--s) * .14); /* optical centre: the point at the bottom pulls the eye down */
-  font-size: max(var(--t-small), calc(var(--s) * .34)); font-weight: 800; line-height: 1; letter-spacing: 0;
+  font-size: max(var(--t-small), calc(var(--s) * .34)); font-weight: 800; line-height: max(1, var(--lh-min)); letter-spacing: 0;
 }
 /* A photo sits inside a thin ink rim, so the shape holds even on a pale photo */
 .shield--photo img { width: 100%; height: 100%; object-fit: cover; clip-path: var(--shield-shape); transform: scale(.9); }
@@ -208,7 +208,7 @@
 .board__time {
   grid-area: time;
   color: var(--amber);
-  font-size: 1.375rem; font-weight: 800; line-height: 1.2;
+  font-size: 1.375rem; font-weight: 800; line-height: max(1.2, var(--lh-min));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -224,7 +224,7 @@ a.board__name:hover { text-decoration: underline; }
   padding: var(--s1) var(--s3);
   border: 2px solid transparent;
   border-radius: var(--r-sm);
-  font-size: var(--t-small); font-weight: 700; line-height: 1.25;
+  font-size: var(--t-small); font-weight: 700; line-height: max(1.25, var(--lh-min));
   text-decoration: none;
 }
 .board__tag--now { position: relative; padding-left: calc(var(--s3) + .625rem + var(--s2)); background: var(--green); color: var(--paper); }
@@ -292,7 +292,7 @@ a.board__name:hover { text-decoration: underline; }
   display: flex; flex-direction: column; align-items: center; gap: var(--s2);
   padding-inline: var(--s1);
   color: var(--muted);
-  font-size: var(--t-small); line-height: 1.3; text-align: center;
+  font-size: var(--t-small); line-height: max(1.3, var(--lh-min)); text-align: center;
   overflow-wrap: anywhere;
 }
 .steps__item + .steps__item::before {
@@ -306,7 +306,7 @@ a.board__name:hover { text-decoration: underline; }
   width: 2.5rem; height: 2.5rem;
   border: 2px solid var(--line); border-radius: 50%;
   background: var(--paper);
-  font-weight: 800; line-height: 1;
+  font-weight: 800; line-height: max(1, var(--lh-min));
 }
 .steps__item.is-done { color: var(--ink); }
 .steps__item.is-done .steps__num { border-color: var(--ink); }
@@ -355,7 +355,7 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
   padding-block: var(--s3);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
-  font-size: var(--t-lead); font-weight: 700; line-height: 1.3;
+  font-size: var(--t-lead); font-weight: 700; line-height: max(1.3, var(--lh-min));
   text-decoration: none;
   overflow-wrap: anywhere;
 }

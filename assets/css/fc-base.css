@@ -36,8 +36,9 @@
   --t-h3: 1.3125rem;                                 /* 21px */
   --t-h2: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);   /* 24 → 36px */
   --t-h1: clamp(2rem, 1.4rem + 2.6vw, 3rem);         /* 32 → 48px */
-  --lh: 1.5;
-  --lh-head: 1.15;
+  --lh: 1.5;         /* body text */
+  --lh-head: 1.15;   /* headings */
+  --lh-min: 0;       /* Sinhala floor: every other line-height is max(<value>, var(--lh-min)) */
   --track-head: -0.015em;
   --measure: 40rem;                                  /* about 70 characters of body text */
 
@@ -64,9 +65,10 @@
   --wrap: 75rem;
 }
 
-/* Sinhala needs more room above and below the line; letter-spacing would break its conjuncts. */
-:lang(si) { --lh: 1.6; --lh-head: 1.35; --track-head: 0; }
-:lang(en) { --lh: 1.5; --lh-head: 1.15; --track-head: -0.015em; }
+/* Sinhala vowel signs sit above and below the letters, so no Sinhala line is set tighter than 1.6
+   (headings, buttons, chips and tags included); letter-spacing would break its conjuncts. */
+:lang(si) { --lh: 1.6; --lh-min: 1.6; --track-head: 0; }
+:lang(en) { --lh: 1.5; --lh-min: 0; --track-head: -0.015em; }
 
 /* ---------- Reset ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -91,7 +93,7 @@ h1, h2, h3, h4 {
   margin: 0 0 var(--s3);
   color: var(--ink);
   font-weight: 800;
-  line-height: var(--lh-head);
+  line-height: max(var(--lh-head), var(--lh-min));
   letter-spacing: var(--track-head);
   text-wrap: balance;
 }
