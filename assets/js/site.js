@@ -111,9 +111,9 @@ document.addEventListener('DOMContentLoaded', function () {
   select(tabs[0]);
 });
 
-// IHT course filter chips
+// IHT course filter chips (academy.php): only the buttons that carry data-level, so no other page's chips are touched
 document.addEventListener('DOMContentLoaded', function () {
-  var chips = document.querySelectorAll('.chips .chip');
+  var chips = document.querySelectorAll('.chips button.chip[data-level]');
   if (!chips.length) return;
   chips.forEach(function (chip) {
     chip.addEventListener('click', function () {
@@ -173,7 +173,11 @@ document.addEventListener('DOMContentLoaded', function () {
     chips.forEach(function (a) {
       var kind = a.dataset.chip;
       var on = kind === 'all' ? !state.specialty : kind === 'today' ? state.today : state.specialty === a.dataset.id;
+      // One source of truth: aria-current (what CSS styles and screen readers announce) follows the filter state; the
+      // legacy is-on / aria-pressed markers are never used on these links
       if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      a.classList.remove('is-on');
+      a.removeAttribute('aria-pressed');
       a.setAttribute('href', kind === 'today' ? url(state.specialty, !state.today) : url(kind === 'all' ? '' : a.dataset.id, state.today));
     });
     Array.prototype.forEach.call(form.querySelectorAll('input[type="hidden"]'), function (h) { h.remove(); });
