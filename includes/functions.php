@@ -128,7 +128,7 @@ function verify_csrf(): void
 {
     if (!hash_equals(csrf_token(), (string)($_POST['csrf'] ?? ''))) {
         http_response_code(400);
-        exit('Your session expired. Go back, refresh the page and try again.');
+        exit(t('chrome.session_expired'));
     }
 }
 
@@ -378,7 +378,7 @@ function session_end_ts(array $sch, string $date): int
 /** "9.00 pm – 6.00 am (next morning)" */
 function session_range(array $sch): string
 {
-    return fmt_time($sch['start_time']) . ' – ' . fmt_time($sch['end_time']) . (is_overnight($sch) ? ' (next morning)' : '');
+    return fmt_time($sch['start_time']) . ' – ' . fmt_time($sch['end_time']) . (is_overnight($sch) ? ' ' . t('doctor.next_morning') : '');
 }
 
 /** Doctors on duty right now, including night shifts that started yesterday */
@@ -515,8 +515,8 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
 {
     $pdo = db();
     $sch = get_schedule($scheduleId);
-    if (!$sch || !get_doctor((int)$sch['doctor_id'])) return ['ok' => false, 'error' => 'That session no longer exists. Pick another session.'];
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return ['ok' => false, 'error' => 'Pick a valid date.'];
+    if (!$sch || !get_doctor((int)$sch['doctor_id'])) return ['ok' => false, 'error' => t('book.err_gone')];
+    if (!valid_ymd($date)) return ['ok' => false, 'error' => t('book.err_date')];
 
     try {
         if (db_is_sqlite()) $pdo->exec('BEGIN IMMEDIATE'); else $pdo->beginTransaction();
@@ -532,14 +532,7 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
         }
         if ($state['state'] !== 'open') {
             $pdo->exec(db_is_sqlite() ? 'ROLLBACK' : 'ROLLBACK');
-            $msg = [
-                'full'    => 'This session just filled up. Pick another session.',
-                'closed'  => 'Booking for this session has closed. Pick another session.',
-                'leave'   => 'The doctor is not available for this session. Pick another session.',
-                'invalid' => 'The doctor does not hold this session on that date.',
-                'walkin'  => 'This is an OPD doctor. No booking is needed: just walk in during duty hours.',
-            ][$state['state']] ?? 'This session can\'t be booked.';
-            return ['ok' => false, 'error' => $msg];
+            return ['ok' => false, 'error' => booking_state_error($state['state'])];
         }
 
         if ($source === 'online') {
@@ -547,13 +540,13 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $st->execute([$scheduleId, $date, $patient['phone']]);
             if ((int)$st->fetchColumn() >= 3) {
                 $pdo->exec('ROLLBACK');
-                return ['ok' => false, 'error' => 'This phone number already has 3 bookings for this session. Call the hospital to book more.'];
+                return ['ok' => false, 'error' => t('book.err_phone_limit')];
             }
             $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE ip = ? AND created_at > ?");
             $st->execute([client_ip(), date('Y-m-d H:i:s', time() - 3600)]);
             if ((int)$st->fetchColumn() >= 10) {
                 $pdo->exec('ROLLBACK');
-                return ['ok' => false, 'error' => 'Too many bookings from this device in the last hour. Call the hospital to book.'];
+                return ['ok' => false, 'error' => t('book.err_device_limit')];
             }
         }
 
@@ -574,8 +567,30 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
     } catch (Throwable $ex) {
         try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
         error_log('Booking failed: ' . $ex->getMessage());
-        return ['ok' => false, 'error' => 'We couldn\'t save the booking. Try again, or call the hospital.'];
+        return ['ok' => false, 'error' => t('book.err_save')];
     }
+}
+
+/**
+ * Why a session that was open a moment ago can't be booked now (book_appointment() and the confirm step of book.php),
+ * in the visitor's language: "This session just filled up. Pick another session." and the like.
+ */
+function booking_state_error(string $state): string
+{
+    return t(match ($state) {
+        'full' => 'book.err_full',
+        'closed' => 'book.err_closed',
+        'leave' => 'book.err_leave',
+        'invalid' => 'book.err_invalid',
+        'walkin' => 'book.err_walkin',
+        default => 'book.err_other',
+    });
+}
+
+/** A real calendar date written as Y-m-d (so 2026-02-30 is refused rather than read as 2 March) */
+function valid_ymd(string $date): bool
+{
+    return (bool)preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
 }
 
 function get_appointment_by_ref(string $ref): ?array
@@ -598,10 +613,10 @@ function validate_patient(array $in): array
         'notes'  => trim(mb_substr((string)($in['notes'] ?? ''), 0, 500)),
     ];
     $errors = [];
-    if (mb_strlen($p['name']) < 2) $errors['patient_name'] = 'Enter the patient\'s name.';
-    if (!valid_phone($p['phone'])) $errors['phone'] = 'Enter a 10-digit mobile number, for example 0771234567.';
-    if (!valid_nic($p['nic'])) $errors['nic'] = 'Enter an NIC like 199012345678 or 901234567V, or leave it empty.';
-    if ($p['age'] !== '' && (!ctype_digit($p['age']) || (int)$p['age'] > 120)) $errors['age'] = 'Enter age in years (0–120).';
+    if (mb_strlen($p['name']) < 2) $errors['patient_name'] = t('book.err_name');
+    if (!valid_phone($p['phone'])) $errors['phone'] = t('book.err_phone');
+    if (!valid_nic($p['nic'])) $errors['nic'] = t('book.err_nic');
+    if ($p['age'] !== '' && (!ctype_digit($p['age']) || (int)$p['age'] > 120)) $errors['age'] = t('book.err_age');
     return [$p, $errors];
 }
 

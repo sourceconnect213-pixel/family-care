@@ -225,3 +225,17 @@ function session_when(array $r): string
     $key = $r['date'] === date('Y-m-d') ? 'home.when_today' : ($r['date'] === date('Y-m-d', strtotime('tomorrow')) ? 'home.when_tomorrow' : 'home.when_date');
     return t($key, ['date' => fmt_date($r['date'], 'D j M'), 'time' => fmt_time($r['schedule']['start_time'])]);
 }
+
+/**
+ * The fees of a booking: doctor's fee, hospital charge and the total to pay at the counter (book.php steps 2 and 3,
+ * includes/appointment_ticket.php). A doctor whose fee is not set (0) shows "Ask at the counter for fees" instead.
+ */
+function booking_fees(float $doctorFee): string
+{
+    if ($doctorFee <= 0) return '<p class="fees fees--ask">' . e(t('doctor.fee_ask')) . '</p>';
+    $charge = (float)setting('hospital_fee');
+    $row = fn(string $label, float $amount, string $class = ''): string => '<div' . ($class !== '' ? ' class="' . $class . '"' : '') . '><dt>'
+        . e($label) . '</dt><dd>' . e(fmt_price($amount)) . '</dd></div>';
+    return '<dl class="fees">' . $row(t('book.fee_doctor'), $doctorFee) . $row(t('book.fee_hospital'), $charge)
+        . $row(t('book.fee_total'), $doctorFee + $charge, 'fees__total') . '</dl>';
+}

@@ -3,7 +3,12 @@
  * Page chrome, part 2 of 2 (spec §5): closes <main>, then the footer (phones, address and hours,
  * page links, the IHT line, sign-in links) and the phone-only bottom bar. Uses $fcHospital and $fcAsset
  * from includes/header.php, which every page requires first.
+ *
+ * A page may set $bottomBar (HTML for one element with the class .bottom-bar) before requiring this file:
+ * it takes the place of the usual "Channel a doctor" / "Emergency call" bar, so two bars never stack
+ * (the booking flow shows its summary bar there).
  */
+/** @var ?string $bottomBar */
 $fcEmergency = setting('emergency_phone');
 $fcWhatsapp = sms_number(setting('whatsapp'));
 $fcPatients = [
@@ -95,10 +100,14 @@ $fcPages[] = ['contact.php', t('nav.contact')];
   </div>
 </footer>
 
+<?php if (isset($bottomBar)): ?>
+<?= $bottomBar ?>
+<?php else: ?>
 <div class="bottom-bar">
   <a class="btn btn--red" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
   <a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a>
 </div>
+<?php endif; ?>
 <script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>
 </body>
 </html>

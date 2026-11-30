@@ -66,10 +66,17 @@ test('online booking, then checking and cancelling it with the reference and pho
     $c = new Client(start_server());
     $path = "book.php?schedule={$sch['id']}&date=$onlineDate";
 
+    // Two steps since the redesign (ruling R2): action=review shows the summary, action=confirm books
     $form = $c->get($path);
     assert_same(200, $form->code);
-    assert_contains($form->body, 'Confirm booking');
-    $r = $c->post($path, ['csrf' => $form->csrf(), 'patient_name' => 'Regression Patient', 'phone' => '0771234567', 'agree' => '1']);
+    assert_contains($form->body, 'Review booking');
+    $review = $c->post($path, ['csrf' => $form->csrf(), 'patient_name' => 'Regression Patient', 'phone' => '0771234567', 'agree' => '1', 'action' => 'review']);
+    assert_same(200, $review->code);
+    assert_contains($review->body, 'Confirm booking');
+    assert_same(0, (int)rows('SELECT COUNT(*) AS n FROM appointments WHERE schedule_id = ? AND appt_date = ?', [$sch['id'], $onlineDate])[0]['n'], 'review books nothing');
+    assert_true((bool)preg_match('/name="token" value="([a-f0-9]{64})"/', $review->body, $tok), 'confirm token on the review page');
+    $r = $c->post($path, ['csrf' => $form->csrf(), 'schedule' => (string)$sch['id'], 'date' => $onlineDate, 'patient_name' => 'Regression Patient',
+        'phone' => '0771234567', 'nic' => '', 'age' => '', 'gender' => '', 'notes' => '', 'agree' => '1', 'token' => $tok[1], 'action' => 'confirm']);
     assert_same(302, $r->code);
     assert_true((bool)preg_match('/^booking\.php\?ref=(FC[A-Z0-9]{6})&new=1$/', (string)$r->location, $m), 'redirect to the confirmation: ' . $r->location);
     $ref = $m[1];
@@ -83,7 +90,7 @@ test('online booking, then checking and cancelling it with the reference and pho
 
     $conf = $c->get((string)$r->location);
     assert_same(200, $conf->code);
-    assert_contains($conf->body, "You're booked");
+    assert_contains($conf->body, e("You're booked"));
     assert_contains($conf->body, $ref);
 
     // A different visitor (no session) must give the right phone number

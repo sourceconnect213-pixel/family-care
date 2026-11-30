@@ -198,14 +198,18 @@ foreach (pages() as $pg) save_page(fetch('page.php?slug=' . urlencode($pg['slug'
 $postIds = array_map(fn($p) => (int)$p['id'], posts());
 foreach ($postIds as $id) save_page(fetch("post.php?id=$id"), "post-$id.html");
 
-// Sample booking page + confirmation (doctor B)
+// Sample booking (demo doctor): step 2 is the preview's book page; review, then confirm with the single-use token
 $patientJar = "$tmp/patient.txt";
-$doctorPage = fetch('doctor.php?id=' . $demoId);
-if (preg_match('/book\.php\?schedule=(\d+)&amp;date=([\d-]+)/', $doctorPage, $m)) {
+$stepOne = fetch('book.php?doctor=' . $demoId, $patientJar);
+if (preg_match('/book\.php\?schedule=(\d+)&amp;date=([\d-]+)/', $stepOne, $m)) {
     $bookHtml = fetch("book.php?schedule={$m[1]}&date={$m[2]}", $patientJar);
     save_page($bookHtml, 'book-preview.html');
-    fetch('book.php', $patientJar, ['csrf' => csrf_from($bookHtml), 'schedule' => $m[1], 'date' => $m[2],
-        'patient_name' => 'Nimali Perera', 'phone' => '0712345678', 'age' => '34', 'gender' => 'female', 'agree' => '1']);
+    $patient = ['csrf' => csrf_from($bookHtml), 'schedule' => $m[1], 'date' => $m[2],
+        'patient_name' => 'Nimali Perera', 'phone' => '0712345678', 'age' => '34', 'gender' => 'female', 'agree' => '1'];
+    $review = fetch('book.php', $patientJar, $patient + ['action' => 'review']);
+    if (preg_match('/name="token" value="([a-f0-9]+)"/', $review, $tok)) {
+        fetch('book.php', $patientJar, $patient + ['nic' => '', 'notes' => '', 'token' => $tok[1], 'action' => 'confirm']);
+    }
     $ref = $pdo->query("SELECT ref FROM appointments ORDER BY id DESC LIMIT 1")->fetchColumn();
     save_page(fetch("booking.php?ref=$ref&new=1", $patientJar), 'booking-preview.html');
 }

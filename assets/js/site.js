@@ -203,3 +203,38 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   apply();
 });
+
+// Booking flow (book.php, booking.php, check.php). Everything here is an extra: the flow works without it.
+document.addEventListener('DOMContentLoaded', function () {
+  // "Print or save as PDF" is a button only with JavaScript; without it the page shows a plain hint instead
+  Array.prototype.forEach.call(document.querySelectorAll('[data-print]'), function (b) {
+    b.hidden = false;
+    b.addEventListener('click', function () { window.print(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-print-hint]'), function (p) { p.hidden = true; });
+
+  // A list of problems on the details form takes focus, so a screen reader reads it and Tab goes on to the fields
+  var errors = document.getElementById('book-errors');
+  if (errors) errors.focus();
+
+  // Phones: the summary bar hides while a text field has focus, because the on-screen keyboard would cover it
+  var form = document.querySelector('.book-form');
+  if (form) {
+    var typing = function (el) {
+      return !!el && form.contains(el) && el.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select');
+    };
+    form.addEventListener('focusin', function (e) { if (typing(e.target)) document.body.classList.add('is-typing'); });
+    form.addEventListener('focusout', function (e) { if (!typing(e.relatedTarget)) document.body.classList.remove('is-typing'); });
+  }
+
+  // "Confirm booking" sends once: a second click while the next page loads does nothing. The server refuses a second
+  // booking anyway (single-use token); this just saves the round trip. Back restores the page, so allow sending again.
+  var once = Array.prototype.slice.call(document.querySelectorAll('form[data-once]'));
+  once.forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (f.getAttribute('data-sent')) { e.preventDefault(); return; }
+      f.setAttribute('data-sent', '1');
+    });
+  });
+  window.addEventListener('pageshow', function () { once.forEach(function (f) { f.removeAttribute('data-sent'); }); });
+});
