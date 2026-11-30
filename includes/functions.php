@@ -60,12 +60,10 @@ function initials(string $name): string
     return $out ?: 'DR';
 }
 
+/** Old name for shield() (includes/ui.php), kept for existing templates: 'shield--lg' → large, anything else → medium */
 function doctor_avatar(array $doc, string $class = ''): string
 {
-    if ($url = photo_url($doc['photo'] ?? null, 'doctors', true)) {
-        return '<span class="shield ' . e($class) . '"><img src="' . e($url) . '" alt="" loading="lazy"></span>';
-    }
-    return '<span class="shield shield--initials ' . e($class) . '" aria-hidden="true">' . e(initials($doc['name'])) . '</span>';
+    return shield($doc, $class === 'shield--lg' ? 'lg' : 'md');
 }
 
 /** URL relative to the site root, works when the site lives in a sub-folder */
@@ -748,6 +746,7 @@ function tel(string $phone): string
 require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/forms.php';
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/ui.php';
 
 /** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */
 function breadcrumbs(array $items): string

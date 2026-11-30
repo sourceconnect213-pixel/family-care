@@ -32,6 +32,9 @@ $s = [
     'status.no_show'  => 'No show',
     'doctors.count_one'   => '{n} doctor',
     'doctors.count_other' => '{n} doctors',
+    'book.step1'      => 'Choose a time',
+    'book.step2'      => 'Your details',
+    'book.step3'      => 'Confirm',
     'am' => 'am',
     'pm' => 'pm',
 ];

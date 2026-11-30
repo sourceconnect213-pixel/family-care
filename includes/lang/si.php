@@ -32,6 +32,9 @@ $s = [
     'status.no_show'  => 'පැමිණියේ නැත',
     'doctors.count_one'   => 'වෛද්‍යවරයෙක් {n}',
     'doctors.count_other' => 'වෛද්‍යවරු {n}',
+    'book.step1'      => 'වේලාව තෝරන්න',
+    'book.step2'      => 'ඔබේ විස්තර',
+    'book.step3'      => 'තහවුරු කරන්න',
     'am' => 'පෙ.ව.',
     'pm' => 'ප.ව.',
 ];
