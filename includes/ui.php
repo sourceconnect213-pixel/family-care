@@ -1,7 +1,8 @@
 <?php
 /**
- * Small UI helpers shared by the public pages: icons, the shield avatar and the booking step indicator.
- * Styles live in assets/css/fc-components.css (.icon, .shield, .steps).
+ * Small UI helpers shared by the public pages: icons, the shield avatar, the "Today at F Care" board,
+ * photos with their small copy, prices, and the booking step indicator.
+ * Styles live in assets/css/fc-components.css (.icon, .shield, .board, .steps) and fc-pages.css.
  */
 
 /** Stroke icons on a 24 px grid, drawn for this site. Names are part of the page templates' contract. */
@@ -52,6 +53,151 @@ function shield(array $doctor, string $size = 'md'): string
         return '<span class="' . $class . ' shield--photo"><img src="' . e($url) . '" alt="" loading="lazy" decoding="async"></span>';
     }
     return '<span class="' . $class . ' shield--initials" aria-hidden="true">' . e(initials((string)($doctor['name'] ?? ''))) . '</span>';
+}
+
+/**
+ * The "Today at F Care" board (spec §4.4). Rows:
+ *   'now'     every walk-in (OPD) shift on duty at $now, including last night's shift after midnight;
+ *   'next'    the first walk-in shift starting later today;
+ *   'tonight' the first walk-in overnight shift starting later today, unless it is already 'next';
+ *   'clinic'  channelling sessions on clinic_date that have not ended. When none is left today,
+ *             clinic_date is tomorrow and clinics_tomorrow is true.
+ * OPD shifts on leave are left out; a clinic on leave stays, with state 'leave', so the board can say "Not in".
+ * The 'now' rows come first, then the rest by start time (the spec's sketches interleave clinics and shifts).
+ * Each row is a sessions_on() row (schedule, date, state, next, …) plus 'kind' and 'time' ('H:i' start; null for 'now').
+ * @return array{clinic_date: string, clinics_tomorrow: bool, rows: list<array>}
+ */
+function today_board(?int $now = null): array
+{
+    $now ??= time();
+    $today = date('Y-m-d', $now);
+    $tomorrow = date('Y-m-d', strtotime("$today +1 day"));
+    $start = fn(array $r): int => session_start_ts($r['schedule'], $r['date']);
+    $row = fn(array $r, string $kind): array => ['kind' => $kind, 'time' => $kind === 'now' ? null : date('H:i', $start($r))] + $r;
+
+    $onDuty = array_map(fn($r) => $row($r, 'now'), on_duty_now('walkin', $now));
+
+    $later = [];
+    $hasNext = false;
+    foreach (sessions_on($today) as $r) {
+        if ($r['schedule']['booking_mode'] !== 'walkin' || $r['state'] === 'leave' || $start($r) <= $now) continue;
+        if (!$hasNext) {
+            $later[] = $row($r, 'next');
+            $hasNext = true;
+        } elseif (is_overnight($r['schedule'])) {
+            $later[] = $row($r, 'tonight');
+            break;
+        }
+    }
+
+    $clinicsOn = fn(string $date): array => array_values(array_filter(sessions_on($date),
+        fn($r) => $r['schedule']['booking_mode'] !== 'walkin' && session_end_ts($r['schedule'], $date) > $now));
+    $clinicDate = $today;
+    $clinics = $clinicsOn($today);
+    if (!$clinics) {
+        $clinicDate = $tomorrow;
+        $clinics = $clinicsOn($tomorrow);
+    }
+    foreach ($clinics as $r) $later[] = $row($r, 'clinic');
+
+    usort($later, fn($a, $b) => $start($a) <=> $start($b)); // stable: at the same time, OPD shifts stay before clinics
+    return ['clinic_date' => $clinicDate, 'clinics_tomorrow' => $clinicDate !== $today, 'rows' => [...$onDuty, ...$later]];
+}
+
+/** The board lists at most this many clinics, then links to the timetable for the rest */
+const BOARD_MAX_CLINICS = 5;
+
+/**
+ * The board (spec §4.4) for a today_board() result: the night panel, titled "Today at F Care" with the date,
+ * one row per shift or clinic (amber time, doctor, what and until when, then a tag or a white "Book No. N"
+ * button to book.php?schedule=&date=), "Tomorrow's clinics" over tomorrow's rows, and a note with a link
+ * to the timetable when there are no clinics or more than BOARD_MAX_CLINICS.
+ * $now decides the date shown and whether a clinic closed for booking has started ("In session").
+ */
+function board_html(array $board, ?int $now = null): string
+{
+    $now ??= time();
+    $specs = array_column(specialties(), null, 'name'); // for the Sinhala specialty name (spec_name)
+    $clinicCount = count(array_filter($board['rows'], fn($r) => $r['kind'] === 'clinic'));
+
+    $items = '';
+    $clinicsShown = 0;
+    foreach ($board['rows'] as $r) {
+        $s = $r['schedule'];
+        if ($r['kind'] === 'clinic') {
+            if (++$clinicsShown > BOARD_MAX_CLINICS) continue;
+            if ($clinicsShown === 1 && $board['clinics_tomorrow']) {
+                $items .= '<li class="board__sep"><h3 class="board__subtitle">' . e(t('board.tomorrow')) . '</h3></li>';
+            }
+            $what = spec_name($specs[$s['specialty'] ?? ''] ?? ['name' => (string)($s['specialty'] ?? '')]);
+        } else {
+            $what = t(is_overnight($s) ? 'board.night_until' : 'board.opd_until', ['time' => fmt_time($s['end_time'])]);
+        }
+        $time = $r['kind'] === 'now'
+            ? '<span class="board__time">' . e(t('status.now')) . '</span>'
+            : '<time class="board__time" datetime="' . e($r['date'] . 'T' . $r['time']) . '">' . e(fmt_time($r['time'])) . '</time>';
+        $items .= '<li class="board__row board__row--' . $r['kind'] . '">' . $time
+            . '<span class="board__who"><a class="board__name" href="' . e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) . '">' . e($s['doctor_name']) . '</a>'
+            . ($what !== '' ? '<span class="board__what">' . e($what) . '</span>' : '') . '</span>'
+            . board_tag($r, $now) . '</li>';
+    }
+
+    $note = '';
+    if ($clinicCount === 0) {
+        $note = e(t('board.no_clinics')) . ' <a class="board__link" href="' . e(base_url('timetable.php')) . '">' . e(t('board.timetable')) . '</a>';
+    } elseif ($clinicCount > BOARD_MAX_CLINICS) {
+        $note = '<a class="board__link" href="' . e(base_url('timetable.php')) . '">' . e(tn('board.all_clinics', $clinicCount)) . '</a>';
+    }
+
+    return '<section class="board" aria-labelledby="board-title">'
+        . '<div class="board__head"><h2 class="board__title" id="board-title">' . e(t('board.title')) . '</h2>'
+        . '<p class="board__date"><time datetime="' . date('Y-m-d', $now) . '">' . e(fmt_date(date('Y-m-d', $now), 'l j F')) . '</time></p></div>'
+        . ($items !== '' ? '<ol class="board__list">' . $items . '</ol>' : '')
+        . ($note !== '' ? '<p class="board__note">' . $note . '</p>' : '')
+        . '</section>';
+}
+
+/** The right-hand tag of a board row: On duty, Next, Tonight, a "Book No. N" link, Full, Not in, Booking closed or In session */
+function board_tag(array $r, int $now): string
+{
+    $tag = fn(string $mod, string $text): string => '<span class="board__tag board__tag--' . $mod . '">' . e($text) . '</span>';
+    $s = $r['schedule'];
+    if ($r['kind'] !== 'clinic') return $tag($r['kind'], t(['now' => 'board.on_duty', 'next' => 'board.next', 'tonight' => 'board.tonight'][$r['kind']]));
+    return match ($r['state']) {
+        'open' => '<a class="board__tag board__tag--book" href="' . e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $r['date'])) . '"'
+            . ' aria-label="' . e(t('board.book_label', ['n' => (int)$r['next'], 'doctor' => $s['doctor_name'], 'time' => fmt_time($s['start_time'])])) . '">'
+            . e(t('board.book', ['n' => (int)$r['next']])) . '</a>',
+        'full' => $tag('full', t('status.full')),
+        'leave' => $tag('off', t('board.not_in')),
+        default => $tag('off', t(session_start_ts($s, $r['date']) <= $now ? 'board.in_session' : 'board.closed')),
+    };
+}
+
+/**
+ * <img> for an uploaded photo, or '' when there is none (so the slot can close up or show its fallback).
+ * The 600 px copy and the full size go in srcset, so phones on slow connections can take the small one;
+ * width and height are the real ones, so nothing jumps while it loads.
+ */
+function photo_img(?string $name, string $dir, string $alt, string $sizes): string
+{
+    $src = photo_url($name, $dir);
+    if ($src === null) return '';
+    [$path] = photo_dir($dir);
+    $full = @getimagesize("$path/$name") ?: null;
+    $card = photo_url($name, $dir, true);
+    $small = $card !== $src ? (@getimagesize("$path/" . photo_card_name($name)) ?: null) : null;
+    $attrs = ' src="' . e($src) . '"';
+    if ($full && $small && $small[0] < $full[0]) {
+        $attrs .= ' srcset="' . e("$card {$small[0]}w, $src {$full[0]}w") . '" sizes="' . e($sizes) . '"';
+    }
+    if ($full) $attrs .= ' width="' . (int)$full[0] . '" height="' . (int)$full[1] . '"';
+    return '<img' . $attrs . ' alt="' . e($alt) . '" loading="lazy" decoding="async">';
+}
+
+/** A price in rupees: "Rs. 4,500" (cents only when there are some); "රු. 4,500" in Sinhala */
+function fmt_price(float $amount): string
+{
+    return t('money', ['amount' => number_format($amount, fmod($amount, 1.0) == 0.0 ? 0 : 2)]);
 }
 
 /**

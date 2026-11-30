@@ -1,244 +1,221 @@
 <?php
+/**
+ * Home page (spec §4.4, §4.5, §6, §8a): the hero (headline, search, the four patient jobs) beside the
+ * "Today at F Care" board, then our specialists, services, health checks and the IHT Academy, About with
+ * real numbers only, the latest health tips, and Find us.
+ */
 require __DIR__ . '/includes/functions.php';
 
+$hospital = setting('hospital_name');
+$emergency = setting('emergency_phone');
+$phone = setting('phone');
 $today = date('Y-m-d');
-$onDuty = on_duty_now();
-$nextDuty = $onDuty ? null : next_duty();
+$tomorrow = date('Y-m-d', strtotime('tomorrow'));
 
-// Booked clinics today (walk-in OPD duty is shown separately); after the last one, show tomorrow's
-$clinics = fn($date) => array_values(array_filter(sessions_on($date), fn($r) => $r['state'] !== 'walkin'));
-$boardDate = $today;
-$board = array_values(array_filter($clinics($today), fn($r) => session_end_ts($r['schedule'], $today) > time()));
-if (!$board) {
-    $boardDate = date('Y-m-d', strtotime('tomorrow'));
-    $board = $clinics($boardDate);
-}
-$specs = specialties_in_use();
-$medical = group_by_letter($specs);
-$general = group_by_letter(services());
+$cheapest = db()->query('SELECT MIN(price) FROM packages WHERE active = 1')->fetchColumn();
+$checksFrom = $cheapest !== null && $cheapest !== false ? fmt_price((float)$cheapest) : null;
+
+// Photos (§8a): the home photo closes up when there is none; About falls back to the logo on a wash panel
+$heroPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), '(min-width: 64rem) 36rem, calc(100vw - 2rem)');
+$aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), '(min-width: 64rem) 32rem, calc(100vw - 2rem)');
+
+// Specialists: channelling doctors (walk-in OPD doctors are on the board), with their next open session
+$specById = array_column(specialties(), null, 'id');
+$specOf = fn(array $d): string => isset($specById[$d['specialty_id']]) ? spec_name($specById[$d['specialty_id']]) : '';
+$doctorsAll = doctors();
+$specialists = array_slice(array_values(array_filter($doctorsAll, fn($d) => $d['booking_mode'] !== 'walkin')), 0, 6);
+$when = fn(array $r): string => t($r['date'] === $today ? 'home.when_today' : ($r['date'] === $tomorrow ? 'home.when_tomorrow' : 'home.when_date'),
+    ['date' => fmt_date($r['date'], 'D j M'), 'time' => fmt_time($r['schedule']['start_time'])]);
+
+// Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
+$opdId = opd_specialty_id();
+$specialtiesInUse = specialties_in_use();
+$specialtyCount = count(array_filter($specialtiesInUse, fn($s) => (int)$s['id'] !== $opdId));
+
 $about = get_page('about');
-$features = array_slice(array_values(array_filter(pages(), fn($pg) => $pg['slug'] !== 'about')), 0, 2);
-$latest = posts(3);
-$ihtCourses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
-$heroImage = site_image_url(setting('hero_image'));
-$aboutImage = site_image_url(setting('about_image'));
+$aboutFirst = $about ? trim(preg_split('/\n\s*\n/', trim((string)$about['body']))[0] ?? '') : '';
+$courses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
+$tips = posts(3);
+$mapEmbed = setting('map_embed_url');
+$mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $mapEmbed);
 
 $active = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="hero<?= $heroImage ? ' hero--photo' : '' ?>"<?= $heroImage ? ' style="--hero-img: url(\'' . e($heroImage) . '\')"' : '' ?>>
-  <div class="wrap hero__grid">
-    <div class="hero__intro">
-      <h1><?= e(setting('hero_title')) ?></h1>
-      <p class="lead"><?= e(setting('hero_text')) ?></p>
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="wrap home-hero__grid">
+    <div class="home-hero__intro">
+      <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
+      <p class="lead home-hero__lead"><?= e(t('home.lead')) ?></p>
 
-      <form class="finder" action="doctors.php" method="get">
-        <label for="finder-spec">Find a doctor</label>
-        <div class="finder__row">
-          <select id="finder-spec" name="specialty">
-            <option value="">All specialties</option>
-            <?php foreach ($specs as $s): ?>
-              <option value="<?= (int)$s['id'] ?>"><?= e($s['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-          <button class="btn btn--red" type="submit">Search</button>
-        </div>
-        <p class="finder__alt">Already booked? <a href="check.php">Check your appointment</a></p>
+      <form class="home-search" action="<?= e(base_url('doctors.php')) ?>" method="get" role="search">
+        <label class="sr-only" for="home-q"><?= e(t('home.search_label')) ?></label>
+        <?= icon('search') ?>
+        <input id="home-q" type="search" name="q" placeholder="<?= e(t('home.search_hint')) ?>" autocomplete="off" enterkeyhint="search">
+        <button class="btn" type="submit"><?= e(t('home.search')) ?></button>
       </form>
-    </div>
 
-    <aside class="board" aria-labelledby="board-title">
-      <div class="board__head">
-        <h2 id="board-title">Today at <?= e(setting('hospital_name')) ?></h2>
-        <time datetime="<?= e($today) ?>"><?= e(fmt_date($today, 'D j M')) ?></time>
-      </div>
-
-      <a class="duty" href="opd.php">
-        <span class="duty__label"><span class="duty__dot" aria-hidden="true"></span>OPD, walk in</span>
-        <?php if ($onDuty): ?>
-          <?php foreach ($onDuty as $r): $s = $r['schedule']; ?>
-            <strong><?= e($s['doctor_name']) ?></strong>
-            <small>On duty now, until <?= e(fmt_time($s['end_time'])) ?><?= is_overnight($s) && $r['date'] === $today ? ' tomorrow' : '' ?></small>
-          <?php endforeach; ?>
-        <?php elseif ($nextDuty): ?>
-          <strong>Next doctor: <?= e($nextDuty['schedule']['doctor_name']) ?></strong>
-          <small>From <?= e(fmt_time($nextDuty['schedule']['start_time'])) ?><?= $nextDuty['date'] !== $today ? ' ' . e(fmt_date($nextDuty['date'], 'l')) : '' ?>. For emergencies call <?= e(setting('emergency_phone')) ?></small>
-        <?php else: ?>
-          <strong>See the OPD timetable</strong>
-        <?php endif; ?>
-      </a>
-
-      <h3 class="board__sub"><?= $boardDate === $today ? 'Specialist clinics today' : 'Specialist clinics tomorrow' ?></h3>
-      <?php if (!$board): ?>
-        <p class="board__empty">No booked clinics <?= $boardDate === $today ? 'today' : 'tomorrow' ?>. <a href="doctors.php">See all doctors</a> or call <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a> to book.</p>
-      <?php else: ?>
-        <ul class="board__list">
-          <?php foreach (array_slice($board, 0, 5) as $r): $s = $r['schedule']; ?>
-            <li class="board__row">
-              <span class="board__time"><?= e(fmt_time($s['start_time'])) ?></span>
-              <span class="board__doc">
-                <a href="doctor.php?id=<?= (int)$s['doctor_id'] ?>"><?= e($s['doctor_name']) ?></a>
-                <small><?= e($s['specialty'] ?? '') ?></small>
-              </span>
-              <?php if ($r['state'] === 'open'): ?>
-                <a class="board__status board__status--open" href="book.php?schedule=<?= (int)$s['id'] ?>&amp;date=<?= e($boardDate) ?>">No. <?= (int)$r['next'] ?> free</a>
-              <?php elseif ($r['state'] === 'full'): ?>
-                <span class="board__status board__status--full">Full</span>
-              <?php elseif ($r['state'] === 'leave'): ?>
-                <span class="board__status board__status--off">Not in</span>
-              <?php else: ?>
-                <span class="board__status board__status--closed">In session</span>
-              <?php endif; ?>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-        <?php if (count($board) > 5): ?>
-          <a class="board__more" href="timetable.php">See all <?= count($board) ?> clinics</a>
-        <?php endif; ?>
-      <?php endif; ?>
-    </aside>
-  </div>
-</section>
-
-<section class="svc" aria-labelledby="svc-title">
-  <div class="wrap">
-    <h2 id="svc-title" class="sr-only">Our services</h2>
-    <div class="svc__tabs" role="tablist">
-      <button role="tab" id="tab-med" aria-controls="panel-med" aria-selected="true">Medical &amp; surgical services</button>
-      <button role="tab" id="tab-gen" aria-controls="panel-gen" aria-selected="false" tabindex="-1">General services</button>
-    </div>
-    <div class="svc__panel" id="panel-med" role="tabpanel" aria-labelledby="tab-med">
-      <p class="svc__intro">Specialist doctors channel at <?= e(setting('hospital_name')) ?> every week. Choose a specialty to see who is available.</p>
-      <div class="az">
-        <?php foreach ($medical as $letter => $items): ?>
-          <div class="az__group">
-            <span class="az__letter" aria-hidden="true"><?= e($letter) ?></span>
-            <ul>
-              <?php foreach ($items as $s): ?><li><a href="specialty.php?id=<?= (int)$s['id'] ?>"><?= e($s['name']) ?></a></li><?php endforeach; ?>
-            </ul>
-          </div>
-        <?php endforeach; ?>
+      <div class="home-actions">
+        <a class="home-action home-action--channel" href="<?= e(base_url('doctors.php')) ?>">
+          <?= icon('calendar') ?>
+          <span class="home-action__text"><span class="home-action__title"><?= e(t('home.channel')) ?></span> <span class="home-action__sub"><?= e(t('home.channel_sub')) ?></span></span>
+          <?= icon('chevron') ?>
+        </a>
+        <a class="home-action" href="<?= e(base_url('check.php')) ?>">
+          <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
+        </a>
+        <a class="home-action" href="<?= e(base_url('health-checks.php')) ?>">
+          <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health_checks')) ?></span><?php if ($checksFrom !== null): ?> <span class="home-action__sub"><?= e(t('home.checks_from', ['price' => $checksFrom])) ?></span><?php endif; ?></span>
+        </a>
+        <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
+          <?= icon('phone') ?>
+          <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
+        </a>
       </div>
     </div>
-    <div class="svc__panel" id="panel-gen" role="tabpanel" aria-labelledby="tab-gen">
-      <p class="svc__intro">Tests, treatment and care you can get here, many without an appointment.</p>
-      <div class="az">
-        <?php foreach ($general as $letter => $items): ?>
-          <div class="az__group">
-            <span class="az__letter" aria-hidden="true"><?= e($letter) ?></span>
-            <ul>
-              <?php foreach ($items as $s): ?><li><a href="services.php#service-<?= (int)$s['id'] ?>"><?= e($s['name']) ?></a></li><?php endforeach; ?>
-            </ul>
-          </div>
-        <?php endforeach; ?>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="stats" aria-label="<?= e(setting('hospital_name')) ?> in numbers">
-  <div class="wrap stats__grid">
-    <?php foreach ([1, 2, 3, 4] as $n): if (setting("stat{$n}_label") === '') continue; ?>
-      <div class="stat"><strong><?= e(stat_value((string)$n)) ?></strong><span><?= e(setting("stat{$n}_label")) ?></span></div>
-    <?php endforeach; ?>
-  </div>
-</section>
+    <?= board_html(today_board()) ?>
 
-<?php if ($about): ?>
-<section class="section about">
-  <div class="wrap about__grid">
-    <div class="about__media<?= $aboutImage ? '' : ' about__media--brand' ?>">
-      <?php if ($aboutImage): ?>
-        <img src="<?= e($aboutImage) ?>" alt="" loading="lazy">
-      <?php else: ?>
-        <img src="assets/img/logo.png" alt="" class="about__logo">
-      <?php endif; ?>
-    </div>
-    <div class="about__text">
-      <h2 class="section__title"><?= e($about['title']) ?></h2>
-      <p class="lead"><?= e($about['summary']) ?></p>
-      <?php $firstPara = trim(explode("\n\n", (string)$about['body'])[0] ?? ''); ?>
-      <?php if ($firstPara): ?><p><?= e($firstPara) ?></p><?php endif; ?>
-      <a class="btn btn--navy" href="page.php?slug=about">More about us</a>
-    </div>
-  </div>
-</section>
-<?php endif; ?>
-
-<?php if ($features): ?>
-<section class="section section--tight">
-  <div class="wrap features">
-    <?php foreach ($features as $f): $img = site_image_url($f['image']); ?>
-      <a class="feature<?= $img ? ' feature--photo' : '' ?>" href="page.php?slug=<?= e(urlencode($f['slug'])) ?>"<?= $img ? ' style="--feature-img: url(\'' . e($img) . '\')"' : '' ?>>
-        <h2><?= e($f['title']) ?></h2>
-        <p><?= e($f['summary']) ?></p>
-        <span class="feature__more">Find out more</span>
-      </a>
-    <?php endforeach; ?>
-  </div>
-</section>
-<?php endif; ?>
-
-<section class="iht-band" aria-labelledby="iht-title">
-  <div class="wrap iht-band__grid">
-    <div>
-      <img src="assets/img/iht-logo.jpg" alt="" width="222" height="109" class="iht-band__logo">
-      <h2 id="iht-title"><?= e(setting('academy_name')) ?></h2>
-      <p class="iht-band__tag"><?= e(setting('academy_tagline')) ?></p>
-      <p><?= e(setting('academy_intro')) ?></p>
-      <a class="btn btn--red" href="academy.php">Explore courses</a>
-    </div>
-    <?php if ($ihtCourses): ?>
-    <ul class="iht-band__courses">
-      <?php foreach ($ihtCourses as $c): ?>
-        <li><a href="academy.php#courses"><span><?= e($c['level']) ?><?= $c['duration'] ? ', ' . e($c['duration']) : '' ?></span><strong><?= e($c['title']) ?></strong></a></li>
-      <?php endforeach; ?>
-    </ul>
+    <?php if ($heroPhoto !== ''): ?>
+      <figure class="home-photo"><?= $heroPhoto ?></figure>
     <?php endif; ?>
   </div>
 </section>
 
-<section class="section section--mist steps-section">
+<?php if ($specialists): ?>
+<section class="section" aria-labelledby="specialists-title">
   <div class="wrap">
-    <h2 class="section__title">How online channelling works</h2>
-    <ol class="steps">
-      <li><strong>Choose your doctor</strong><span>Browse by specialty and see each doctor's weekly sessions.</span></li>
-      <li><strong>Pick a session</strong><span>See open dates for the next <?= (int)setting('booking_days_ahead') ?> days and how many numbers are left.</span></li>
-      <li><strong>Get your number</strong><span>You'll get an appointment number and an estimated time. Pay at the counter when you arrive.</span></li>
-    </ol>
+    <div class="home-head">
+      <h2 id="specialists-title"><?= e(t('home.specialists')) ?></h2>
+      <a class="home-head__link" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
+    </div>
+    <ul class="home-docs">
+      <?php foreach ($specialists as $d): $next = next_open_session((int)$d['id']); $spec = $specOf($d); ?>
+        <li class="card doc-tile">
+          <?= shield($d, 'md') ?>
+          <div class="doc-tile__body">
+            <h3 class="doc-tile__name"><a href="<?= e(base_url('doctor.php?id=' . (int)$d['id'])) ?>"><?= e($d['name']) ?></a></h3>
+            <?php if ($spec !== ''): ?><p class="doc-tile__spec"><?= e($spec) ?></p><?php endif; ?>
+            <?php if ($next): ?><p class="doc-tile__next"><?= e(t('home.next', ['when' => $when($next)])) ?></p><?php endif; ?>
+          </div>
+          <?php if ($next): ?>
+            <a class="btn btn--red doc-tile__action" href="<?= e(base_url('book.php?schedule=' . (int)$next['schedule']['id'] . '&date=' . $next['date'])) ?>"
+               aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => $when($next)])) ?>"><?= e(t('home.book')) ?></a>
+          <?php else: ?>
+            <a class="btn btn--line doc-tile__action" href="<?= e(tel($phone)) ?>"
+               aria-label="<?= e(t('home.call_label', ['doctor' => $d['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+          <?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+</section>
+<?php endif; ?>
+
+<section class="section section--wash" aria-labelledby="services-title">
+  <div class="wrap">
+    <div class="home-head">
+      <h2 id="services-title"><?= e(t('home.services')) ?></h2>
+      <a class="home-head__link" href="<?= e(base_url('services.php')) ?>"><?= e(t('home.services_all')) ?></a>
+    </div>
+    <div class="home-services">
+      <?php if ($specialtiesInUse): ?>
+        <div class="home-services__group">
+          <h3><?= e(t('home.services_medical')) ?></h3>
+          <ul class="home-links">
+            <?php foreach ($specialtiesInUse as $s): ?>
+              <li><a href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>"><?= e(spec_name($s)) ?><?= icon('chevron') ?></a></li>
+            <?php endforeach; ?>
+          </ul>
+        </div>
+      <?php endif; ?>
+      <div class="home-services__group home-services__group--wide">
+        <h3><?= e(t('home.services_general')) ?></h3>
+        <ul class="home-links home-links--columns">
+          <?php foreach (services() as $s): ?>
+            <li><a href="<?= e(base_url('services.php#service-' . (int)$s['id'])) ?>"><?= e($s['name']) ?><?= icon('chevron') ?></a></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
-<?php if ($latest): ?>
-<section class="section">
+<div class="section">
+  <div class="wrap home-pair">
+    <section class="home-checks" aria-labelledby="checks-title">
+      <h2 id="checks-title"><?= e(t('nav.health_checks')) ?></h2>
+      <p><?= e(t('home.checks_text')) ?></p>
+      <?php if ($checksFrom !== null): ?><p class="home-checks__price"><?= e(t('home.checks_price', ['price' => $checksFrom])) ?></p><?php endif; ?>
+      <a class="btn btn--line" href="<?= e(base_url('health-checks.php')) ?>"><?= e(t('home.checks_link')) ?></a>
+    </section>
+
+    <section class="home-iht" aria-labelledby="iht-title">
+      <img class="home-iht__logo" src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="148" height="72" loading="lazy" decoding="async">
+      <h2 id="iht-title"><?= e(setting('academy_name')) ?></h2>
+      <?php if (setting('academy_tagline') !== ''): ?><p class="home-iht__tagline"><?= e(setting('academy_tagline')) ?></p><?php endif; ?>
+      <?php if (setting('academy_intro') !== ''): ?><p><?= e(setting('academy_intro')) ?></p><?php endif; ?>
+      <?php if ($courses): ?>
+        <ul class="home-iht__courses">
+          <?php foreach ($courses as $c): ?>
+            <li><strong><?= e($c['title']) ?></strong> <span><?= e($c['level']) ?><?= $c['duration'] ? ', ' . e($c['duration']) : '' ?></span></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+      <a class="btn" href="<?= e(base_url('academy.php')) ?>"><?= e(t('footer.iht_link', ['short' => setting('academy_short')])) ?></a>
+    </section>
+  </div>
+</div>
+
+<section class="section home-about-section" aria-labelledby="about-title">
+  <div class="wrap home-about">
+    <div class="home-about__media<?= $aboutPhoto === '' ? ' home-about__media--logo' : '' ?>">
+      <?= $aboutPhoto !== '' ? $aboutPhoto : '<img src="' . e(base_url('assets/img/logo.png')) . '" alt="" width="160" height="203" loading="lazy" decoding="async">' ?>
+    </div>
+    <div class="home-about__text">
+      <h2 id="about-title"><?= e(t('home.about_title', ['hospital' => $hospital])) ?></h2>
+      <?php if ($about && $about['summary']): ?><p class="lead"><?= e($about['summary']) ?></p><?php endif; ?>
+      <?php if ($aboutFirst !== ''): ?><p class="prose"><?= e($aboutFirst) ?></p><?php endif; ?>
+      <ul class="home-numbers" aria-label="<?= e(t('home.numbers', ['hospital' => $hospital])) ?>">
+        <li><strong><?= count($doctorsAll) ?></strong> <span><?= e(tn('home.stat_doctors', count($doctorsAll))) ?></span></li>
+        <li><strong><?= $specialtyCount ?></strong> <span><?= e(tn('home.stat_specialties', $specialtyCount)) ?></span></li>
+        <li><strong><?= e(t('home.stat_opd_value')) ?></strong> <span><?= e(t('home.stat_opd')) ?></span></li>
+      </ul>
+      <?php if ($about): ?><a class="btn btn--line" href="<?= e(base_url('page.php?slug=about')) ?>"><?= e(t('home.about_more')) ?></a><?php endif; ?>
+    </div>
+  </div>
+</section>
+
+<?php if ($tips): ?>
+<section class="section section--wash" aria-labelledby="tips-title">
   <div class="wrap">
-    <div class="section__head">
-      <h2 class="section__title">Health tips &amp; news</h2>
-      <a href="news.php">See all</a>
+    <div class="home-head">
+      <h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2>
+      <a class="home-head__link" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
     </div>
     <div class="post-grid">
-      <?php foreach ($latest as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
+      <?php foreach ($tips as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
     </div>
   </div>
 </section>
 <?php endif; ?>
 
-<section class="section section--mist contact" id="contact">
-  <div class="wrap contact__grid">
-    <div>
-      <h2 class="section__title">Find us</h2>
-      <p class="contact__address"><?= e(setting('address')) ?></p>
+<section class="section" aria-labelledby="find-title">
+  <div class="wrap home-find<?= $mapOk ? ' home-find--map' : '' ?>">
+    <div class="home-find__text">
+      <h2 id="find-title"><?= e(t('home.find_title')) ?></h2>
+      <address class="home-find__address"><?= nl2br(e(setting('address'))) ?></address>
+      <h3><?= e(t('footer.hours')) ?></h3>
       <p><?= nl2br(e(setting('opening_hours'))) ?></p>
-      <p><a class="btn btn--ghost" href="<?= e(setting('map_url')) ?>" target="_blank" rel="noopener">Open in Google Maps</a></p>
+      <?php if (setting('map_url') !== ''): ?>
+        <a class="btn btn--line" href="<?= e(setting('map_url')) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>
+      <?php endif; ?>
     </div>
-    <div class="contact__calls">
-      <a class="call call--red" href="<?= e(tel(setting('emergency_phone'))) ?>">
-        <span>Emergency, 24 hours</span><strong><?= e(setting('emergency_phone')) ?></strong>
-      </a>
-      <a class="call" href="<?= e(tel(setting('phone'))) ?>">
-        <span>Channelling and enquiries</span><strong><?= e(setting('phone')) ?></strong>
-      </a>
-    </div>
+    <?php if ($mapOk): ?>
+      <div class="home-find__map">
+        <iframe src="<?= e($mapEmbed) ?>" title="<?= e(t('home.map_title', ['hospital' => $hospital])) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>
