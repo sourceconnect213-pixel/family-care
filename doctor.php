@@ -1,107 +1,143 @@
 <?php
+/**
+ * Doctor profile (spec §6): shield, name, specialty, qualifications and the fee line; the next sessions as date chips
+ * that link to book.php?doctor=ID&date=Y-m-d (14 days, then "See more dates" = ?more=1 up to the booking window);
+ * weekly times; About. Walk-in doctors get duty times and "No booking needed" instead of chips.
+ * A date that is full, on leave or closed stays in the row as a disabled chip (not a link) with its state, so a
+ * patient sees why the day cannot be booked instead of wondering whether it is missing.
+ * Works with JavaScript off: it is plain links.
+ */
 require __DIR__ . '/includes/functions.php';
 
 $doc = get_doctor((int)($_GET['id'] ?? 0));
 if (!$doc) {
-    http_response_code(404);
-    $pageTitle = 'Doctor not found';
-    require __DIR__ . '/includes/header.php';
-    echo '<section class="section"><div class="wrap empty"><h1>Doctor not found</h1><p>This doctor may no longer be channelling here.</p><a class="btn btn--navy" href="doctors.php">See all doctors</a></div></section>';
-    require __DIR__ . '/includes/footer.php';
-    exit;
+    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('doctor.not_found'), t('doctor.not_found_text'), 'doctors.php', t('home.all_doctors')];
+    require __DIR__ . '/includes/not_found.php';
 }
-$schedules = doctor_schedules((int)$doc['id']);
+const DOCTOR_CHIPS = 14;
+$id = (int)$doc['id'];
+$schedules = doctor_schedules($id);
 $walkin = $doc['booking_mode'] === 'walkin';
-$upcoming = $walkin ? [] : upcoming_sessions((int)$doc['id']);
-$dutyNow = $walkin ? array_filter(on_duty_now(), fn($r) => (int)$r['schedule']['doctor_id'] === (int)$doc['id']) : [];
+$more = ($_GET['more'] ?? '') === '1';
+$specialty = $doc['specialty_id'] ? get_specialty((int)$doc['specialty_id']) : null;
+$specName = $specialty ? spec_name($specialty) : '';
+$phone = (string)setting('phone');
+$daysAhead = (int)setting('booking_days_ahead', '30');
+$dutyNow = $walkin && array_filter(on_duty_now(), fn($r) => (int)$r['schedule']['doctor_id'] === $id);
+
+/** "9.00 am – 12.00 pm", with "(next morning)" for night duty, in the current language */
+$range = fn(array $s): string => fmt_time($s['start_time']) . ' – ' . fmt_time($s['end_time']) . (is_overnight($s) ? ' ' . t('doctor.next_morning') : '');
+
+// One chip per date. Open if any session that day is open; otherwise the state that explains why not.
+$chips = [];
+if (!$walkin && $schedules) {
+    foreach (upcoming_sessions($id) as $date => $rows) {
+        $open = array_values(array_filter($rows, fn($r) => $r['state'] === 'open'));
+        if ($open) {
+            $chips[] = ['date' => $date, 'state' => 'open', 'sub' => count($open) > 1 ? tn('doctor.sessions', count($open)) : fmt_time($open[0]['schedule']['start_time'])];
+            continue;
+        }
+        $states = array_column($rows, 'state');
+        $why = in_array('full', $states, true) ? 'full' : (in_array('closed', $states, true) ? 'closed' : 'leave');
+        $chips[] = ['date' => $date, 'state' => $why, 'sub' => t(['full' => 'status.full', 'closed' => 'status.closed', 'leave' => 'board.not_in'][$why])];
+    }
+}
+$shownChips = $more ? $chips : array_slice($chips, 0, DOCTOR_CHIPS);
+$hasMore = count($chips) > count($shownChips);
 
 $pageTitle = $doc['name'];
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-head page-head--doctor">
-  <div class="wrap doctor-head">
-    <?= doctor_avatar($doc, 'shield--lg') ?>
-    <div>
-      <?= breadcrumbs(array_values(array_filter([['Home', 'index.php'], ['Doctors', 'doctors.php'], $doc['specialty_id'] ? [$doc['specialty'], $walkin ? 'opd.php' : 'specialty.php?id=' . (int)$doc['specialty_id']] : null, [$doc['name']]]))) ?>
-      <h1><?= e($doc['name']) ?></h1>
-      <p class="doctor-head__spec"><?= e($doc['specialty'] ?? '') ?><?= $doc['qualifications'] ? ', ' . e($doc['qualifications']) : '' ?></p>
-      <?php if ($walkin): ?>
-        <p class="doctor-head__fee">OPD doctor: walk in, no appointment needed<?= $dutyNow ? ' <span class="pill pill--on">On duty now</span>' : '' ?></p>
-      <?php elseif ((float)$doc['fee'] > 0): ?>
-        <p class="doctor-head__fee">Doctor's fee <?= e(money($doc['fee'])) ?> <span>+ hospital charge <?= e(money(setting('hospital_fee'))) ?></span></p>
-      <?php else: ?>
-        <p class="doctor-head__fee">Ask at the counter for fees</p>
-      <?php endif; ?>
+<section class="section doctor-head" aria-labelledby="doctor-name">
+  <div class="wrap">
+    <?= breadcrumbs(array_values(array_filter([
+        [t('nav.home'), 'index.php'], [t('nav.doctors'), 'doctors.php'],
+        $specialty ? [$specName, $walkin ? 'opd.php' : 'specialty.php?id=' . (int)$specialty['id']] : null,
+        [$doc['name']],
+    ]))) ?>
+    <div class="doctor-head__row">
+      <?= shield($doc, 'lg') ?>
+      <div class="doctor-head__body">
+        <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
+        <?php if ($specName !== ''): ?><p class="doctor-head__spec"><?= e($specName) ?></p><?php endif; ?>
+        <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doctor-head__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
+        <?php if ($walkin): ?>
+          <p class="doctor-head__fee"><?= e(t('doctors.walk_in')) ?><?php if ($dutyNow): ?> <span class="doctor-head__now"><span class="pulse" aria-hidden="true"></span><?= e(t('status.on_duty')) ?></span><?php endif; ?></p>
+        <?php elseif ((float)$doc['fee'] > 0): ?>
+          <p class="doctor-head__fee"><?= e(t('doctor.fee', ['fee' => money($doc['fee'])])) ?> <span><?= e(t('doctor.charge', ['charge' => money(setting('hospital_fee'))])) ?></span></p>
+        <?php else: ?>
+          <p class="doctor-head__fee"><?= e(t('doctor.fee_ask')) ?></p>
+        <?php endif; ?>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap doctor-layout">
-    <div>
-      <?php if ($walkin): ?>
-        <h2 class="section__title">When to come</h2>
-        <div class="walkin-box">
-          <p><?= e($doc['name']) ?> sees patients in our OPD. You don't need to book: come to the OPD counter during these times and you'll be seen in order.</p>
-          <a class="btn btn--navy" href="opd.php">See the full OPD roster</a>
-        </div>
-      <?php else: ?>
-      <h2 class="section__title">Book a session</h2>
-      <?php if (!$schedules): ?>
-        <div class="empty"><p>Session times for <?= e($doc['name']) ?> aren't listed online yet. Call <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a> to book.</p></div>
-      <?php elseif (!$upcoming): ?>
-        <div class="empty"><p>No open sessions in the next <?= (int)setting('booking_days_ahead') ?> days. Call <?= e(setting('phone')) ?> to ask about appointments.</p></div>
-      <?php else: ?>
-        <div class="dates">
-          <?php foreach ($upcoming as $date => $sessions): ?>
-            <div class="date-row">
-              <div class="date-row__date">
-                <strong><?= e(fmt_date($date, 'j')) ?></strong>
-                <span><?= e(fmt_date($date, 'M')) ?></span>
-                <em><?= $date === date('Y-m-d') ? 'Today' : e(fmt_date($date, 'l')) ?></em>
-              </div>
-              <div class="date-row__sessions">
-                <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
-                  <?php if ($r['state'] === 'open'): ?>
-                    <a class="slot slot--open" href="book.php?schedule=<?= (int)$s['id'] ?>&amp;date=<?= e($date) ?>">
-                      <span class="slot__time"><?= e(session_range($s)) ?></span>
-                      <span class="slot__meta"><?= (int)$s['max_patients'] - (int)$r['booked'] ?> of <?= (int)$s['max_patients'] ?> numbers left</span>
-                      <span class="slot__cta">Book No. <?= (int)$r['next'] ?></span>
-                    </a>
-                  <?php else: ?>
-                    <div class="slot slot--<?= e($r['state']) ?>">
-                      <span class="slot__time"><?= e(session_range($s)) ?></span>
-                      <span class="slot__meta"><?= e(['full' => 'Fully booked', 'leave' => $r['leave'] ?? 'Doctor not available', 'closed' => 'Booking not open'][$r['state']] ?? '') ?></span>
-                    </div>
-                  <?php endif; ?>
-                <?php endforeach; ?>
-              </div>
-            </div>
-          <?php endforeach; ?>
-        </div>
+<section class="section section--wash doctor-book" aria-labelledby="doctor-book-title">
+  <div class="wrap">
+  <?php if ($walkin): ?>
+    <h2 id="doctor-book-title"><?= e(t('doctor.walk_in_title')) ?></h2>
+    <p class="doctor-book__hint"><?= e(t('doctor.walk_in_text')) ?></p>
+    <a class="btn btn--line" href="<?= e(base_url('opd.php')) ?>"><?= e(t('doctor.walk_in_link')) ?></a>
+  <?php else: ?>
+    <h2 id="doctor-book-title"><?= e(t($chips ? 'doctor.dates_title' : 'home.call_to_book')) ?></h2>
+    <?php if (!$schedules): ?>
+      <p class="doctor-book__hint"><?= e(t('doctor.no_times', ['doctor' => $doc['name']])) ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?></p>
+      <a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+    <?php elseif (!$chips): ?>
+      <p class="doctor-book__hint"><?= e(t('doctor.no_open', ['n' => $daysAhead])) ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?></p>
+      <a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+    <?php else: ?>
+      <p class="doctor-book__hint"><?= e(t('doctor.dates_hint')) ?></p>
+      <ul class="date-chips" id="dates">
+        <?php foreach ($shownChips as $c):
+            $date = $c['date'];
+            $top = $date === date('Y-m-d') ? t('status.today') : ($date === date('Y-m-d', strtotime('tomorrow')) ? t('status.tomorrow') : fmt_date($date, 'D'));
+            $long = fmt_date($date, 'l j F');
+            $inner = '<span class="date-chip__top">' . e($top) . '</span><span class="date-chip__day">' . e(fmt_date($date, 'j M')) . '</span><span class="date-chip__sub">' . e($c['sub']) . '</span>'; ?>
+          <li>
+          <?php if ($c['state'] === 'open'): ?>
+            <a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $date)) ?>" aria-label="<?= e(t('doctor.chip_label', ['doctor' => $doc['name'], 'date' => $long . ', ' . $c['sub']])) ?>"><?= $inner ?></a>
+          <?php else: ?>
+            <span class="chip date-chip is-off" aria-disabled="true" role="group" aria-label="<?= e(t('doctor.chip_off_label', ['date' => $long, 'state' => $c['sub']])) ?>"><?= $inner ?></span>
+          <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <?php if ($hasMore): ?>
+        <a class="btn btn--line" href="<?= e(base_url('doctor.php?id=' . $id . '&more=1')) ?>#dates"><?= e(t('doctor.more')) ?></a>
       <?php endif; ?>
+    <?php endif; ?>
+  <?php endif; ?>
+  </div>
+</section>
+
+<section class="section doctor-details">
+  <div class="wrap doctor-details__grid">
+    <div class="doctor-times">
+      <h2><?= e(t($walkin ? 'doctor.duty' : 'doctor.weekly')) ?></h2>
+      <?php if (!$schedules): ?>
+        <p class="doctor-times__none"><?= e(t('doctor.times_unlisted')) ?></p>
+      <?php else: ?>
+        <table class="mini-table">
+          <tbody>
+          <?php foreach ($schedules as $s): ?>
+            <tr>
+              <th scope="row"><?= e(t('day_' . (int)$s['weekday'])) ?></th>
+              <td><?= e($range($s)) ?><?= trim((string)$s['room']) !== '' ? '<small>' . e($s['room']) . '</small>' : '' ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
       <?php endif; ?>
     </div>
-
-    <aside class="doctor-side">
-      <h2 class="section__title"><?= $walkin ? 'Weekly duty times' : 'Weekly timetable' ?></h2>
-      <table class="mini-table">
-        <tbody>
-        <?php if (!$schedules): ?><tr><td>Times not listed yet. Please call.</td></tr><?php endif; ?>
-        <?php foreach ($schedules as $s): ?>
-          <tr>
-            <th scope="row"><?= e(WEEKDAYS[(int)$s['weekday']]) ?></th>
-            <td><?= e(session_range($s)) ?><?= $s['room'] ? '<br><small>' . e($s['room']) . '</small>' : '' ?></td>
-          </tr>
-        <?php endforeach; ?>
-        </tbody>
-      </table>
-      <?php if ($doc['bio']): ?>
-        <h2 class="section__title">About</h2>
-        <p><?= nl2br(e($doc['bio'])) ?></p>
-      <?php endif; ?>
-    </aside>
+    <?php if (trim((string)$doc['bio']) !== ''): ?>
+      <div class="doctor-about">
+        <h2><?= e(t('doctor.about')) ?></h2>
+        <div class="prose"><p><?= nl2br(e($doc['bio'])) ?></p></div>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

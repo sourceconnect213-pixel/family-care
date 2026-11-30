@@ -310,3 +310,50 @@
   .dir-card { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "shield body" "shield action"; }
   .dir-card .doc-tile__action { justify-self: start; min-width: 12rem; }
 }
+
+/* ---------- Doctor profile (doctor.php) ---------- */
+.doctor-head { padding-bottom: var(--s5); }
+.doctor-head__row { display: flex; align-items: center; gap: var(--s5); margin-top: var(--s3); }
+.doctor-head__body { min-width: 0; overflow-wrap: anywhere; }
+.doctor-head h1 { margin: 0 0 var(--s2); }
+.doctor-head__spec { margin: 0; font-size: var(--t-lead); font-weight: 700; }
+.doctor-head__qual { margin: var(--s1) 0 0; color: var(--muted); }
+.doctor-head__fee { margin: var(--s3) 0 0; font-weight: 700; }
+.doctor-head__fee span { color: var(--muted); font-weight: 400; }
+.doctor-head__now { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-start: var(--s2); color: var(--green); }
+@media (max-width: 29.99rem) {
+  .doctor-head__row > .shield { --s: 80px; }
+  .doctor-head__row { gap: var(--s4); }
+}
+
+.doctor-book h2 { margin: 0 0 var(--s2); }
+.doctor-book__hint { margin: 0 0 var(--s4); max-width: var(--measure); color: var(--muted); overflow-wrap: anywhere; }
+.doctor-book .btn { max-width: 100%; }
+.date-chips {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--s2);
+  margin: 0 0 var(--s4); padding: 0; list-style: none;
+}
+.date-chips li { min-width: 0; display: flex; }
+.date-chip {
+  flex: 1; flex-direction: column; gap: 0; min-height: 5.5rem; padding: var(--s2) var(--s2);
+  border-radius: var(--r-md); font-weight: 400;
+}
+.date-chip__top { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
+.date-chip__day { font-size: var(--t-lead); font-weight: 800; line-height: max(1.25, var(--lh-min)); }
+.date-chip__sub { font-size: var(--t-small); color: var(--green); font-weight: 700; overflow-wrap: anywhere; }
+.date-chip:hover .date-chip__top { color: var(--ink); }
+/* Not bookable (full, not in, closed): a flat wash tile with its reason; no border change on hover, not a link */
+.date-chip.is-off { border-style: dashed; background: transparent; cursor: default; }
+.date-chip.is-off:hover { border-color: var(--line); }
+.date-chip.is-off .date-chip__sub { color: var(--muted); }
+
+.doctor-details__grid { display: grid; gap: var(--s6); }
+.doctor-details h2 { margin: 0 0 var(--s3); font-size: var(--t-h3); }
+.doctor-times, .doctor-about { min-width: 0; }
+.mini-table { width: 100%; border-collapse: collapse; }
+.mini-table th, .mini-table td { padding: var(--s3) 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.mini-table th { width: 40%; padding-inline-end: var(--s3); font-weight: 700; }
+.mini-table small { display: block; color: var(--muted); font-size: var(--t-small); }
+@media (min-width: 52rem) {
+  .doctor-details__grid { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--s8); align-items: start; }
+}
