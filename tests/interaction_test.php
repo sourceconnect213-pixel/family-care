@@ -218,12 +218,122 @@ test('the directory script keeps lang in the address it writes (history.replaceS
     assert_contains($js, "history.replaceState(null, '', url(state.specialty, state.today))");
 });
 
+/* ---------- busy labels and the double-submit guard ---------- */
+
+test('every submit button on the public forms says what it is doing while it sends, in the page language', function () use ($base, $demo) {
+    foreach (['en', 'si'] as $lang) {
+        $c = new Client($base);
+        $c->get("index.php?lang=$lang");
+        $pages = ['index.php', 'contact.php', 'health-checks.php', 'careers.php', 'academy.php', 'check.php'];
+        [$sid, $date] = first_slot($c, $demo);
+        $pages[] = "book.php?schedule=$sid&date=$date";
+        foreach ($pages as $p) {
+            $r = $c->get($p);
+            foreach (xp($r->body)->query('//form[not(@id="doctors-form")]//button[@type="submit"]') as $b) {
+                assert_true($b->getAttribute('data-busy') !== '', "$p ($lang): \"" . trim($b->textContent) . '" has no busy label');
+            }
+        }
+        $review = to_review($c, $sid, $date, '071555030' . ($lang === 'si' ? 1 : 0));
+        $x = xp($review->body);
+        assert_same(html_entity_decode(tx($lang, 'book.busy_confirm')), $x->query('//button[@value="confirm"]')->item(0)->getAttribute('data-busy'));
+        assert_same(html_entity_decode(tx($lang, 'form.busy')), $x->query('//button[@value="edit"]')->item(0)->getAttribute('data-busy'));
+        assert_same(0, $x->query('//form[@data-once]')->length, 'the old data-once marker is gone (site.js guards every form)');
+    }
+    assert_true(in_lang('si', fn() => t('book.busy_confirm')) !== t('book.busy_confirm'), 'Sinhala busy label');
+});
+
+test('the guard keeps the pressed button\'s name=value (action=confirm) in a hidden copy and gives buttons back on pageshow', function () use ($root) {
+    $js = (string)file_get_contents("$root/assets/js/site.js");
+    assert_contains($js, "s.copy.name = button.name;");
+    assert_contains($js, "window.addEventListener('pageshow', function (e) { if (e.persisted) reset(); });");
+    assert_contains($js, 'var button = e.submitter && e.submitter.form === form ? e.submitter : null;'); // never guess which button was pressed
+    assert_contains($js, 'if (e.defaultPrevented'); // a form the page handles itself (the directory search) is left alone
+});
+
+/* ---------- fields that suit a phone ---------- */
+
+test('name, phone and email fields have the right type, inputmode, autocomplete and a maxlength', function () use ($base, $demo) {
+    $c = new Client($base);
+    foreach (['contact', 'health_check', 'job', 'course'] as $kind) {
+        $page = ['contact' => 'contact.php', 'health_check' => 'health-checks.php', 'job' => 'careers.php', 'course' => 'academy.php'][$kind];
+        $x = xp($c->get($page)->body);
+        $in = fn(string $n) => $x->query("//input[@id='f-$kind-$n']")->item(0);
+        assert_same('name', $in('name')->getAttribute('autocomplete'), $kind);
+        assert_same('120', $in('name')->getAttribute('maxlength'), $kind);
+        assert_same('words', $in('name')->getAttribute('autocapitalize'), $kind);
+        assert_same(['tel', 'tel', 'tel', '20'], [$in('phone')->getAttribute('type'), $in('phone')->getAttribute('inputmode'), $in('phone')->getAttribute('autocomplete'), $in('phone')->getAttribute('maxlength')], $kind);
+        assert_same(['email', 'email', '160'], [$in('email')->getAttribute('type'), $in('email')->getAttribute('autocomplete'), $in('email')->getAttribute('maxlength')], $kind);
+    }
+    [$sid, $date] = first_slot($c, $demo);
+    $x = xp($c->get("book.php?schedule=$sid&date=$date")->body);
+    $name = $x->query('//input[@id="f-patient_name"]')->item(0);
+    $phone = $x->query('//input[@id="f-phone"]')->item(0);
+    assert_same(['name', '120', 'words'], [$name->getAttribute('autocomplete'), $name->getAttribute('maxlength'), $name->getAttribute('autocapitalize')]);
+    assert_same(['tel', 'tel', 'tel', '20'], [$phone->getAttribute('type'), $phone->getAttribute('inputmode'), $phone->getAttribute('autocomplete'), $phone->getAttribute('maxlength')]);
+    $x = xp($c->get('check.php')->body);
+    assert_same('tel', $x->query('//input[@id="phone"]')->item(0)->getAttribute('inputmode'));
+    assert_same('characters', $x->query('//input[@id="ref"]')->item(0)->getAttribute('autocapitalize'));
+});
+
 test('the booking honeypot label is translated like the other forms\'', function () use ($base, $demo) {
     $c = new Client($base);
     $c->get('index.php?lang=si');
     [$sid, $date] = first_slot($c, $demo);
     $r = $c->get("book.php?schedule=$sid&date=$date");
     assert_contains($r->body, '<div class="hp" aria-hidden="true"><label>' . tx('si', 'form.website') . ' <input');
+});
+
+/* ---------- whole-card targets without a link inside a link ---------- */
+
+test('doctor cards and session rows: one cover link each, the action a sibling (never a link inside a link)', function () use ($base, $demo) {
+    $c = new Client($base);
+    foreach (['index.php', 'doctors.php', 'opd.php'] as $p) {
+        $x = xp($c->get($p)->body);
+        assert_same(0, $x->query('//a//a | //a//button | //button//a')->length, "$p: nested interactive elements");
+        foreach ($x->query('//li[contains(@class,"doc-tile")]') as $card) {
+            assert_same(1, $x->query('.//*[contains(@class,"doc-tile__name")]/a', $card)->length, "$p: the name link");
+            assert_same(1, $x->query('.//a[contains(@class,"doc-tile__action")]', $card)->length, "$p: one action");
+        }
+    }
+    $x = xp($c->get("book.php?doctor=$demo")->body);
+    assert_same(0, $x->query('//a//a')->length);
+    foreach ($x->query('//li[contains(@class,"slot") and not(contains(@class,"slot--off"))]') as $slot) {
+        assert_same(1, $x->query('.//a', $slot)->length, 'an open session row has exactly one link');
+    }
+    $css = (string)file_get_contents(dirname(__DIR__) . '/assets/css/fc-pages.css');
+    assert_contains($css, '.doc-tile__name a::after { content: ""; position: absolute; inset: 0;');
+    assert_contains($css, '.doc-tile__action { position: relative; z-index: 1; }');
+    assert_contains($css, '.slot__book::after { content: ""; position: absolute;');
+});
+
+test('a full, closed or leave date is not a link and says why (disabled chip)', function () use ($base, $demo) {
+    $c = new Client($base);
+    $x = xp($c->get("doctor.php?id=$demo")->body);
+    foreach ($x->query('//*[contains(@class,"date-chip") and contains(@class,"is-off")]') as $chip) {
+        assert_same('span', $chip->nodeName);
+        assert_same('true', $chip->getAttribute('aria-disabled'));
+    }
+    $css = (string)file_get_contents(dirname(__DIR__) . '/assets/css/fc-pages.css');
+    assert_contains($css, '.date-chip.is-off { border-style: dashed;');
+});
+
+/* ---------- "Copy reference" on the confirmation ---------- */
+
+test('the confirmation and My booking show "Copy reference" (a JavaScript-only button, hidden until then) with a status line', function () use ($base, $demo) {
+    foreach (['en', 'si'] as $i => $lang) {
+        $c = new Client($base);
+        $c->get("index.php?lang=$lang");
+        [$ref] = book($c, $demo, '071555040' . $i);
+        $x = xp($c->get("booking.php?ref=$ref&new=1")->body);
+        $b = $x->query('//button[@data-copy]')->item(0);
+        assert_true($b !== null, "$lang: copy button");
+        assert_same($ref, $b->getAttribute('data-copy'));
+        assert_true($b->hasAttribute('hidden'), 'hidden without JavaScript');
+        assert_same('button', $b->getAttribute('type'));
+        assert_same(html_entity_decode(tx($lang, 'ticket.copied', ['ref' => $ref])), $b->getAttribute('data-copied'));
+        assert_same(html_entity_decode(tx($lang, 'ticket.copy_label', ['ref' => $ref])), $b->getAttribute('aria-label'));
+        assert_same(1, $x->query('//*[@data-copy-status][@role="status"][contains(@class,"sr-only")]')->length, 'status line for screen readers');
+    }
 });
 
 /* ---------- links ---------- */

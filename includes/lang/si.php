@@ -408,6 +408,20 @@ $s = [
     'form.email' => 'විද්‍යුත් තැපෑල (අවශ්‍ය නම්)',
     'form.website' => 'වෙබ් අඩවිය',
     'form.consent' => 'මෙම විස්තර {hospital} විසින් තබා ගැනීමටත් මෙම ඉල්ලීම ගැන මා සම්බන්ධ කර ගැනීමටත් මම එකඟ වෙමි.',
+    // Busy labels: the pressed button says what is happening while the next page loads (assets/js/site.js)
+    'form.busy' => 'මඳක් රැඳී සිටින්න…',
+    'form.busy_send' => 'යවමින්…',
+    'form.busy_search' => 'සොයමින්…',
+    'book.busy_review' => 'ඔබේ විස්තර පරීක්ෂා කරමින්…',
+    'book.busy_confirm' => 'වෙන් කරමින්…',
+    'check.busy_find' => 'ඔබේ වෙන්කිරීම සොයමින්…',
+    'check.busy_cancel' => 'අවලංගු කරමින්…',
+    // "Copy reference" beside the booking reference (includes/appointment_ticket.php)
+    'ticket.copy' => 'යොමු අංකය පිටපත් කරන්න',
+    'ticket.copy_label' => 'යොමු අංකය {ref} පිටපත් කරන්න',
+    'ticket.copied_label' => 'පිටපත් කළා',
+    'ticket.copied' => 'යොමු අංකය {ref} පිටපත් කළා.',
+    'ticket.copy_failed' => 'පිටපත් කළ නොහැකි විය. ඔබේ යොමු අංකය {ref}.',
 ];
 $days = ['ඉරිදා', 'සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා'];
 $daysShort = ['ඉරි', 'සඳු', 'අඟ', 'බදා', 'බ්‍රහ', 'සිකු', 'සෙන'];

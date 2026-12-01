@@ -74,11 +74,11 @@ require __DIR__ . '/includes/header.php';
             <form method="post" action="<?= e(base_url('check.php')) ?>">
               <?= $carry($a) ?>
               <input type="hidden" name="action" value="cancel">
-              <button class="btn" type="submit"><?= e(t('check.ask_yes')) ?></button>
+              <button class="btn" type="submit" data-busy="<?= e(t('check.busy_cancel')) ?>"><?= e(t('check.ask_yes')) ?></button>
             </form>
             <form method="post" action="<?= e(base_url('check.php')) ?>">
               <?= $carry($a) ?>
-              <button class="btn btn--line" type="submit"><?= e(t('check.ask_no')) ?></button>
+              <button class="btn btn--line" type="submit" data-busy="<?= e(t('form.busy')) ?>"><?= e(t('check.ask_no')) ?></button>
             </form>
           </div>
         </section>
@@ -91,7 +91,7 @@ require __DIR__ . '/includes/header.php';
           <form method="post" action="<?= e(base_url('check.php')) ?>">
             <?= $carry($a) ?>
             <input type="hidden" name="action" value="ask">
-            <button class="btn btn--line" type="submit"><?= e(t('check.cancel')) ?></button>
+            <button class="btn btn--line" type="submit" data-busy="<?= e(t('form.busy')) ?>"><?= e(t('check.cancel')) ?></button>
           </form>
           <button class="btn btn--line" type="button" data-print hidden><?= e(t('confirm.print')) ?></button>
         </div>
@@ -107,14 +107,14 @@ require __DIR__ . '/includes/header.php';
         <div class="field-row">
           <div class="field">
             <label for="ref"><?= e(t('check.ref')) ?></label>
-            <input id="ref" name="ref" value="<?= e($ref) ?>" placeholder="FC7K2M9Q" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <input id="ref" name="ref" value="<?= e($ref) ?>" placeholder="FC7K2M9Q" required maxlength="12" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
           </div>
           <div class="field">
             <label for="phone"><?= e(t('book.phone')) ?></label>
             <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="<?= e($phoneIn) ?>" placeholder="07X XXX XXXX" required maxlength="20">
           </div>
         </div>
-        <button class="btn btn--block-phone" type="submit"><?= icon('search') ?><?= e(t('check.find')) ?></button>
+        <button class="btn btn--block-phone" type="submit" data-busy="<?= e(t('check.busy_find')) ?>"><?= icon('search') ?><?= e(t('check.find')) ?></button>
       </form>
     <?php endif; ?>
   </div>

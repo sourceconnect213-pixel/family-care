@@ -408,6 +408,20 @@ $s = [
     'form.email' => 'Email (optional)',
     'form.website' => 'Website',
     'form.consent' => 'I agree that {hospital} may keep these details and contact me about this request.',
+    // Busy labels: the pressed button says what is happening while the next page loads (assets/js/site.js)
+    'form.busy' => 'Please wait…',
+    'form.busy_send' => 'Sending…',
+    'form.busy_search' => 'Searching…',
+    'book.busy_review' => 'Checking your details…',
+    'book.busy_confirm' => 'Booking…',
+    'check.busy_find' => 'Finding your booking…',
+    'check.busy_cancel' => 'Cancelling…',
+    // "Copy reference" beside the booking reference (includes/appointment_ticket.php)
+    'ticket.copy' => 'Copy reference',
+    'ticket.copy_label' => 'Copy reference {ref}',
+    'ticket.copied_label' => 'Copied',
+    'ticket.copied' => 'Reference {ref} copied.',
+    'ticket.copy_failed' => 'Could not copy. Your reference is {ref}.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

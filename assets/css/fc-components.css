@@ -56,15 +56,22 @@
   transition: background-color .12s, border-color .12s;
 }
 .btn:hover { background-image: linear-gradient(rgb(10 26 68 / .2), rgb(10 26 68 / .2)); }
+/* Pressed: a shade darker, at once (no transition), so a tap is seen to land. No transform: a transformed button would
+   become the box of its own whole-row cover (.slot__book::after) mid-tap, and the tap would miss the row */
+.btn:active { background-image: linear-gradient(rgb(10 26 68 / .34), rgb(10 26 68 / .34)); }
 .btn--ink { --btn-bg: var(--ink); }
 .btn--red { --btn-bg: var(--red); }
 .btn--line { --btn-bg: var(--paper); --btn-fg: var(--ink); --btn-bd: var(--btn-fg); }
 .btn--line.btn--red { --btn-bg: var(--paper); --btn-fg: var(--red); }
 .btn--line:hover { background-image: none; background-color: var(--wash); }
+.btn--line:active { background-image: none; background-color: var(--line); }
 .btn--lg { min-height: var(--tap-lg); padding-inline: var(--s6); font-size: 1.25rem; }
 .btn--sm { min-height: var(--tap); padding: var(--s1) var(--s4); font-size: var(--t-small); }
 .btn--block { width: 100%; }
-.btn:disabled, .btn[aria-disabled="true"] {
+/* Sending (assets/js/site.js): the pressed button keeps its colour and says what is happening ("Booking…");
+   the form's other buttons wait, greyed */
+.btn[aria-busy="true"] { cursor: progress; }
+.btn:disabled:not([aria-busy="true"]), .btn[aria-disabled="true"] {
   --btn-bg: var(--wash); --btn-fg: var(--muted); --btn-bd: var(--line);
   background-image: none; cursor: not-allowed;
 }
@@ -97,6 +104,7 @@
   background-position: right var(--s4) center;
   background-size: 1.25rem;
 }
+.field :where(input:not([type="checkbox"], [type="radio"]), select, textarea):is(:hover, :focus) { border-color: var(--ink); }
 .field :where(input:not([type="checkbox"], [type="radio"]), select, textarea)[aria-invalid="true"] { border-width: 3px; border-color: var(--ink); padding-inline: calc(var(--s4) - 1px); }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); column-gap: var(--s4); }
 
@@ -133,6 +141,7 @@
   cursor: pointer;
 }
 .chip:hover { border-color: var(--ink); }
+.chip:active { background: var(--wash); }
 .chip.is-on, .chip[aria-current="page"], .chip[aria-current="date"], .chip[aria-current="true"], .chip[aria-pressed="true"] {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
 }
@@ -239,6 +248,7 @@ a.board__name:hover { text-decoration: underline; }
 .board__tag--book { min-height: var(--tap); padding-inline: var(--s4); background: var(--paper); color: var(--ink); }
 .board .board__tag--book { color: var(--ink); }
 .board__tag--book:hover { background: var(--wash); }
+.board__tag--book:active { background: var(--line); }
 .board__tag--full, .board__tag--off { padding-inline: 0; color: var(--line); font-weight: 400; }
 .board__note { margin: var(--s4) 0 0; color: var(--line); font-size: var(--t-small); }
 @media (min-width: 40rem) {
@@ -352,6 +362,7 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
   font-weight: 700; text-decoration: none;
 }
 .sheet__close:hover { border-color: var(--ink); }
+.sheet__close:active { background: var(--wash); }
 .sheet__links { margin-block: 0 var(--s6); padding: 0; list-style: none; } /* block margins only: .sheet > * centres it */
 .sheet__links a {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
@@ -364,6 +375,7 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 .sheet__links a:hover { text-decoration: underline; }
+.sheet__links a:active { background: var(--wash); }
 .sheet__links a[aria-current="page"] { padding-left: var(--s3); border-left: 4px solid var(--ink); }
 .sheet__links--minor a { min-height: var(--tap); font-size: var(--t-body); font-weight: 400; }
 
@@ -433,6 +445,7 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   touch-action: manipulation;
 }
 .lang-switch:hover, .menu-button:hover { border-color: var(--ink); }
+.lang-switch:active, .menu-button:active, .menu-button[aria-expanded="true"] { background: var(--wash); }
 .menu-button { padding-inline: var(--s2); }
 .menu-button .icon { width: 1.5rem; height: 1.5rem; }
 /* The word "Menu" shows from 40rem until the main pages join the row; screen readers always hear it */

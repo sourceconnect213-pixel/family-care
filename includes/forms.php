@@ -142,14 +142,14 @@ function enquiry_error(array $errors, string $kind, string $name): void
 /** Standard name / phone / email fields */
 function enquiry_contact_fields(array $v, array $errors, string $kind): void
 {
-    enquiry_field($kind, 'name', t('form.name'), 'required maxlength="120" autocomplete="name"', $v, $errors);
+    enquiry_field($kind, 'name', t('form.name'), 'required maxlength="120" autocomplete="name" autocapitalize="words" spellcheck="false"', $v, $errors);
     echo '<div class="field-row">';
-    enquiry_field($kind, 'phone', t('form.phone'), 'type="tel" inputmode="tel" required autocomplete="tel" placeholder="07X XXX XXXX"', $v, $errors);
-    enquiry_field($kind, 'email', t('form.email'), 'type="email" autocomplete="email" maxlength="160"', $v, $errors);
+    enquiry_field($kind, 'phone', t('form.phone'), 'type="tel" inputmode="tel" required autocomplete="tel" maxlength="20" placeholder="07X XXX XXXX"', $v, $errors);
+    enquiry_field($kind, 'email', t('form.email'), 'type="email" inputmode="email" autocomplete="email" maxlength="160" spellcheck="false" autocapitalize="off"', $v, $errors);
     echo '</div>';
 }
 
-/** Consent checkbox, spam trap and send button. $button is the translated button text. */
+/** Consent checkbox, spam trap and send button ("Sending…" while it sends). $button is the translated button text. */
 function enquiry_footer(array $errors, string $kind, string $button): void
 { ?>
     <div class="hp" aria-hidden="true"><label><?= e(t('form.website')) ?> <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -159,7 +159,7 @@ function enquiry_footer(array $errors, string $kind, string $button): void
       <?php enquiry_error($errors, $kind, 'consent'); ?>
     </div>
     <?php if (isset($errors['form'])): ?><div class="alert alert--error" role="alert" tabindex="-1" data-focus><?= icon('alert') ?><div><p><?= e($errors['form']) ?></p></div></div><?php endif; ?>
-    <button class="btn btn--ink btn--lg btn--block form-submit" type="submit"><?= e($button) ?></button>
+    <button class="btn btn--ink btn--lg btn--block form-submit" type="submit" data-busy="<?= e(t('form.busy_send')) ?>"><?= e($button) ?></button>
 <?php }
 
 function new_enquiry_count(): int

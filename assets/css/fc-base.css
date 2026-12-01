@@ -83,6 +83,7 @@ body {
   overflow-wrap: break-word;
 }
 img, video { display: block; max-width: 100%; height: auto; }
+[hidden] { display: none !important; } /* hidden means hidden, even for a component that sets its own display (.btn) */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 table { border-collapse: collapse; }

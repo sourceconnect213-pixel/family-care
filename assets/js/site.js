@@ -230,17 +230,6 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('focusin', function (e) { if (typing(e.target)) document.body.classList.add('is-typing'); });
     form.addEventListener('focusout', function (e) { if (!typing(e.relatedTarget)) document.body.classList.remove('is-typing'); });
   }
-
-  // "Confirm booking" sends once: a second click while the next page loads does nothing. The server refuses a second
-  // booking anyway (single-use token); this just saves the round trip. Back restores the page, so allow sending again.
-  var once = Array.prototype.slice.call(document.querySelectorAll('form[data-once]'));
-  once.forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      if (f.getAttribute('data-sent')) { e.preventDefault(); return; }
-      f.setAttribute('data-sent', '1');
-    });
-  });
-  window.addEventListener('pageshow', function () { once.forEach(function (f) { f.removeAttribute('data-sent'); }); });
 });
 
 // What the page has to say after you sent something (the list of problems on a form, "This session just filled up",
@@ -267,5 +256,116 @@ document.addEventListener('DOMContentLoaded', function () {
     e.preventDefault();
     (field.closest('.field') || field).scrollIntoView({ block: 'start' });
     field.focus({ preventScroll: true });
+  });
+});
+
+// Sending a form: the button that was pressed says what is happening ("Booking…", "Sending…": its data-busy text),
+// is aria-busy and, with the form's other buttons, disabled, so a second tap while the next page loads sends nothing.
+// The server stays the real guard (the booking's single-use confirm token, ruling R18). A form that comes back with
+// errors is a new page with fresh buttons; a page restored by Back (the back/forward cache) gets its buttons back.
+(function () {
+  var busy = [];
+
+  function reset() {
+    busy.splice(0).forEach(function (s) {
+      s.form.removeAttribute('data-sending');
+      if (s.copy) s.copy.remove();
+      s.buttons.forEach(function (b) { b.disabled = false; });
+      if (s.button) {
+        s.button.innerHTML = s.html;
+        s.button.removeAttribute('aria-busy');
+        s.button.style.minWidth = '';
+      }
+    });
+  }
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || !form.matches || !form.matches('form')) return; // a form handled on the page itself
+    if (form.hasAttribute('data-sending')) { e.preventDefault(); return; }
+    form.setAttribute('data-sending', '');
+    // Only a button the browser names as the one pressed is shown busy. Without that (older browsers), nothing is
+    // disabled, so whichever button was pressed still sends its own name=value; a second send is still blocked.
+    var button = e.submitter && e.submitter.form === form ? e.submitter : null;
+    var s = { form: form, button: button, html: button ? button.innerHTML : '', copy: null, buttons: [] };
+    busy.push(s);
+    if (!button) return;
+    // A disabled button is left out of what the form sends, so its name=value (action=confirm) goes in a hidden copy
+    if (button.name) {
+      s.copy = document.createElement('input');
+      s.copy.type = 'hidden';
+      s.copy.name = button.name;
+      s.copy.value = button.value;
+      form.appendChild(s.copy);
+    }
+    Array.prototype.forEach.call(form.querySelectorAll('button, input[type="submit"]'), function (b) {
+      if (!b.disabled) { b.disabled = true; s.buttons.push(b); }
+    });
+    button.setAttribute('aria-busy', 'true');
+    if (button.getAttribute('data-busy')) {
+      button.style.minWidth = button.offsetWidth + 'px'; // the shorter word does not make the button jump
+      button.textContent = button.getAttribute('data-busy');
+    }
+  });
+
+  // Only a page restored from the back/forward cache: the first pageshow comes after load, and a form may already be on its way
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reset(); });
+})();
+
+// "Copy reference" next to the booking reference (includes/appointment_ticket.php). A button only with JavaScript;
+// it says "Copied" for a moment, and a hidden status line tells a screen reader.
+document.addEventListener('DOMContentLoaded', function () {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+    var status = document.querySelector('[data-copy-status]');
+    var shown = b.querySelector('[data-copy-text]') || b;
+    var label = shown.textContent;
+    var timer;
+    b.hidden = false;
+
+    // The clipboard API where the browser allows it, else the older copy command (plain http, older phones)
+    function copy(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(function () { return viaCommand(text); });
+      }
+      return viaCommand(text);
+    }
+
+    function viaCommand(text) {
+      return new Promise(function (resolve, reject) {
+        var back = document.activeElement;
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length); // iOS
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        ta.remove();
+        if (back && back.focus) back.focus();
+        if (ok) resolve(); else reject();
+      });
+    }
+
+    function tell(message) {
+      if (!status) return;
+      status.textContent = '';
+      setTimeout(function () { status.textContent = message; }, 50); // a fresh change, so it is read again on a second copy
+    }
+
+    b.addEventListener('click', function () {
+      copy(b.getAttribute('data-copy')).then(function () {
+        shown.textContent = b.getAttribute('data-copied-label'); // with a tick (CSS shows it while .is-done)
+        b.classList.add('is-done');
+        tell(b.getAttribute('data-copied'));
+        clearTimeout(timer);
+        timer = setTimeout(function () { shown.textContent = label; b.classList.remove('is-done'); }, 2500);
+      }, function () {
+        tell(b.getAttribute('data-copy-failed'));
+      });
+    });
   });
 });

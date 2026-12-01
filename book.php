@@ -273,7 +273,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
         </dl>
         <?= booking_fees((float)$doc['fee']) ?>
       </section>
-      <form class="review__actions" method="post" action="<?= e($formAction) ?>" data-once>
+      <form class="review__actions" method="post" action="<?= e($formAction) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="schedule" value="<?= (int)$scheduleId ?>">
         <input type="hidden" name="date" value="<?= e($date) ?>">
@@ -285,8 +285,8 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
         <input type="hidden" name="notes" value="<?= e($p['notes']) ?>">
         <input type="hidden" name="agree" value="1">
         <input type="hidden" name="token" value="<?= e($token) ?>">
-        <button class="btn btn--red btn--lg btn--block" type="submit" name="action" value="confirm"><?= icon('check') ?><?= e(t('book.confirm')) ?></button>
-        <button class="btn btn--line btn--block" type="submit" name="action" value="edit"><?= e(t('book.edit')) ?></button>
+        <button class="btn btn--red btn--lg btn--block" type="submit" name="action" value="confirm" data-busy="<?= e(t('book.busy_confirm')) ?>"><?= icon('check') ?><?= e(t('book.confirm')) ?></button>
+        <button class="btn btn--line btn--block" type="submit" name="action" value="edit" data-busy="<?= e(t('form.busy')) ?>"><?= e(t('book.edit')) ?></button>
       </form>
     </div>
 
@@ -344,10 +344,10 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <input type="hidden" name="date" value="<?= e($date) ?>">
           <div class="hp" aria-hidden="true"><label><?= e(t('form.website')) ?> <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-          <?php $field('patient_name', t('book.name'), 'autocomplete="name" required maxlength="120"'); ?>
+          <?php $field('patient_name', t('book.name'), 'autocomplete="name" autocapitalize="words" spellcheck="false" required maxlength="120"'); ?>
           <?php $field('phone', t('book.phone'), 'type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="07X XXX XXXX"', t('book.phone_hint')); ?>
           <div class="field-row">
-            <?php $field('nic', t('book.nic'), 'maxlength="12" autocapitalize="characters" autocomplete="off"'); ?>
+            <?php $field('nic', t('book.nic'), 'maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"'); ?>
             <?php $field('age', t('book.age'), 'type="number" min="0" max="120" inputmode="numeric" autocomplete="off"'); ?>
           </div>
           <fieldset class="field field--group">
@@ -366,7 +366,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
             <label class="check"><input id="f-agree" type="checkbox" name="agree" value="1"<?= $agree ? ' checked' : '' ?><?= isset($errors['agree']) ? ' aria-invalid="true" aria-describedby="e-agree"' : '' ?>> <span><?= e(t('book.agree')) ?></span></label>
             <?php if (isset($errors['agree'])): ?><p class="field__error" id="e-agree"><?= e($errors['agree']) ?></p><?php endif; ?>
           </div>
-          <button class="btn btn--lg btn--block book-form__submit" type="submit" name="action" value="review"><?= e(t('book.review')) ?></button>
+          <button class="btn btn--lg btn--block book-form__submit" type="submit" name="action" value="review" data-busy="<?= e(t('book.busy_review')) ?>"><?= e(t('book.review')) ?></button>
           <p class="book-form__hint"><?= e(t('book.review_hint')) ?></p>
         </form>
         <?php endif; ?>

@@ -51,7 +51,7 @@ require __DIR__ . '/includes/header.php';
         <label class="sr-only" for="home-q"><?= e(t('home.search_label')) ?></label>
         <?= icon('search') ?>
         <input id="home-q" type="search" name="q" placeholder="<?= e(t('home.search_hint')) ?>" autocomplete="off" enterkeyhint="search">
-        <button class="btn" type="submit"><?= e(t('home.search')) ?></button>
+        <button class="btn" type="submit" data-busy="<?= e(t('form.busy_search')) ?>"><?= e(t('home.search')) ?></button>
       </form>
 
       <div class="home-actions">
