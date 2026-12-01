@@ -390,3 +390,9 @@ test('a date chip is named by what it shows ("Tue 1 Dec 4.00 pm"), so voice cont
         }
     }
 });
+
+test('the interaction audit script is kept for CI: it exits non-zero on a failure', function () use ($root) {
+    $js = (string)file_get_contents("$root/tools/interaction-audit.js");
+    assert_contains($js, 'process.exit(failures.length ? 1 : 0);');
+    assert_contains($js, "Usage: node tools/interaction-audit.js <base-url>");
+});
