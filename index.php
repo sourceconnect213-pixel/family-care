@@ -206,8 +206,8 @@ require __DIR__ . '/includes/header.php';
       <address class="home-find__address"><?= nl2br(e(setting('address'))) ?></address>
       <h3><?= e(t('footer.hours')) ?></h3>
       <p><?= nl2br(e(setting('opening_hours'))) ?></p>
-      <?php if (setting('map_url') !== ''): ?>
-        <a class="btn btn--line" href="<?= e(setting('map_url')) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>
+      <?php if (web_url(setting('map_url')) !== ''): ?>
+        <a class="btn btn--line" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>
       <?php endif; ?>
     </div>
     <?php if ($mapOk): ?>

@@ -53,7 +53,7 @@ require __DIR__ . '/includes/header.php';
     </div>
     <div>
       <?php if ($sent): ?>
-        <div class="alert alert--success" role="status"><?= icon('check') ?><p><strong><?= e(t('hc.sent')) ?></strong> <?= e(t('hc.sent_text')) ?></p></div>
+        <div class="alert alert--success" role="status" tabindex="-1" data-focus><?= icon('check') ?><p><strong><?= e(t('hc.sent')) ?></strong> <?= e(t('hc.sent_text')) ?></p></div>
       <?php endif; ?>
       <?php enquiry_errors_summary($errors, 'health_check'); ?>
       <form class="card form-card" method="post" action="#form-health_check" novalidate>

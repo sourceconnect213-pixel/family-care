@@ -28,14 +28,16 @@ require __DIR__ . '/includes/header.php';
       <a class="call" href="<?= e(tel($phone)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('footer.phone_main')) ?></span><strong class="call__number"><?= e($phone) ?></strong></span></a>
       <dl class="contact-list">
         <div><dt><?= e(t('contact.address')) ?></dt><dd><?= e(setting('address')) ?></dd></div>
-        <div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></dd></div>
+        <?php if (setting('email') !== ''): ?><div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></dd></div><?php endif; ?>
         <div><dt><?= e(t('footer.hours')) ?></dt><dd><?= nl2br(e(setting('opening_hours'))) ?></dd></div>
       </dl>
-      <a class="btn btn--line" href="<?= e(setting('map_url')) ?>" target="_blank" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>
+      <?php if (web_url(setting('map_url')) !== ''): ?>
+        <a class="btn btn--line" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a>
+      <?php endif; ?>
     </div>
     <div id="form-contact">
       <?php if ($sent): ?>
-        <div class="alert alert--success" role="status"><?= icon('check') ?><p><strong><?= e(t('contact.sent')) ?></strong> <?= e(t('contact.sent_text')) ?></p></div>
+        <div class="alert alert--success" role="status" tabindex="-1" data-focus><?= icon('check') ?><p><strong><?= e(t('contact.sent')) ?></strong> <?= e(t('contact.sent_text')) ?></p></div>
       <?php endif; ?>
       <?php enquiry_errors_summary($errors, 'contact'); ?>
       <form class="card form-card" method="post" action="#form-contact" novalidate>

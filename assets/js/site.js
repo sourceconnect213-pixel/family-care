@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
     setExpanded(false);
     // Opened from a #menu address: leave it the way the no-JavaScript close link does, without a history entry
     if (location.hash === '#menu') location.replace('#menu-closed');
-    if (lastOpener && lastOpener.getClientRects().length) lastOpener.focus();
+    if (lastOpener && lastOpener.getClientRects().length) lastOpener.focus({ preventScroll: true }); // the page stays where it was
   }
 
   function asButton(link, action) {
@@ -146,6 +146,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var cards = Array.prototype.slice.call(list.querySelectorAll('.dir-card'));
   var chips = Array.prototype.slice.call(document.querySelectorAll('.dir-filters [data-chip]'));
   var path = form.getAttribute('action');
+  var lang = (location.search.match(/[?&]lang=(en|si)(?:&|$)/) || [])[1]; // a shared link keeps its language
   var state = { q: input.value, specialty: '', today: false };
   chips.forEach(function (a) {
     if (a.getAttribute('aria-current') !== 'true') return;
@@ -159,6 +160,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var q = state.q.trim();
     if (q) parts.push('q=' + encodeURIComponent(q));
     if (today) parts.push('today=1');
+    if (lang) parts.push('lang=' + lang);
     return path + (parts.length ? '?' + parts.join('&') : '');
   }
 
@@ -219,10 +221,6 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-print-hint]'), function (p) { p.hidden = true; });
 
-  // A list of problems on the details form takes focus, so a screen reader reads it and Tab goes on to the fields
-  var errors = document.getElementById('book-errors');
-  if (errors) errors.focus();
-
   // Phones: the summary bar hides while a text field has focus, because the on-screen keyboard would cover it
   var form = document.querySelector('.book-form');
   if (form) {
@@ -243,4 +241,31 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
   window.addEventListener('pageshow', function () { once.forEach(function (f) { f.removeAttribute('data-sent'); }); });
+});
+
+// What the page has to say after you sent something (the list of problems on a form, "This session just filled up",
+// "Cancel this booking?", "Booking cancelled", "Message sent") is marked data-focus by the server. It takes focus, so a
+// screen reader reads it and the next Tab goes on from there. Without JavaScript the form's address (#form-…) or the
+// page order brings you to the same place.
+document.addEventListener('DOMContentLoaded', function () {
+  var say = document.querySelector('[data-focus]');
+  if (say) {
+    say.focus();
+    // Opening the page at its #form-… address hands focus back to the page itself when the browser scrolls there;
+    // once the page has loaded, put it back, unless the visitor has already moved on
+    window.addEventListener('load', function () {
+      setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) say.focus(); }, 0);
+    });
+  }
+
+  // A problem in the list takes you to its field, ready to type, with the field's label in view
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.alert__list a[href^="#"]');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var field = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+    if (!field || !field.matches('input, select, textarea')) return;
+    e.preventDefault();
+    (field.closest('.field') || field).scrollIntoView({ block: 'start' });
+    field.focus({ preventScroll: true });
+  });
 });

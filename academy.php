@@ -106,13 +106,13 @@ require __DIR__ . '/includes/header.php';
       <p><?= e(t('iht.form_text')) ?></p>
       <dl class="contact-list">
         <div><dt><?= e(t('iht.call')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div>
-        <div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></dd></div>
+        <?php if ($email !== ''): ?><div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></dd></div><?php endif; ?>
         <div><dt><?= e(t('iht.where')) ?></dt><dd><?= e(setting('address')) ?></dd></div>
       </dl>
     </div>
     <div>
       <?php if ($sent): ?>
-        <div class="alert alert--success" role="status"><?= icon('check') ?><p><strong><?= e(t('careers.sent')) ?></strong> <?= e(t('iht.sent_text')) ?></p></div>
+        <div class="alert alert--success" role="status" tabindex="-1" data-focus><?= icon('check') ?><p><strong><?= e(t('careers.sent')) ?></strong> <?= e(t('iht.sent_text')) ?></p></div>
       <?php endif; ?>
       <?php enquiry_errors_summary($errors, 'course'); ?>
       <form class="card form-card" method="post" action="#form-course" novalidate>

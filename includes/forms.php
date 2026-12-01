@@ -103,12 +103,15 @@ function save_private_file(array $f): array
     return [$name, $original, null];
 }
 
-/** Summary of what is wrong, above the form: an icon, a heavier border and the messages, each linking to its field (R12) */
+/**
+ * Summary of what is wrong, above the form: an icon, a heavier border and the messages, each linking to its field (R12).
+ * It takes focus when the page loads (data-focus, assets/js/site.js); without JavaScript the form's #form-KIND address shows it.
+ */
 function enquiry_errors_summary(array $errors, string $kind): void
 {
     $fields = array_diff_key($errors, ['form' => 1]);
     if (!$fields) return; ?>
-    <div class="alert alert--error" role="alert" id="errors-<?= e($kind) ?>" tabindex="-1">
+    <div class="alert alert--error" role="alert" id="errors-<?= e($kind) ?>" tabindex="-1" data-focus>
       <?= icon('alert') ?>
       <div>
         <p><?= e(t('form.errors_title')) ?></p>
@@ -155,7 +158,7 @@ function enquiry_footer(array $errors, string $kind, string $button): void
         <span><?= e(t('form.consent', ['hospital' => setting('hospital_name')])) ?></span></label>
       <?php enquiry_error($errors, $kind, 'consent'); ?>
     </div>
-    <?php if (isset($errors['form'])): ?><div class="alert alert--error" role="alert"><?= icon('alert') ?><div><p><?= e($errors['form']) ?></p></div></div><?php endif; ?>
+    <?php if (isset($errors['form'])): ?><div class="alert alert--error" role="alert" tabindex="-1" data-focus><?= icon('alert') ?><div><p><?= e($errors['form']) ?></p></div></div><?php endif; ?>
     <button class="btn btn--ink btn--lg btn--block form-submit" type="submit"><?= e($button) ?></button>
 <?php }
 

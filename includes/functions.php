@@ -36,9 +36,10 @@ function setting(string $key, string $default = ''): string
     return $cache[$key] ?? $default;
 }
 
+/** Old name for fmt_price() (includes/ui.php), kept for the admin screens: one price format on every page, "Rs. 4,500" */
 function money($amount): string
 {
-    return 'Rs. ' . number_format((float)$amount, 2);
+    return fmt_price((float)$amount);
 }
 
 function fmt_time(string $hhmm): string
@@ -98,14 +99,18 @@ function flash(string $type, string $msg): void
     $_SESSION['flash'][] = [$type, $msg];
 }
 
-/** Messages saved with flash(), each marked by an icon as well as its colour: a tick, an alert sign or an info sign */
-function render_flash(): string
+/**
+ * Messages saved with flash(), each marked by an icon as well as its colour: a tick, an alert sign or an info sign.
+ * $focus: the first message takes focus on the public site (data-focus, assets/js/site.js), as the answer to what was just done.
+ */
+function render_flash(bool $focus = false): string
 {
     $icons = ['success' => 'check', 'error' => 'alert', 'info' => 'info'];
     $html = '';
-    foreach ($_SESSION['flash'] ?? [] as [$type, $msg]) {
+    foreach ($_SESSION['flash'] ?? [] as $i => [$type, $msg]) {
         // The message is a <span>, so the admin panel (block .alert, no .icon rule) keeps icon and text on one line
-        $html .= '<div class="alert alert--' . e($type) . '" role="status">' . icon($icons[$type] ?? 'info') . ' <span>' . e($msg) . '</span></div>';
+        $html .= '<div class="alert alert--' . e($type) . '" role="status"' . ($focus && $i === 0 ? ' tabindex="-1" data-focus' : '') . '>'
+            . icon($icons[$type] ?? 'info') . ' <span>' . e($msg) . '</span></div>';
     }
     unset($_SESSION['flash']);
     return $html;
@@ -764,6 +769,13 @@ function stat_value(string $n): string
 function tel(string $phone): string
 {
     return 'tel:' . preg_replace('/[^\d+]/', '', $phone);
+}
+
+/** An address typed in the admin (the map link) as a link target: only http(s), anything else gives '' (no link) */
+function web_url(string $url): string
+{
+    $url = trim($url);
+    return preg_match('#^https?://[^\s/$.?\#][^\s]*$#i', $url) ? $url : '';
 }
 require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/forms.php';

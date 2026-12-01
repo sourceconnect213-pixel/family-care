@@ -58,8 +58,8 @@ $fcPages[] = ['contact.php', t('nav.contact')];
       <section class="site-footer__col" aria-labelledby="footer-visit">
         <h2 class="site-footer__heading" id="footer-visit"><?= e(t('footer.find_us')) ?></h2>
         <address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address>
-        <?php if (setting('map_url') !== ''): ?>
-          <p><a class="site-footer__directions" href="<?= e(setting('map_url')) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
+        <?php if (web_url(setting('map_url')) !== ''): ?>
+          <p><a class="site-footer__directions" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
         <?php endif; ?>
         <h2 class="site-footer__heading" id="footer-hours"><?= e(t('footer.hours')) ?></h2>
         <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>

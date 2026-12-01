@@ -66,6 +66,7 @@ function map_url(string $path): ?string
         'timetable.php'          => $spec ? "timetable-$spec.html" : 'timetable.html',
         'book.php'               => 'book-preview.html',
         'booking.php'            => 'booking-preview.html',
+        'ics.php'                => 'booking-preview.ics',
         'check.php'              => 'check.html',
         'opd.php'                => 'opd.html',
         'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
@@ -214,6 +215,7 @@ if (preg_match('/book\.php\?schedule=(\d+)&amp;date=([\d-]+)/', $stepOne, $m)) {
     }
     $ref = $pdo->query("SELECT ref FROM appointments ORDER BY id DESC LIMIT 1")->fetchColumn();
     save_page(fetch("booking.php?ref=$ref&new=1", $patientJar), 'booking-preview.html');
+    file_put_contents("$out/booking-preview.ics", fetch("ics.php?ref=$ref", $patientJar)); // "Add to calendar" on the sample booking
 }
 
 // Admin panel
@@ -253,7 +255,7 @@ $pdo->exec("UPDATE settings SET svalue = 'notify_lk' WHERE skey = 'sms_provider'
 save_page(fetch('admin/sms.php', $adminJar), 'admin/sms.html');
 
 /* ---------- 5. assets ---------- */
-foreach (['assets/css', 'assets/js', 'assets/img'] as $d) {
+foreach (['assets/css', 'assets/js', 'assets/img', 'assets/fonts'] as $d) { // fonts: the self-hosted digits (fc-base.css)
     @mkdir("$out/$d", 0777, true);
     foreach (glob("$root/$d/*") as $f) copy($f, "$out/$d/" . basename($f));
 }

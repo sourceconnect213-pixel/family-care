@@ -457,7 +457,6 @@
 .alert__list a { color: inherit; }
 .alert__more { font-weight: 400; }
 .alert .btn { margin-top: var(--s2); }
-#book-errors:focus { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* The spam trap: off screen for people, still in the form for bots */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -715,7 +714,6 @@
 .form-submit { margin-top: var(--s2); }
 .form-card .field--group { margin-bottom: var(--s4); }
 .form-card .radios { display: grid; gap: 0 var(--s5); }
-[id^="errors-"]:focus { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (min-width: 40rem) {
   .form-card { padding: var(--s6); }
   .form-card .radios { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }

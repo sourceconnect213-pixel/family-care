@@ -140,7 +140,6 @@ $s = [
     'doctor.fee_ask'        => 'Ask at the counter for fees',
     'doctor.dates_title'    => 'Choose a date',
     'doctor.dates_hint'     => 'Pick a day to see the session and get your number.',
-    'doctor.chip_label'     => 'Book {doctor} on {date}',
     'doctor.chip_off_label' => '{date}: {state}',
     'doctor.sessions_one'   => '{n} session',
     'doctor.sessions_other' => '{n} sessions',

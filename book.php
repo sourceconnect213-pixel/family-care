@@ -2,6 +2,7 @@
 /**
  * Booking: one guided flow (spec §6), 1 Choose a time, 2 Your details, 3 Confirm. Works with JavaScript off.
  *
+ *   GET  book.php                         no doctor and no session chosen: goes to doctors.php (choosing a doctor comes first)
  *   GET  book.php?doctor=ID[&date=Y-m-d]  step 1: the dates with an open session, then the sessions on the chosen
  *                                         date (the first open date when none is given or the given one is not open)
  *   GET  book.php?schedule=S&date=D       step 2: the details form (the board, home page and step 1 link here)
@@ -20,7 +21,7 @@
  * Only a booking that still stands counts: once it is cancelled, the same patient can book that session again.
  *
  * When the session fills or closes between review and confirm (Review Focus 2), step 2 says so with the details kept
- * and a link back to step 1; the details are also kept in the session for a while, so the next form starts filled in.
+ * and a link back to step 1; the name and phone are also kept for the next details form only (BOOK_DRAFT_TTL), so it starts filled in.
  */
 require __DIR__ . '/includes/functions.php';
 
@@ -34,10 +35,15 @@ $get = fn(string $k): string => is_string($_GET[$k] ?? null) ? $_GET[$k] : '';
 
 /** A booking link that leads nowhere: 404 with the way to the doctors list (includes/not_found.php exits) */
 $notFound = function (): never {
-    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('book.not_found'), t('book.not_found_text'), 'doctors.php', t('home.all_doctors')];
+    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('book.not_found'), t('book.not_found_text'), base_url('doctors.php'), t('home.all_doctors')];
     require __DIR__ . '/includes/not_found.php';
     exit;
 };
+
+// A bare book.php (no doctor, no session): the way to book starts at choosing a doctor
+if (!$isPost && !isset($_GET['doctor']) && !isset($_GET['schedule'])) {
+    redirect('doctors.php' . (isset($_GET['lang']) && i18n_valid($_GET['lang']) ? '?lang=' . $_GET['lang'] : ''));
+}
 
 if ($isPost) {
     verify_csrf();
@@ -94,8 +100,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
             $top = $d === date('Y-m-d') ? t('status.today') : ($d === date('Y-m-d', strtotime('tomorrow')) ? t('status.tomorrow') : fmt_date($d, 'D'));
             $open = count(array_filter($days[$d], fn($r) => $r['state'] === 'open'));
             $sub = $open > 1 ? tn('doctor.sessions', $open) : fmt_time(array_values(array_filter($days[$d], fn($r) => $r['state'] === 'open'))[0]['schedule']['start_time']); ?>
-          <li><a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $d . ($more ? '&more=1' : ''))) ?>#sessions"<?= $d === $chosen ? ' aria-current="date"' : '' ?>
-              aria-label="<?= e(fmt_date($d, 'l j F') . ', ' . $sub) ?>"><span class="date-chip__top"><?= e($top) ?></span><span class="date-chip__day"><?= e(fmt_date($d, 'j M')) ?></span><span class="date-chip__sub"><?= e($sub) ?></span></a></li>
+          <li><a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $d . ($more ? '&more=1' : ''))) ?>#sessions"<?= $d === $chosen ? ' aria-current="date"' : '' ?>><span class="date-chip__top"><?= e($top) ?></span> <span class="date-chip__day"><?= e(fmt_date($d, 'j M')) ?></span> <span class="date-chip__sub"><?= e($sub) ?></span></a></li>
         <?php endforeach; ?>
       </ul>
       <?php if ($hasMore): ?>
@@ -306,7 +311,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
 
       <div class="book-main">
         <?php if ($alert !== ''): ?>
-          <div class="alert alert--error" role="alert">
+          <div class="alert alert--error" role="alert"<?= $isPost ? ' tabindex="-1" data-focus' : '' ?>>
             <?= icon('alert') ?>
             <div>
               <p><?= e($alert) ?></p>
@@ -321,7 +326,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
         <?php endif; ?>
 
         <?php if ($errors): ?>
-          <div class="alert alert--error" role="alert" id="book-errors" tabindex="-1">
+          <div class="alert alert--error" role="alert" id="book-errors" tabindex="-1" data-focus>
             <?= icon('alert') ?>
             <div>
               <p><?= e(t('book.errors_title')) ?></p>
@@ -337,7 +342,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <?= csrf_field() ?>
           <input type="hidden" name="schedule" value="<?= (int)$scheduleId ?>">
           <input type="hidden" name="date" value="<?= e($date) ?>">
-          <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="hp" aria-hidden="true"><label><?= e(t('form.website')) ?> <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
           <?php $field('patient_name', t('book.name'), 'autocomplete="name" required maxlength="120"'); ?>
           <?php $field('phone', t('book.phone'), 'type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="07X XXX XXXX"', t('book.phone_hint')); ?>

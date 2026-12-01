@@ -60,7 +60,7 @@ require __DIR__ . '/includes/header.php';
     </div>
     <div>
       <?php if ($sent): ?>
-        <div class="alert alert--success" role="status"><?= icon('check') ?><p><strong><?= e(t('careers.sent')) ?></strong> <?= e(t('careers.sent_text')) ?></p></div>
+        <div class="alert alert--success" role="status" tabindex="-1" data-focus><?= icon('check') ?><p><strong><?= e(t('careers.sent')) ?></strong> <?= e(t('careers.sent_text')) ?></p></div>
       <?php endif; ?>
       <?php enquiry_errors_summary($errors, 'job'); ?>
       <form class="card form-card" method="post" action="#form-job" enctype="multipart/form-data" novalidate>

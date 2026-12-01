@@ -379,9 +379,12 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
 .bottom-bar > * { flex: 1 1 0; min-width: 0; }
 .bottom-bar .btn { gap: var(--s1); padding-inline: var(--s2); font-size: var(--t-small); } /* whole words fit side by side at 320px */
 .has-bottom-bar { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+/* Whatever the browser scrolls to (Tab to a button, a #form-… address, an error's field) stops clear of the bar */
+html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 @media (min-width: 64rem) {
   .bottom-bar { display: none; }
   .has-bottom-bar { padding-bottom: 0; }
+  html:has(> body.has-bottom-bar) { scroll-padding-bottom: 0; }
 }
 
 /* ---------- Page chrome (includes/header.php, includes/footer.php) ----------

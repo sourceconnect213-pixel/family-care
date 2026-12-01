@@ -62,12 +62,12 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap confirm__wrap">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.my_booking')]]) ?>
     <h1><?= e(t('check.title')) ?></h1>
-    <?= render_flash() ?>
-    <?php if ($error !== ''): ?><div class="alert alert--error" role="alert"><?= icon('alert') ?> <span><?= e($error) ?></span></div><?php endif; ?>
+    <?= render_flash(true) ?>
+    <?php if ($error !== ''): ?><div class="alert alert--error" role="alert" tabindex="-1" data-focus><?= icon('alert') ?> <span><?= e($error) ?></span></div><?php endif; ?>
 
     <?php if ($a): ?>
       <?php if ($asking): ?>
-        <section class="card cancel-ask" aria-labelledby="ask-title">
+        <section class="card cancel-ask" aria-labelledby="ask-title" tabindex="-1" data-focus>
           <h2 id="ask-title"><?= e(t('check.ask_title', ['ref' => $a['ref']])) ?></h2>
           <p><?= e(t('check.ask_text', ['n' => (int)$a['number'], 'doctor' => $a['doctor_name'], 'date' => fmt_date($a['appt_date'], 'l j F')])) ?></p>
           <div class="cancel-ask__actions">

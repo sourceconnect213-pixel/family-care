@@ -11,7 +11,7 @@ require __DIR__ . '/includes/functions.php';
 
 $doc = get_doctor((int)($_GET['id'] ?? 0));
 if (!$doc) {
-    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('doctor.not_found'), t('doctor.not_found_text'), 'doctors.php', t('home.all_doctors')];
+    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('doctor.not_found'), t('doctor.not_found_text'), base_url('doctors.php'), t('home.all_doctors')];
     require __DIR__ . '/includes/not_found.php';
 }
 const DOCTOR_CHIPS = 14;
@@ -65,7 +65,7 @@ require __DIR__ . '/includes/header.php';
         <?php if ($walkin): ?>
           <p class="doctor-head__fee"><?= e(t('doctors.walk_in')) ?><?php if ($dutyNow): ?> <span class="doctor-head__now"><span class="pulse" aria-hidden="true"></span><?= e(t('status.on_duty')) ?></span><?php endif; ?></p>
         <?php elseif ((float)$doc['fee'] > 0): ?>
-          <p class="doctor-head__fee"><?= e(t('doctor.fee', ['fee' => money($doc['fee'])])) ?> <span><?= e(t('doctor.charge', ['charge' => money(setting('hospital_fee'))])) ?></span></p>
+          <p class="doctor-head__fee"><?= e(t('doctor.fee', ['fee' => fmt_price((float)$doc['fee'])])) ?> <span><?= e(t('doctor.charge', ['charge' => fmt_price((float)setting('hospital_fee'))])) ?></span></p>
         <?php else: ?>
           <p class="doctor-head__fee"><?= e(t('doctor.fee_ask')) ?></p>
         <?php endif; ?>
@@ -95,10 +95,11 @@ require __DIR__ . '/includes/header.php';
             $date = $c['date'];
             $top = $date === date('Y-m-d') ? t('status.today') : ($date === date('Y-m-d', strtotime('tomorrow')) ? t('status.tomorrow') : fmt_date($date, 'D'));
             $long = fmt_date($date, 'l j F');
-            $inner = '<span class="date-chip__top">' . e($top) . '</span><span class="date-chip__day">' . e(fmt_date($date, 'j M')) . '</span><span class="date-chip__sub">' . e($c['sub']) . '</span>'; ?>
+            // The chip's name is its visible text ("Tue 1 Dec 4.00 pm"), so voice control finds it by what it shows (WCAG 2.5.3)
+            $inner = '<span class="date-chip__top">' . e($top) . '</span> <span class="date-chip__day">' . e(fmt_date($date, 'j M')) . '</span> <span class="date-chip__sub">' . e($c['sub']) . '</span>'; ?>
           <li>
           <?php if ($c['state'] === 'open'): ?>
-            <a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $date)) ?>" aria-label="<?= e(t('doctor.chip_label', ['doctor' => $doc['name'], 'date' => $long . ', ' . $c['sub']])) ?>"><?= $inner ?></a>
+            <a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $date)) ?>"><?= $inner ?></a>
           <?php else: ?>
             <span class="chip date-chip is-off" aria-disabled="true" role="group" aria-label="<?= e(t('doctor.chip_off_label', ['date' => $long, 'state' => $c['sub']])) ?>"><?= $inner ?></span>
           <?php endif; ?>

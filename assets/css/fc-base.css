@@ -109,6 +109,9 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Focus: always visible, 3px, ink on light surfaces (white on the board, see fc-components.css) */
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* What the page has to say after you sent something (errors, "Booking cancelled", "Message sent") takes focus
+   (data-focus, assets/js/site.js); the ring shows where you are, however the focus got there */
+[data-focus]:focus { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* ---------- Utilities ---------- */
 .sr-only {

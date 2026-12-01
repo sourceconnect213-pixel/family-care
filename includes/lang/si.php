@@ -140,7 +140,6 @@ $s = [
     'doctor.fee_ask'        => 'ගාස්තු ගැන කවුන්ටරයෙන් අසන්න',
     'doctor.dates_title'    => 'දිනයක් තෝරන්න',
     'doctor.dates_hint'     => 'සැසිය බලා ඔබේ අංකය ලබාගැනීමට දිනයක් තෝරන්න.',
-    'doctor.chip_label'     => '{date} දින {doctor} වෙන් කරන්න',
     'doctor.chip_off_label' => '{date}: {state}',
     'doctor.sessions_one'   => 'සැසි {n}',
     'doctor.sessions_other' => 'සැසි {n}',
