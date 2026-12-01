@@ -1,5 +1,0 @@
-While this file exists, .github/workflows/preview.yml still builds the github.io preview on every push
-(and fails if the build breaks) but does not publish it, so the live preview keeps showing the last good site.
-
-Added in redesign phase 1, Task 5 (the new header stops loading style.css, so pages are half-rebuilt until
-Task 11). Task 15 deletes this file as its last step, and the finished bilingual site publishes.
