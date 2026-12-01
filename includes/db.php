@@ -546,6 +546,14 @@ function db_migrate_v8(PDO $pdo): void
         updated_at VARCHAR(19)
     )$engine");
     $pdo->exec('ALTER TABLE specialties ADD COLUMN name_si VARCHAR(255)');
+    // Sinhala names for the four named specialties, only where none is set (the main admin can change them in Departments)
+    $fill = $pdo->prepare("UPDATE specialties SET name_si = ? WHERE name = ? AND (name_si IS NULL OR name_si = '')");
+    foreach ([
+        'OPD' => 'OPD',
+        'Ultrasound Scan' => 'අල්ට්‍රා සවුන්ඩ් ස්කෑන්',
+        'Obstetrician & Gynaecologist' => 'ප්‍රසව හා නාරිවේද',
+        'Dental Surgeon' => 'දන්ත ශල්‍ය',
+    ] as $en => $si) $fill->execute([$si, $en]);
     $has = $pdo->prepare('SELECT 1 FROM settings WHERE skey = ?');
     $add = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?, '')");
     foreach (['hero_image_alt', 'about_image_alt'] as $k) {
