@@ -32,7 +32,7 @@ admin_header('Dashboard', 'dashboard');
   <?php if (!$sessions): ?>
     <p class="muted">No sessions scheduled today.</p>
   <?php else: ?>
-  <table class="table">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Today's sessions"><table class="table">
     <thead><tr><th>Time</th><th>Doctor</th><th>Booked</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
@@ -51,7 +51,7 @@ admin_header('Dashboard', 'dashboard');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 
@@ -60,7 +60,7 @@ admin_header('Dashboard', 'dashboard');
   <?php if (!$recent): ?>
     <p class="muted">No bookings yet. They'll appear here as patients book online or you add walk-ins.</p>
   <?php else: ?>
-  <table class="table">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Latest bookings"><table class="table">
     <thead><tr><th>Ref</th><th>Patient</th><th>Doctor</th><th>Date</th><th>No.</th><th>Status</th></tr></thead>
     <tbody>
     <?php foreach ($recent as $a): ?>
@@ -74,7 +74,7 @@ admin_header('Dashboard', 'dashboard');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 <?php admin_footer(); ?>

@@ -76,7 +76,7 @@ admin_header('Doctor leave', 'leaves');
   <?php if (!$list): ?>
     <p class="muted">No upcoming leave.</p>
   <?php else: ?>
-  <table class="table">
+  <div class="table-scroll"><table class="table">
     <thead><tr><th>Date</th><th>Doctor</th><th>Session</th><th>Reason</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $l): ?>
@@ -92,7 +92,7 @@ admin_header('Doctor leave', 'leaves');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 <script>

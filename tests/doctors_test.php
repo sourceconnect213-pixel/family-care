@@ -1,0 +1,307 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+// The doctors directory (spec §6): filter_doctors(), the page with JavaScript off, the card, and two helpers
+// the directory leans on: initials() and next_open_session().
+// Real doctors come from migration v4 (Gamage, Perera, Wijesundara, Vipulanga on the OPD; Pradeep, Kaushalya,
+// Krishangar, Vigneshwaraja channelling, without session times); seed_sample_data() adds the demo clinic
+// (Dental Surgeon, every day 16:00–19:00).
+require __DIR__ . '/lib/harness.php';
+require __DIR__ . '/lib/http.php';
+require dirname(__DIR__) . '/includes/functions.php';
+require dirname(__DIR__) . '/tools/lib/sample_data.php';
+
+seed_sample_data(db());
+$demo = 'Demo doctor (preview only)';
+
+function at(string $local): int
+{
+    return (new DateTimeImmutable($local, new DateTimeZone('Asia/Colombo')))->getTimestamp();
+}
+
+function names(array $doctors): array
+{
+    return array_column($doctors, 'name');
+}
+
+function page_xpath(string $html): DOMXPath
+{
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+    libxml_clear_errors();
+    return new DOMXPath($doc);
+}
+
+function cls(string $c): string
+{
+    return 'contains(concat(" ", normalize-space(@class), " "), " ' . $c . ' ")';
+}
+
+function squash(?DOMNode $n): string
+{
+    return $n ? trim(preg_replace('/\s+/u', ' ', $n->textContent)) : '';
+}
+
+/** The directory cards a visitor sees (not hidden) as [name, specialty line, action text] */
+function cards(DOMXPath $x): array
+{
+    $out = [];
+    foreach ($x->query('//li[' . cls('dir-card') . '][not(@hidden)]') as $li) {
+        $out[] = [squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0)),
+            squash($x->query('.//*[' . cls('doc-tile__spec') . ']', $li)->item(0)),
+            squash($x->query('.//*[' . cls('doc-tile__action') . ']', $li)->item(0))];
+    }
+    return $out;
+}
+
+/* ---------- filter_doctors() ---------- */
+
+$all = doctors();
+$thursday10 = at('2026-12-03 10:00');
+
+test('q=pradeep keeps only Dr. Pradeep', function () use ($all) {
+    assert_same(['Dr. Pradeep'], names(filter_doctors($all, 'pradeep', null, false)));
+});
+
+test('q matches the specialty name, case-insensitively: dental gives Dr. Kaushalya and the demo doctor', function () use ($all, $demo) {
+    assert_same([$demo, 'Dr. Kaushalya'], names(filter_doctors($all, 'DENTAL', null, false)));
+});
+
+test('a specialty id keeps only that specialty, and an empty q keeps everyone', function () use ($all) {
+    $id = (int)db()->query("SELECT id FROM specialties WHERE name = 'Ultrasound Scan'")->fetchColumn();
+    assert_same(['Dr. Krishangar', 'Dr. Vigneshwaraja'], names(filter_doctors($all, '', $id, false)));
+    assert_same(count($all), count(filter_doctors($all, '', null, false)));
+});
+
+test('a Sinhala q matches the specialty\'s name_si in Sinhala (and only then)', function () use ($all, $demo) {
+    db()->exec("UPDATE specialties SET name_si = 'දන්ත ශල්‍ය' WHERE name = 'Dental Surgeon'");
+    try {
+        assert_same([$demo, 'Dr. Kaushalya'], names(in_lang('si', fn() => filter_doctors($all, 'දන්ත', null, false))));
+        assert_same([], filter_doctors($all, 'දන්ත', null, false), 'in English the Sinhala word matches nothing');
+    } finally {
+        db()->exec("UPDATE specialties SET name_si = NULL WHERE name = 'Dental Surgeon'");
+    }
+});
+
+test('today on Thursday 10:00: Perera has no shift (Mon, Tue, Fri), the OPD night and evening doctors and the demo clinic do', function () use ($all, $demo, $thursday10) {
+    $got = names(filter_doctors($all, '', null, true, $thursday10));
+    assert_true(!in_array('Dr. K.K.W. Perera', $got), 'Perera is not on Thursday');
+    assert_true(!in_array('Dr. Chinthaka Vipulanga', $got), 'Vipulanga is Sunday night only');
+    assert_true(!in_array('Dr. Pradeep', $got), 'no session times');
+    assert_same(['Dr. N.P. Wijesundara', 'Dr. V.P. Gamage', $demo], $got);
+});
+
+test('today drops a clinic that has ended, and keeps last night\'s shift after midnight', function () use ($all, $demo) {
+    assert_true(!in_array($demo, names(filter_doctors($all, '', null, true, at('2026-12-03 19:30')))), 'the 16:00–19:00 clinic is over');
+    assert_true(in_array($demo, names(filter_doctors($all, '', null, true, at('2026-12-03 18:00')))), 'still running at 18:00');
+    assert_true(in_array('Dr. Chinthaka Vipulanga', names(filter_doctors($all, '', null, true, at('2026-11-30 00:30')))), 'Sunday night shift runs to 06:00 Monday');
+});
+
+test('today drops a doctor on leave, and the filters combine', function () use ($all, $demo, $thursday10) {
+    $id = (int)db()->query("SELECT id FROM doctors WHERE name = '$demo'")->fetchColumn();
+    db()->prepare("INSERT INTO leaves (doctor_id, leave_date, schedule_id, reason, created_at) VALUES (?, '2026-12-03', NULL, 'Away', ?)")->execute([$id, date('Y-m-d H:i:s')]);
+    try {
+        assert_true(!in_array($demo, names(filter_doctors($all, '', null, true, $thursday10))));
+    } finally {
+        db()->prepare('DELETE FROM leaves WHERE doctor_id = ?')->execute([$id]);
+    }
+    assert_same(['Dr. V.P. Gamage'], names(filter_doctors($all, 'gamage', null, true, $thursday10)));
+    assert_same([], filter_doctors($all, 'perera', null, true, $thursday10));
+});
+
+/* ---------- The page over HTTP (no JavaScript involved) ---------- */
+
+$base = start_server();
+$http = new Client($base);
+$page = fn(string $q = '') => page_xpath($http->get('doctors.php' . $q)->body);
+
+test('doctors.php?q=gamage lists only Dr. V.P. Gamage, with a count of 1 doctor', function () use ($page) {
+    $x = $page('?q=gamage');
+    $c = cards($x);
+    assert_same(1, count($c));
+    assert_same('Dr. V.P. Gamage', $c[0][0]);
+    assert_same('1 doctor', squash($x->query('//*[@id="doctors-count"]')->item(0)));
+});
+
+test('with no filter every doctor is listed, grouped by nothing but ordered like doctors()', function () use ($page, $all) {
+    assert_same(names($all), array_column(cards($page()), 0));
+    assert_same(count($all) . ' doctors', squash($page()->query('//*[@id="doctors-count"]')->item(0)));
+});
+
+test('the specialty chips are plain links that keep q and today; All clears the specialty; the chosen one is marked', function () use ($page) {
+    $dental = (int)db()->query("SELECT id FROM specialties WHERE name = 'Dental Surgeon'")->fetchColumn();
+    $x = $page("?specialty=$dental&q=dr&today=1");
+    $chips = $x->query('//nav[@aria-label]//a[' . cls('chip') . ']');
+    $byText = [];
+    foreach ($chips as $a) $byText[squash($a)] = $a;
+    assert_same('doctors.php?q=dr&today=1', $byText['All']->getAttribute('href'));
+    assert_same("doctors.php?specialty=$dental&q=dr", $byText['Available today']->getAttribute('href'), 'switching today off keeps the rest');
+    assert_same('true', $byText['Available today']->getAttribute('aria-current'));
+    assert_same('true', $byText['Dental Surgeon']->getAttribute('aria-current'));
+    assert_same('', $byText['All']->getAttribute('aria-current'));
+    $ultra = (int)db()->query("SELECT id FROM specialties WHERE name = 'Ultrasound Scan'")->fetchColumn();
+    assert_same("doctors.php?specialty=$ultra&q=dr&today=1", $byText['Ultrasound Scan']->getAttribute('href'));
+});
+
+test('the search form is a GET form that keeps the chosen chips', function () use ($page) {
+    $x = $page('?specialty=3&today=1&q=ab');
+    $f = $x->query('//main//form[@method="get"]')->item(0);
+    assert_same('ab', $x->query('.//input[@name="q"]', $f)->item(0)->getAttribute('value'));
+    assert_same('3', $x->query('.//input[@type="hidden"][@name="specialty"]', $f)->item(0)->getAttribute('value'));
+    assert_same('1', $x->query('.//input[@type="hidden"][@name="today"]', $f)->item(0)->getAttribute('value'));
+});
+
+test('an empty result says "No doctors match" and links to Show all doctors; the count reads 0 doctors', function () use ($http) {
+    $body = $http->get('doctors.php?q=zzzz')->body;
+    $x = page_xpath($body);
+    assert_same([], cards($x));
+    $empty = $x->query('//*[@id="doctors-empty"]')->item(0);
+    assert_true($empty !== null && !$empty->hasAttribute('hidden'), 'the empty state shows');
+    assert_contains(squash($empty), 'No doctors match');
+    assert_same('doctors.php', $x->query('.//a', $empty)->item(0)->getAttribute('href'));
+    assert_same('Show all doctors', squash($x->query('.//a', $empty)->item(0)));
+    assert_same('0 doctors', squash($x->query('//*[@id="doctors-count"]')->item(0)));
+});
+
+test('with results the empty state is hidden, and the count is a polite live region', function () use ($page) {
+    $x = $page();
+    assert_true($x->query('//*[@id="doctors-empty"]')->item(0)->hasAttribute('hidden'));
+    $count = $x->query('//*[@id="doctors-count"]')->item(0);
+    assert_same('polite', $count->getAttribute('aria-live'));
+});
+
+test('cards: the next session with a red Book link, Call to book, Walk in to the OPD, and the JS filter data', function () use ($page, $demo) {
+    $x = $page();
+    $byName = [];
+    foreach ($x->query('//li[' . cls('dir-card') . ']') as $li) $byName[squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0))] = $li;
+
+    $d = $byName[$demo];
+    $book = $x->query('.//a[' . cls('btn--red') . ']', $d)->item(0);
+    assert_true($book !== null, 'a Book link');
+    assert_true((bool)preg_match('#^book\.php\?schedule=\d+&date=\d{4}-\d{2}-\d{2}$#', $book->getAttribute('href')), $book->getAttribute('href'));
+    assert_contains(squash($x->query('.//*[' . cls('doc-tile__next') . ']', $d)->item(0)), 'Next:');
+    assert_same('Demo doctor (preview only)', $d->getAttribute('data-name'));
+    assert_same('Dental Surgeon', $d->getAttribute('data-spec'));
+    assert_true(in_array($d->getAttribute('data-today'), ['0', '1'], true), 'data-today is 1 or 0');
+
+    $call = $x->query('.//a[' . cls('btn--line') . ']', $byName['Dr. Pradeep'])->item(0);
+    assert_same('Call to book', squash($call));
+    assert_true(str_starts_with($call->getAttribute('href'), 'tel:'));
+    assert_same(0, $x->query('.//a[' . cls('btn--red') . ']', $byName['Dr. Pradeep'])->length, 'no red button without a session');
+
+    assert_contains(squash($byName['Dr. V.P. Gamage']), 'Walk in to the OPD');
+    assert_same(0, $x->query('.//a[' . cls('btn--red') . ']', $byName['Dr. V.P. Gamage'])->length, 'OPD doctors are not booked');
+    $link = $x->query('.//*[' . cls('doc-tile__name') . ']//a', $byName['Dr. V.P. Gamage'])->item(0);
+    assert_true((bool)preg_match('#^doctor\.php\?id=\d+$#', $link->getAttribute('href')));
+});
+
+test('a name with markup is escaped in the page and in the data attributes (no XSS)', function () use ($http) {
+    $evil = '"><script>alert(1)</script>';
+    db()->prepare("INSERT INTO doctors (name, specialty_id, active, created_at, booking_mode) VALUES (?, NULL, 1, ?, 'channel')")->execute([$evil, date('Y-m-d H:i:s')]);
+    try {
+        $body = $http->get('doctors.php')->body;
+        assert_not_contains($body, '<script>alert(1)');
+        assert_contains($body, 'data-name="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+    } finally {
+        db()->prepare('DELETE FROM doctors WHERE name = ?')->execute([$evil]);
+    }
+});
+
+test('Sinhala: strings are Sinhala, the specialty uses name_si, and a Sinhala q works over HTTP', function () use ($http, $demo) {
+    db()->exec("UPDATE specialties SET name_si = 'දන්ත ශල්‍ය' WHERE name = 'Dental Surgeon'");
+    try {
+        $x = page_xpath($http->get('doctors.php?lang=si&q=' . rawurlencode('දන්ත'))->body);
+        $c = cards($x);
+        assert_same([$demo, 'Dr. Kaushalya'], array_column($c, 0));
+        assert_same('දන්ත ශල්‍ය', $c[0][1]);
+        assert_same(in_lang('si', fn() => tn('doctors.count', 2)), squash($x->query('//*[@id="doctors-count"]')->item(0)));
+        assert_not_contains($http->get('doctors.php?lang=si')->body, 'Find a doctor');
+    } finally {
+        db()->exec("UPDATE specialties SET name_si = NULL WHERE name = 'Dental Surgeon'");
+    }
+});
+
+test('doctor_card.php still renders for a doctor row with no extra variables set', function () {
+    $d = doctors(null, 'pradeep')[0];
+    ob_start();
+    include dirname(__DIR__) . '/includes/doctor_card.php';
+    $html = ob_get_clean();
+    assert_contains($html, 'Dr. Pradeep');
+    assert_contains($html, 'doctor.php?id=' . $d['id']);
+});
+
+/* ---------- Carried item 1: initials() uses letters only ---------- */
+
+test('initials: letters only, so "Demo doctor (preview only)" is "DD", not "(O"', function () {
+    assert_same('DD', initials('Demo doctor (preview only)'));
+    assert_same('WP', initials('Dr. K.K.W. Perera'));
+    assert_same('PW', initials('Dr. N.P. Wijesundara'));
+    assert_same('ON', initials("Prof. Anne-Marie O'Neil"));
+    assert_same('DR', initials('(  ) 123'), 'nothing to take letters from');
+    assert_same('DR', initials(''));
+});
+
+test('initials: Sinhala names keep whole letters (no stray vowel sign or joiner), via mb_*', function () {
+    assert_same('කප', initials('කමල් පෙරේරා'));
+    assert_same('ව', initials('වෛද්‍ය'), 'a conjunct with a zero-width joiner stays in one word');
+});
+
+/* ---------- Carried item 2: next_open_session() stops at the first open session ---------- */
+
+/** The old implementation, kept here as the reference for "results identical" */
+function next_open_session_reference(int $doctorId): ?array
+{
+    foreach (upcoming_sessions($doctorId) as $sessions) {
+        foreach ($sessions as $r) if ($r['state'] === 'open') return $r;
+    }
+    return null;
+}
+
+function doctor_named(string $name): int
+{
+    $st = db()->prepare('SELECT id FROM doctors WHERE name = ?');
+    $st->execute([$name]);
+    return (int)$st->fetchColumn();
+}
+
+test('next_open_session equals the old result for a doctor with sessions, and null for one without', function () use ($demo) {
+    $id = doctor_named($demo);
+    $got = next_open_session($id);
+    assert_true($got !== null);
+    assert_same(next_open_session_reference($id), $got);
+    assert_same(null, next_open_session(doctor_named('Dr. Pradeep')));
+    assert_same(null, next_open_session_reference(doctor_named('Dr. Pradeep')));
+    assert_same(null, next_open_session(doctor_named('Dr. V.P. Gamage')), 'walk-in doctors have no bookable session');
+});
+
+test('next_open_session skips a session that has already started today, exactly as upcoming_sessions does', function () {
+    $hour = (int)date('G');
+    if ($hour < 1 || $hour > 22) return; // a session an hour ago needs a start time inside today
+    $id = (int)db()->query("SELECT id FROM doctors WHERE name = 'Dr. Pradeep'")->fetchColumn();
+    $start = date('H:i', time() - 3600);
+    db()->prepare("INSERT INTO schedules (doctor_id, weekday, start_time, end_time, max_patients, minutes_per_patient, room, active) VALUES (?, ?, ?, '23:59', 20, 9, 'R', 1)")
+        ->execute([$id, (int)date('w'), $start]);
+    $sid = (int)db()->lastInsertId();
+    try {
+        $got = next_open_session($id);
+        assert_true($got !== null && $got['date'] !== date('Y-m-d'), 'today\'s started session is not offered');
+        assert_same(next_open_session_reference($id), $got);
+        assert_same(date('Y-m-d', strtotime('today +7 days')), $got['date'], 'the same weekday next week');
+    } finally {
+        db()->prepare('DELETE FROM schedules WHERE id = ?')->execute([$sid]);
+    }
+});
+
+test('next_open_session skips full sessions and days on leave, like the old walk', function () use ($demo) {
+    $id = doctor_named($demo);
+    $first = next_open_session($id);
+    db()->prepare("INSERT INTO leaves (doctor_id, leave_date, schedule_id, reason, created_at) VALUES (?, ?, NULL, 'Away', ?)")
+        ->execute([$id, $first['date'], date('Y-m-d H:i:s')]);
+    try {
+        $got = next_open_session($id);
+        assert_true($got['date'] > $first['date'], 'moved past the leave day');
+        assert_same(next_open_session_reference($id), $got);
+    } finally {
+        db()->prepare('DELETE FROM leaves WHERE doctor_id = ?')->execute([$id]);
+    }
+});

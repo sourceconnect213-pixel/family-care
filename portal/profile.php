@@ -5,27 +5,18 @@ $errors = [];
 
 if (is_post()) {
     verify_csrf();
-    $photo = $doc['photo'];
-    if (!empty($_FILES['photo']['name'])) {
-        $f = $_FILES['photo'];
-        $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
-        $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
-        if (!$ext) $errors[] = 'Photo must be a JPG, PNG or WebP image.';
-        elseif ($f['size'] > 3 * 1024 * 1024) $errors[] = 'Photo must be smaller than 3 MB.';
-        else {
-            if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0775, true);
-            $name = bin2hex(random_bytes(10)) . '.' . $ext;
-            if (move_uploaded_file($f['tmp_name'], UPLOAD_DIR . '/' . $name)) {
-                if ($photo) @unlink(UPLOAD_DIR . '/' . basename($photo));
-                $photo = $name;
-            } else $errors[] = 'Couldn\'t save the photo. Please ask the hospital admin.';
-        }
-    }
-    if (!empty($_POST['remove_photo']) && $photo) { @unlink(UPLOAD_DIR . '/' . basename($photo)); $photo = null; }
+    // The old photo is deleted only once the profile is saved with the new one (or without one)
+    $oldPhoto = $doc['photo'];
+    [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
+    if ($photoErr) $errors[] = photo_error_for_doctor($photoErr);
+    $remove = !empty($_POST['remove_photo']);
+    $photo = $remove ? null : ($newPhoto ?? $oldPhoto);
+    if ($newPhoto && ($errors || $remove)) delete_photo($newPhoto, 'doctors');
     if (!$errors) {
         db()->prepare('UPDATE doctors SET qualifications = ?, bio = ?, photo = ? WHERE id = ?')->execute([
             trim(mb_substr((string)($_POST['qualifications'] ?? ''), 0, 200)), trim(mb_substr((string)($_POST['bio'] ?? ''), 0, 3000)), $photo, $doc['id'],
         ]);
+        if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
         flash('success', 'Profile saved. Patients now see the new details on your page.');
         redirect('profile.php');
     }

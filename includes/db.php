@@ -34,6 +34,22 @@ function db_is_sqlite(): bool
     return DB_DRIVER !== 'mysql';
 }
 
+/**
+ * True when the active database is a throwaway SQLite file inside the system temp directory (tests/run.php,
+ * tools/check-pages.php and tools/build-preview.php use one). The live site's database never is, so test-only
+ * behaviour (a fixed clock, sample data) can never reach it.
+ */
+function db_is_scratch(): bool
+{
+    $inTemp = function (string $path): bool {
+        $dir = $path === '' ? false : realpath(dirname($path));
+        $tmp = realpath(sys_get_temp_dir());
+        return $dir !== false && $tmp !== false && ($dir === $tmp || str_starts_with($dir, $tmp . DIRECTORY_SEPARATOR));
+    };
+    // Both the database this process opened and the FC_DB_PATH it would pass on must be scratch files
+    return db_is_sqlite() && $inTemp(DB_SQLITE_PATH) && $inTemp((string)getenv('FC_DB_PATH'));
+}
+
 function db_migrate(PDO $pdo): void
 {
     $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
@@ -54,6 +70,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 5) db_migrate_v5($pdo);
     if ($version < 6) db_migrate_v6($pdo);
     if ($version < 7) db_migrate_v7($pdo);
+    if ($version < 8) db_migrate_v8($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -507,13 +524,41 @@ function db_migrate_v5(PDO $pdo): void
     $pdo->exec("UPDATE settings SET svalue = '5' WHERE skey = 'schema_version'");
 }
 
+/** Does $table have the column $column? (SQLite and MySQL) */
+function db_has_column(PDO $pdo, string $table, string $column): bool
+{
+    if (db_is_sqlite()) {
+        foreach ($pdo->query('PRAGMA table_info(' . $pdo->quote($table) . ')') as $c) if (strcasecmp($c['name'], $column) === 0) return true;
+        return false;
+    }
+    $st = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+    $st->execute([$table, $column]);
+    return (bool)$st->fetchColumn();
+}
+
+/**
+ * ALTER TABLE … ADD COLUMN, skipped when the column is already there. Migrations from v6 on use it, so a run that
+ * was interrupted after an ALTER (or two requests upgrading at once) finishes on the next request instead of
+ * failing on "duplicate column" forever.
+ */
+function db_add_column(PDO $pdo, string $table, string $column, string $type): void
+{
+    if (db_has_column($pdo, $table, $column)) return;
+    try {
+        $pdo->exec("ALTER TABLE $table ADD COLUMN $column $type");
+    } catch (PDOException $e) {
+        if (!db_has_column($pdo, $table, $column)) throw $e; // another request added it in the meantime: fine
+    }
+}
+
 /** Version 6: a main admin (full control) and staff accounts (day-to-day work); last sign-in times */
 function db_migrate_v6(PDO $pdo): void
 {
-    $pdo->exec("ALTER TABLE admins ADD COLUMN role VARCHAR(10) NOT NULL DEFAULT 'staff'");
-    $pdo->exec("UPDATE admins SET role = 'main'"); // everyone who already had an account keeps full access
-    $pdo->exec('ALTER TABLE admins ADD COLUMN last_login_at VARCHAR(19)');
-    $pdo->exec('ALTER TABLE doctors ADD COLUMN last_login_at VARCHAR(19)');
+    db_add_column($pdo, 'admins', 'role', "VARCHAR(10) NOT NULL DEFAULT 'staff'");
+    // everyone who already had an account keeps full access (also when an earlier, interrupted run added the column)
+    if (!$pdo->query("SELECT 1 FROM admins WHERE role = 'main' LIMIT 1")->fetchColumn()) $pdo->exec("UPDATE admins SET role = 'main'");
+    db_add_column($pdo, 'admins', 'last_login_at', 'VARCHAR(19)');
+    db_add_column($pdo, 'doctors', 'last_login_at', 'VARCHAR(19)');
     $pdo->exec("UPDATE settings SET svalue = '6' WHERE skey = 'schema_version'");
 }
 
@@ -523,12 +568,43 @@ function db_migrate_v6(PDO $pdo): void
  */
 function db_migrate_v7(PDO $pdo): void
 {
-    $pdo->exec('ALTER TABLE doctors ADD COLUMN must_change_password INT NOT NULL DEFAULT 0');
+    db_add_column($pdo, 'doctors', 'must_change_password', 'INT NOT NULL DEFAULT 0');
     $st = $pdo->prepare('UPDATE doctors SET username = ? WHERE id = ?');
     foreach ($pdo->query("SELECT id, name FROM doctors WHERE username IS NULL OR username = '' ORDER BY id")->fetchAll() as $d) {
         $st->execute([suggest_doctor_username($d['name'], (int)$d['id']), $d['id']]);
     }
     $pdo->exec("UPDATE settings SET svalue = '7' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 8 (public site redesign): a table for Sinhala interface text, a Sinhala name for each specialty,
+ * and screen-reader descriptions for the two home page photos. Purely additive.
+ */
+function db_migrate_v8(PDO $pdo): void
+{
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS translations (
+        tkey VARCHAR(100) PRIMARY KEY,
+        si TEXT NULL,
+        reviewed INT NOT NULL DEFAULT 0,
+        updated_at VARCHAR(19)
+    )$engine");
+    db_add_column($pdo, 'specialties', 'name_si', 'VARCHAR(255)');
+    // Sinhala names for the four named specialties, only where none is set (the main admin can change them in Departments)
+    $fill = $pdo->prepare("UPDATE specialties SET name_si = ? WHERE name = ? AND (name_si IS NULL OR name_si = '')");
+    foreach ([
+        'OPD' => 'OPD',
+        'Ultrasound Scan' => 'අල්ට්‍රා සවුන්ඩ් ස්කෑන්',
+        'Obstetrician & Gynaecologist' => 'ප්‍රසව හා නාරිවේද',
+        'Dental Surgeon' => 'දන්ත ශල්‍ය',
+    ] as $en => $si) $fill->execute([$si, $en]);
+    $has = $pdo->prepare('SELECT 1 FROM settings WHERE skey = ?');
+    $add = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?, '')");
+    foreach (['hero_image_alt', 'about_image_alt'] as $k) {
+        $has->execute([$k]);
+        if (!$has->fetchColumn()) $add->execute([$k]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '8' WHERE skey = 'schema_version'");
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

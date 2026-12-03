@@ -1,0 +1,158 @@
+<?php
+/**
+ * Photos: every upload is re-encoded (which drops camera metadata such as GPS), scaled down to a maximum
+ * width, and stored with a smaller "_600" copy for cards. $dir is 'site' (uploads/site) or 'doctors' (uploads/doctors).
+ */
+
+const PHOTO_NAME_PATTERN = '/^[a-f0-9]{20}\.(jpg|png|webp)$/';
+
+function photo_dir(string $dir): array
+{
+    return $dir === 'doctors' ? [UPLOAD_DIR, UPLOAD_URL] : [SITE_UPLOAD_DIR, SITE_UPLOAD_URL];
+}
+
+/** "abc.jpg" → "abc_600.jpg" */
+function photo_card_name(string $name): string
+{
+    return preg_replace('/\.(jpg|png|webp)$/', '_600.$1', $name);
+}
+
+/** save_photo()'s message when the server could not store the file (meant for the admin, who can fix the folder) */
+const PHOTO_SAVE_FAILED = 'Couldn\'t save the photo. Check that the uploads folder is writable.';
+
+/** A save_photo() error as a doctor should read it in the portal: they cannot fix the server, the admin can */
+function photo_error_for_doctor(string $error): string
+{
+    return $error === PHOTO_SAVE_FAILED ? 'Couldn\'t save the photo. Please ask the hospital admin.' : $error;
+}
+
+/**
+ * Save an uploaded photo (JPG, PNG or WebP; up to 5 MB for site photos, 3 MB for doctors).
+ * @return array [filename|null, error|null]; on an error the old photo ($replace) is kept
+ */
+function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): array
+{
+    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return [$replace, null];
+    $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
+    $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
+    if (!$ext) return [$replace, 'Photo must be a JPG, PNG or WebP image.'];
+    $limitMb = $dir === 'doctors' ? 3 : 5;
+    if ($f['size'] > $limitMb * 1024 * 1024) return [$replace, "Photo must be smaller than $limitMb MB."];
+
+    [$path] = photo_dir($dir);
+    if (!is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, PHOTO_SAVE_FAILED];
+    $name = bin2hex(random_bytes(10)) . '.' . $ext;
+    $card = photo_card_name($name);
+
+    $enc = photo_encode($f['tmp_name'], $info, $ext, $maxWidth);
+    if ($enc === null) { // this server's GD can't handle the file (or not enough memory): keep the original bytes
+        $bytes = @file_get_contents($f['tmp_name']);
+        if ($bytes === false) return [$replace, PHOTO_SAVE_FAILED];
+        $enc = [$bytes, $bytes];
+    }
+    [$full, $small] = $enc;
+    if (@file_put_contents("$path/$name", $full) === false || @file_put_contents("$path/$card", $small) === false) {
+        @unlink("$path/$name");
+        @unlink("$path/$card");
+        return [$replace, PHOTO_SAVE_FAILED];
+    }
+    if ($replace) delete_photo($replace, $dir);
+    return [$name, null];
+}
+
+/** memory_limit in bytes (PHP_INT_MAX when unlimited) */
+function photo_memory_limit(): int
+{
+    $v = trim((string)ini_get('memory_limit'));
+    if ($v === '' || $v === '-1') return PHP_INT_MAX;
+    $n = (int)$v;
+    return match (strtolower(substr($v, -1))) { 'g' => $n * 1073741824, 'm' => $n * 1048576, 'k' => $n * 1024, default => $n };
+}
+
+/** True when GD can decode and scale an image this size without running out of memory (raising the limit once if allowed) */
+function photo_memory_fits(int $w, int $h): bool
+{
+    // source + one working copy (rotated or scaled) + the card copy, with headroom
+    $need = (int)($w * $h * 4 * 2.3 * 1.3) + 4 * 1048576;
+    $limit = photo_memory_limit();
+    if ($limit === PHP_INT_MAX) return true;
+    if ($limit - memory_get_usage() >= $need) return true;
+    $target = $need + memory_get_usage();
+    if ($target > 512 * 1048576) return false;
+    @ini_set('memory_limit', (string)max($target, $limit));
+    return photo_memory_limit() - memory_get_usage() >= $need;
+}
+
+/**
+ * [full, card] re-encoded image bytes, no wider than $maxWidth and 600 (never enlarged), or null when GD
+ * can't do it. The file is decoded once; the card is made from the already scaled image.
+ */
+function photo_encode(string $file, array $info, string $ext, int $maxWidth): ?array
+{
+    if (!function_exists('imagecreatefromstring') || !function_exists('imagescale')) return null;
+    if ($ext === 'webp' && !function_exists('imagewebp')) return null;
+    if (!photo_memory_fits((int)$info[0], (int)$info[1])) return null;
+    $bytes = @file_get_contents($file);
+    $im = $bytes === false ? false : @imagecreatefromstring($bytes);
+    unset($bytes);
+    if (!$im) return null;
+
+    if ($ext === 'jpg' && function_exists('exif_read_data') && function_exists('imagerotate')) {
+        $exif = @exif_read_data($file);
+        $angle = [3 => 180, 6 => -90, 8 => 90][(int)($exif['Orientation'] ?? 1)] ?? 0;
+        if ($angle) {
+            $rotated = imagerotate($im, $angle, 0);
+            imagedestroy($im);
+            if (!$rotated) return null;
+            $im = $rotated;
+        }
+    }
+    $full = photo_scale_encode($im, $maxWidth, $ext);
+    if ($full === null) return null;
+    $small = photo_scale_encode($im, 600, $ext);
+    imagedestroy($im);
+    return $small === null ? null : [$full, $small];
+}
+
+/** Bytes of $im scaled to at most $maxWidth wide (never enlarged); frees nothing but its own copy */
+function photo_scale_encode(GdImage $im, int $maxWidth, string $ext): ?string
+{
+    $w = imagesx($im);
+    $copy = null;
+    if ($w > $maxWidth) {
+        $copy = imagescale($im, $maxWidth, max(1, (int)round(imagesy($im) * $maxWidth / $w)));
+        if (!$copy) return null;
+        $im = $copy;
+    }
+    if ($ext === 'png' || $ext === 'webp') {
+        imagealphablending($im, false);
+        imagesavealpha($im, true);
+    }
+    ob_start();
+    $ok = match ($ext) {
+        'png'   => imagepng($im),
+        'webp'  => imagewebp($im, null, 85),
+        default => imagejpeg($im, null, 85),
+    };
+    $out = ob_get_clean();
+    if ($copy) imagedestroy($copy);
+    return $ok && $out !== '' && $out !== false ? $out : null;
+}
+
+function delete_photo(?string $name, string $dir): void
+{
+    if (!$name || !preg_match(PHOTO_NAME_PATTERN, $name)) return;
+    [$path] = photo_dir($dir);
+    @unlink("$path/$name");
+    @unlink("$path/" . photo_card_name($name));
+}
+
+/** URL of a photo ($card = the smaller copy, when it exists), or null when there is no such photo */
+function photo_url(?string $name, string $dir, bool $card = false): ?string
+{
+    if (!$name || !preg_match(PHOTO_NAME_PATTERN, $name)) return null;
+    [$path, $url] = photo_dir($dir);
+    if (!is_file("$path/$name")) return null;
+    if ($card && is_file("$path/" . photo_card_name($name))) $name = photo_card_name($name);
+    return base_url($url . '/' . $name);
+}

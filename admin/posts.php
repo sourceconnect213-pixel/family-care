@@ -51,7 +51,7 @@ if (!$editing) {
     <p><a class="btn btn--red" href="posts.php?new=1">Write an article</a></p>
     <section class="panel">
       <?php if (!$list): ?><p class="muted">No articles yet.</p><?php else: ?>
-      <table class="table">
+      <div class="table-scroll"><table class="table">
         <thead><tr><th>Date</th><th>Title</th><th>Type</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($list as $p): $future = $p['published_on'] > date('Y-m-d'); ?>
@@ -64,7 +64,7 @@ if (!$editing) {
           </tr>
         <?php endforeach; ?>
         </tbody>
-      </table>
+      </table></div>
       <?php endif; ?>
     </section>
     <?php

@@ -90,6 +90,9 @@ form.inline { display: inline; }
 a.tile:hover { border-color: var(--navy); }
 .tile strong { display: block; font-family: var(--font-head); font-size: 2rem; color: var(--navy); line-height: 1.1; font-weight: 600; }
 .tile span { color: var(--muted); font-size: .92rem; }
+/* position: relative keeps absolutely placed children (.sr-only text in a cell) inside the scrolling box,
+   so they cannot widen the page on a phone */
+.table-scroll, .day-strip { position: relative; }
 .table-scroll { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .table th { text-align: left; font-weight: 600; color: var(--muted); font-size: .85rem; padding: 8px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }

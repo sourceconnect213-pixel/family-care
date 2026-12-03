@@ -27,23 +27,14 @@ if (is_post()) {
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
 
-        $photo = $doc['photo'] ?? null;
-        if (!empty($_FILES['photo']['name'])) {
-            $f = $_FILES['photo'];
-            $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
-            $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
-            if (!$ext) $errors[] = 'Photo must be a JPG, PNG or WebP image.';
-            elseif ($f['size'] > 3 * 1024 * 1024) $errors[] = 'Photo must be smaller than 3 MB.';
-            else {
-                if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0775, true);
-                $newName = bin2hex(random_bytes(10)) . '.' . $ext;
-                if (move_uploaded_file($f['tmp_name'], UPLOAD_DIR . '/' . $newName)) {
-                    if ($photo) @unlink(UPLOAD_DIR . '/' . $photo);
-                    $photo = $newName;
-                } else $errors[] = 'Couldn\'t save the photo. Check that the uploads folder is writable.';
-            }
-        }
-        if (!empty($_POST['remove_photo']) && $photo) { @unlink(UPLOAD_DIR . '/' . $photo); $photo = null; }
+        // The old photo is deleted only once the doctor is saved with the new one (or without one): a form with an
+        // error keeps it, and drops the new upload
+        $oldPhoto = $doc['photo'] ?? null;
+        [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
+        if ($photoErr) $errors[] = $photoErr;
+        $remove = !empty($_POST['remove_photo']);
+        $photo = $remove ? null : ($newPhoto ?? $oldPhoto);
+        if ($newPhoto && ($errors || $remove)) delete_photo($newPhoto, 'doctors');
 
         if (!$errors) {
             if ($doc) {
@@ -56,9 +47,10 @@ if (is_post()) {
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
+            if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
             redirect('doctor_edit.php?id=' . $id);
         }
-        $doc = array_merge($doc ?? [], $data, ['photo' => $photo]);
+        $doc = array_merge($doc ?? [], $data, ['photo' => $oldPhoto]);
     }
 
     if ($doc && $action === 'add_session') {

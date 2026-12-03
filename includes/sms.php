@@ -96,36 +96,42 @@ function sms_signature(): string
 
 function notify_booking(array $a): void
 {
-    if (setting('sms_provider', 'off') === 'off') return;
-    $est = fmt_time(estimated_time(['start_time' => $a['start_time'], 'minutes_per_patient' => $a['minutes_per_patient']], (int)$a['number']));
-    $date = fmt_date($a['appt_date'], 'D j M');
+    // SMS texts stay English whatever language the visitor is browsing in
+    in_lang('en', function () use ($a) {
+        if (setting('sms_provider', 'off') === 'off') return;
+        $est = fmt_time(estimated_time(['start_time' => $a['start_time'], 'minutes_per_patient' => $a['minutes_per_patient']], (int)$a['number']));
+        $date = fmt_date($a['appt_date'], 'D j M');
 
-    if (setting('sms_to_patient') === '1') {
-        send_sms($a['phone'],
-            "Appointment confirmed. {$a['doctor_name']}, $date. Your No. {$a['number']}, est. time $est. Ref {$a['ref']}. Please come 15 min early. - " . sms_signature(),
-            'patient_booked', (int)$a['id']);
-    }
-    $official = setting('official_number');
-    if (setting('sms_to_official') === '1' && $official !== '') {
-        send_sms($official,
-            "New channelling: {$a['doctor_name']} - $date " . fmt_time($a['start_time']) . " session. No. {$a['number']}, {$a['patient_name']} ({$a['phone']}). Ref {$a['ref']}",
-            'official_booked', (int)$a['id']);
-    }
+        if (setting('sms_to_patient') === '1') {
+            send_sms($a['phone'],
+                "Appointment confirmed. {$a['doctor_name']}, $date. Your No. {$a['number']}, est. time $est. Ref {$a['ref']}. Please come 15 min early. - " . sms_signature(),
+                'patient_booked', (int)$a['id']);
+        }
+        $official = setting('official_number');
+        if (setting('sms_to_official') === '1' && $official !== '') {
+            send_sms($official,
+                "New channelling: {$a['doctor_name']} - $date " . fmt_time($a['start_time']) . " session. No. {$a['number']}, {$a['patient_name']} ({$a['phone']}). Ref {$a['ref']}",
+                'official_booked', (int)$a['id']);
+        }
+    });
 }
 
 function notify_cancellation(array $a, string $by): void
 {
-    if (setting('sms_provider', 'off') === 'off') return;
-    $date = fmt_date($a['appt_date'], 'D j M');
-    if (setting('sms_to_patient') === '1') {
-        send_sms($a['phone'],
-            "Your appointment Ref {$a['ref']} with {$a['doctor_name']} on $date (No. {$a['number']}) has been cancelled. Call " . setting('phone') . " for help. - " . sms_signature(),
-            'patient_cancelled', (int)$a['id']);
-    }
-    $official = setting('official_number');
-    if (setting('sms_to_official') === '1' && $official !== '') {
-        send_sms($official,
-            "Cancelled by $by: {$a['doctor_name']} - $date, No. {$a['number']}, {$a['patient_name']} ({$a['phone']}). Ref {$a['ref']}",
-            'official_cancelled', (int)$a['id']);
-    }
+    // SMS texts stay English whatever language the visitor is browsing in
+    in_lang('en', function () use ($a, $by) {
+        if (setting('sms_provider', 'off') === 'off') return;
+        $date = fmt_date($a['appt_date'], 'D j M');
+        if (setting('sms_to_patient') === '1') {
+            send_sms($a['phone'],
+                "Your appointment Ref {$a['ref']} with {$a['doctor_name']} on $date (No. {$a['number']}) has been cancelled. Call " . setting('phone') . " for help. - " . sms_signature(),
+                'patient_cancelled', (int)$a['id']);
+        }
+        $official = setting('official_number');
+        if (setting('sms_to_official') === '1' && $official !== '') {
+            send_sms($official,
+                "Cancelled by $by: {$a['doctor_name']} - $date, No. {$a['number']}, {$a['patient_name']} ({$a['phone']}). Ref {$a['ref']}",
+                'official_cancelled', (int)$a['id']);
+        }
+    });
 }

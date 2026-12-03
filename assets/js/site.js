@@ -1,16 +1,93 @@
+// F Care Hospital public site. Everything here is an enhancement: every page works without JavaScript.
+
+// Menu sheet (includes/header.php). Without JavaScript the menu button is a link to #menu and the sheet
+// opens through :target. Here the button becomes a toggle: aria-expanded, focus kept inside the sheet
+// while it is open, Escape or "Close menu" closes it and focus goes back to the button.
 document.addEventListener('DOMContentLoaded', function () {
-  // Mobile menu
-  var btn = document.querySelector('.nav-toggle');
-  var nav = document.getElementById('site-nav');
-  if (btn && nav) {
-    btn.addEventListener('click', function () {
-      var open = nav.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.textContent = open ? 'Close' : 'Menu';
+  var sheet = document.getElementById('menu');
+  var openers = Array.prototype.slice.call(document.querySelectorAll('a[href="#menu"]'));
+  if (!sheet || !openers.length) return;
+  var closer = sheet.querySelector('.sheet__close');
+  var lastOpener = openers[0];
+  var isOpen = false;
+
+  function focusable() {
+    return Array.prototype.filter.call(
+      sheet.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      function (el) { return el.getClientRects().length > 0; }
+    );
+  }
+
+  function setExpanded(open) {
+    openers.forEach(function (a) { a.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+  }
+
+  function open(from) {
+    lastOpener = from || lastOpener;
+    isOpen = true;
+    sheet.classList.add('is-open');
+    setExpanded(true);
+    sheet.focus(); // a screen reader announces the dialog by its title, "Menu"; Tab then reaches "Close menu"
+  }
+
+  function close() {
+    isOpen = false;
+    sheet.classList.remove('is-open');
+    setExpanded(false);
+    // Opened from a #menu address: leave it the way the no-JavaScript close link does, without a history entry
+    if (location.hash === '#menu') location.replace('#menu-closed');
+    if (lastOpener && lastOpener.getClientRects().length) lastOpener.focus({ preventScroll: true }); // the page stays where it was
+  }
+
+  function asButton(link, action) {
+    link.setAttribute('role', 'button');
+    link.addEventListener('click', function (e) { e.preventDefault(); action(link); });
+    link.addEventListener('keydown', function (e) {
+      if (e.key === ' ') { e.preventDefault(); action(link); } // buttons answer Space as well as Enter
     });
   }
 
-  // Services tabs (both panels stay visible if JavaScript is off)
+  openers.forEach(function (a) {
+    a.setAttribute('aria-controls', 'menu');
+    asButton(a, function (link) { if (isOpen) close(); else open(link); });
+  });
+  if (closer) {
+    closer.setAttribute('aria-controls', 'menu');
+    asButton(closer, close);
+  }
+  setExpanded(false);
+
+  document.addEventListener('keydown', function (e) {
+    if (!isOpen) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Tab') {
+      var items = focusable();
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1], here = document.activeElement;
+      if (e.shiftKey && (here === first || here === sheet || !sheet.contains(here))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (here === last || !sheet.contains(here))) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  // Focus that gets outside some other way (a screen reader's reading keys, a click on the page edge) comes back in
+  document.addEventListener('focusin', function (e) {
+    if (isOpen && !sheet.contains(e.target)) sheet.focus();
+  });
+
+  // Arrived at page.php#menu, or the address changed to #menu: the sheet already shows through :target, so take it over
+  function fromAddress() { if (location.hash === '#menu' && !isOpen) open(openers[0]); }
+  window.addEventListener('hashchange', fromAddress);
+  fromAddress();
+});
+
+// Services tabs on the home page (both panels stay visible if JavaScript is off)
+document.addEventListener('DOMContentLoaded', function () {
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.svc__tabs [role="tab"]'));
   if (!tabs.length) return;
   function select(tab, focus) {
@@ -34,15 +111,272 @@ document.addEventListener('DOMContentLoaded', function () {
   select(tabs[0]);
 });
 
-// IHT course filter chips
+// IHT course filter (academy.php). The level chips are links to ?level=, which filter on the server, so the page works
+// without this. With JavaScript the same chips filter in place: they carry data-level, and so do the course cards.
 document.addEventListener('DOMContentLoaded', function () {
-  var chips = document.querySelectorAll('.chips .chip');
+  var chips = document.querySelectorAll('.chips .chip[data-level]');
   if (!chips.length) return;
   chips.forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      chips.forEach(function (c) { c.classList.toggle('is-on', c === chip); c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+    chip.addEventListener('click', function (e) {
+      e.preventDefault();
       var level = chip.getAttribute('data-level');
+      chips.forEach(function (c) {
+        var on = c === chip;
+        c.classList.toggle('is-on', on);
+        if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+      });
       document.querySelectorAll('.course').forEach(function (card) { card.hidden = !!level && card.getAttribute('data-level') !== level; });
+    });
+  });
+});
+
+// Doctors directory (doctors.php). Every doctor's card is in the page and the chips are plain links, so the page works
+// without this. Here typing and the chips filter the cards at once, with the same rules as filter_doctors() in PHP:
+// the search text is found in the doctor's name or specialty (ignoring case), a specialty chip keeps one specialty,
+// and "Available today" keeps the cards marked data-today="1". The count is a polite live region, so a screen reader
+// hears "3 doctors" as you type. The address is kept in step, so the page can be shared or reloaded as it is.
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('doctors-form');
+  var list = document.getElementById('doctors-list');
+  var count = document.getElementById('doctors-count');
+  var empty = document.getElementById('doctors-empty');
+  if (!form || !list || !count || !empty) return;
+
+  var input = form.querySelector('input[name="q"]');
+  var cards = Array.prototype.slice.call(list.querySelectorAll('.dir-card'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.dir-filters [data-chip]'));
+  var path = form.getAttribute('action');
+  var lang = (location.search.match(/[?&]lang=(en|si)(?:&|$)/) || [])[1]; // a shared link keeps its language
+  var state = { q: input.value, specialty: '', today: false };
+  chips.forEach(function (a) {
+    if (a.getAttribute('aria-current') !== 'true') return;
+    if (a.dataset.chip === 'specialty') state.specialty = a.dataset.id;
+    if (a.dataset.chip === 'today') state.today = true;
+  });
+
+  function url(specialty, today) {
+    var parts = [];
+    if (specialty) parts.push('specialty=' + encodeURIComponent(specialty));
+    var q = state.q.trim();
+    if (q) parts.push('q=' + encodeURIComponent(q));
+    if (today) parts.push('today=1');
+    if (lang) parts.push('lang=' + lang);
+    return path + (parts.length ? '?' + parts.join('&') : '');
+  }
+
+  function apply() {
+    var q = state.q.trim().toLowerCase();
+    var n = 0;
+    cards.forEach(function (card) {
+      var show = (!state.specialty || card.dataset.specialty === state.specialty) &&
+        (!state.today || card.dataset.today === '1') &&
+        (!q || card.dataset.name.toLowerCase().indexOf(q) !== -1 || card.dataset.spec.toLowerCase().indexOf(q) !== -1);
+      card.hidden = !show;
+      if (show) n++;
+    });
+    var text = (n === 1 ? count.dataset.one : count.dataset.other).replace('{n}', n);
+    if (count.textContent !== text) count.textContent = text; // only a change is announced
+    empty.hidden = n > 0;
+
+    chips.forEach(function (a) {
+      var kind = a.dataset.chip;
+      var on = kind === 'all' ? !state.specialty : kind === 'today' ? state.today : state.specialty === a.dataset.id;
+      // One source of truth: aria-current (what CSS styles and screen readers announce) follows the filter state; the
+      // legacy is-on / aria-pressed markers are never used on these links
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      a.classList.remove('is-on');
+      a.removeAttribute('aria-pressed');
+      a.setAttribute('href', kind === 'today' ? url(state.specialty, !state.today) : url(kind === 'all' ? '' : a.dataset.id, state.today));
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('input[type="hidden"]'), function (h) { h.remove(); });
+    [['specialty', state.specialty], ['today', state.today ? '1' : '']].forEach(function (p) {
+      if (!p[1]) return;
+      var h = document.createElement('input');
+      h.type = 'hidden'; h.name = p[0]; h.value = p[1];
+      form.insertBefore(h, form.querySelector('button'));
+    });
+    if (window.history && history.replaceState) history.replaceState(null, '', url(state.specialty, state.today));
+  }
+
+  input.addEventListener('input', function () { state.q = input.value; apply(); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); input.blur(); }); // the list is already filtered
+  chips.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let "open in a new tab" work
+      e.preventDefault();
+      if (a.dataset.chip === 'today') state.today = !state.today;
+      else state.specialty = a.dataset.chip === 'all' ? '' : a.dataset.id;
+      apply();
+    });
+  });
+  apply();
+});
+
+// Booking flow (book.php, booking.php, check.php). Everything here is an extra: the flow works without it.
+document.addEventListener('DOMContentLoaded', function () {
+  // "Print or save as PDF" is a button only with JavaScript; without it the page shows a plain hint instead
+  Array.prototype.forEach.call(document.querySelectorAll('[data-print]'), function (b) {
+    b.hidden = false;
+    b.addEventListener('click', function () { window.print(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-print-hint]'), function (p) { p.hidden = true; });
+
+  // Phones: the summary bar hides while a text field has focus, because the on-screen keyboard would cover it
+  var form = document.querySelector('.book-form');
+  if (form) {
+    var typing = function (el) {
+      return !!el && form.contains(el) && el.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select');
+    };
+    form.addEventListener('focusin', function (e) { if (typing(e.target)) document.body.classList.add('is-typing'); });
+    form.addEventListener('focusout', function (e) { if (!typing(e.relatedTarget)) document.body.classList.remove('is-typing'); });
+  }
+});
+
+// What the page has to say after you sent something (the list of problems on a form, "This session just filled up",
+// "Cancel this booking?", "Booking cancelled", "Message sent") is marked data-focus by the server. It takes focus, so a
+// screen reader reads it and the next Tab goes on from there. Without JavaScript the form's address (#form-…) or the
+// page order brings you to the same place.
+document.addEventListener('DOMContentLoaded', function () {
+  var say = document.querySelector('[data-focus]');
+  if (say) {
+    say.focus();
+    // Opening the page at its #form-… address hands focus back to the page itself when the browser scrolls there;
+    // once the page has loaded, put it back, unless the visitor has already moved on
+    window.addEventListener('load', function () {
+      setTimeout(function () { if (!document.activeElement || document.activeElement === document.body) say.focus(); }, 0);
+    });
+  }
+
+  // A problem in the list takes you to its field, ready to type, with the field's label in view
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.alert__list a[href^="#"]');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var field = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+    if (!field || !field.matches('input, select, textarea')) return;
+    e.preventDefault();
+    (field.closest('.field') || field).scrollIntoView({ block: 'start' });
+    field.focus({ preventScroll: true });
+  });
+});
+
+// Sending a form: the button that was pressed says what is happening ("Booking…", "Sending…": its data-busy text),
+// is aria-busy and, with the form's other buttons, disabled, so a second tap while the next page loads sends nothing.
+// The server stays the real guard (the booking's single-use confirm token, ruling R18). A form that comes back with
+// errors is a new page with fresh buttons; a page restored by Back (the back/forward cache) gets its buttons back.
+(function () {
+  var busy = [];
+
+  // If no new page has come after this long (the connection dropped, the visitor pressed Stop), the button comes back
+  // so they can send again. A second booking confirm is safe: the server's single-use token books only once (R18).
+  var GIVE_BACK_MS = 15000;
+
+  function restore(s) {
+    clearTimeout(s.timer);
+    s.form.removeAttribute('data-sending');
+    if (s.copy) s.copy.remove();
+    s.buttons.forEach(function (b) { b.disabled = false; });
+    if (s.button) {
+      s.button.innerHTML = s.html;
+      s.button.removeAttribute('aria-busy');
+      s.button.style.minWidth = '';
+    }
+  }
+
+  function reset() {
+    busy.splice(0).forEach(restore);
+  }
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || !form.matches || !form.matches('form')) return; // a form handled on the page itself
+    if (form.hasAttribute('data-sending')) { e.preventDefault(); return; }
+    form.setAttribute('data-sending', '');
+    // Only a button the browser names as the one pressed is shown busy. Without that (older browsers), nothing is
+    // disabled, so whichever button was pressed still sends its own name=value; a second send is still blocked.
+    var button = e.submitter && e.submitter.form === form ? e.submitter : null;
+    var s = { form: form, button: button, html: button ? button.innerHTML : '', copy: null, buttons: [] };
+    busy.push(s);
+    s.timer = setTimeout(function () {
+      var i = busy.indexOf(s);
+      if (i !== -1) restore(busy.splice(i, 1)[0]);
+    }, GIVE_BACK_MS);
+    if (!button) return;
+    // A disabled button is left out of what the form sends, so its name=value (action=confirm) goes in a hidden copy
+    if (button.name) {
+      s.copy = document.createElement('input');
+      s.copy.type = 'hidden';
+      s.copy.name = button.name;
+      s.copy.value = button.value;
+      form.appendChild(s.copy);
+    }
+    Array.prototype.forEach.call(form.querySelectorAll('button, input[type="submit"]'), function (b) {
+      if (!b.disabled) { b.disabled = true; s.buttons.push(b); }
+    });
+    button.setAttribute('aria-busy', 'true');
+    if (button.getAttribute('data-busy')) {
+      button.style.minWidth = button.offsetWidth + 'px'; // the shorter word does not make the button jump
+      button.textContent = button.getAttribute('data-busy');
+    }
+  });
+
+  // Only a page restored from the back/forward cache: the first pageshow comes after load, and a form may already be on its way
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reset(); });
+})();
+
+// "Copy reference" next to the booking reference (includes/appointment_ticket.php). A button only with JavaScript;
+// it says "Copied" for a moment, and a hidden status line tells a screen reader.
+document.addEventListener('DOMContentLoaded', function () {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+    var status = document.querySelector('[data-copy-status]');
+    var shown = b.querySelector('[data-copy-text]') || b;
+    var label = shown.textContent;
+    var timer;
+    b.hidden = false;
+
+    // The clipboard API where the browser allows it, else the older copy command (plain http, older phones)
+    function copy(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(function () { return viaCommand(text); });
+      }
+      return viaCommand(text);
+    }
+
+    function viaCommand(text) {
+      return new Promise(function (resolve, reject) {
+        var back = document.activeElement;
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length); // iOS
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        ta.remove();
+        if (back && back.focus) back.focus();
+        if (ok) resolve(); else reject();
+      });
+    }
+
+    function tell(message) {
+      if (!status) return;
+      status.textContent = '';
+      setTimeout(function () { status.textContent = message; }, 50); // a fresh change, so it is read again on a second copy
+    }
+
+    b.addEventListener('click', function () {
+      copy(b.getAttribute('data-copy')).then(function () {
+        shown.textContent = b.getAttribute('data-copied-label'); // with a tick (CSS shows it while .is-done)
+        b.classList.add('is-done');
+        tell(b.getAttribute('data-copied'));
+        clearTimeout(timer);
+        timer = setTimeout(function () { shown.textContent = label; b.classList.remove('is-done'); }, 2500);
+      }, function () {
+        tell(b.getAttribute('data-copy-failed'));
+      });
     });
   });
 });

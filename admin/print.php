@@ -33,6 +33,7 @@ $st = db()->prepare("SELECT * FROM appointments WHERE schedule_id = ? AND appt_d
   td.tick { width: 60px; }
   .muted { color: #56637F; }
   .noprint { margin-bottom: 20px; }
+  :focus-visible { outline: 3px solid #0B2265; outline-offset: 2px; }
   @media print { .noprint { display: none; } body { margin: 0; } }
 </style>
 </head>

@@ -52,7 +52,7 @@ if (!$editing) {
     <p><a class="btn btn--red" href="pages.php?new=1">Add a page</a></p>
     <section class="panel">
       <p class="muted">Pages such as About us, Laboratory and Pharmacy. Pages ticked "top menu" appear in the small links at the top of every page. The home page shows "About us" and the first two other pages as feature cards (Laboratory and Pharmacy by default).</p>
-      <table class="table">
+      <div class="table-scroll"><table class="table">
         <thead><tr><th>Page</th><th>Address</th><th>Top menu</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($list as $pg): ?>
@@ -65,7 +65,7 @@ if (!$editing) {
           </tr>
         <?php endforeach; ?>
         </tbody>
-      </table>
+      </table></div>
     </section>
     <?php
     admin_footer();
