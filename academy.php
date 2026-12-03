@@ -13,7 +13,7 @@ $course = $byId[(int)($_POST['ref'] ?? $_GET['course'] ?? 0)] ?? null;
 $sent = enquiry_sent('course');
 if (!$v['ref'] && $course) $v['ref'] = (string)$course['id'];
 $levels = array_values(array_unique(array_column($courses, 'level')));
-$level = in_array((string)($_GET['level'] ?? ''), $levels, true) ? (string)$_GET['level'] : '';
+$level = in_array(input_str($_GET, 'level'), $levels, true) ? input_str($_GET, 'level') : '';
 $news = db()->query("SELECT * FROM posts WHERE kind = 'academy' AND published = 1 AND published_on <= '" . date('Y-m-d') . "' ORDER BY published_on DESC LIMIT 3")->fetchAll();
 $phone = setting('academy_phone') ?: setting('phone');
 $email = setting('academy_email') ?: setting('email');

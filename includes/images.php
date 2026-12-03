@@ -17,6 +17,15 @@ function photo_card_name(string $name): string
     return preg_replace('/\.(jpg|png|webp)$/', '_600.$1', $name);
 }
 
+/** save_photo()'s message when the server could not store the file (meant for the admin, who can fix the folder) */
+const PHOTO_SAVE_FAILED = 'Couldn\'t save the photo. Check that the uploads folder is writable.';
+
+/** A save_photo() error as a doctor should read it in the portal: they cannot fix the server, the admin can */
+function photo_error_for_doctor(string $error): string
+{
+    return $error === PHOTO_SAVE_FAILED ? 'Couldn\'t save the photo. Please ask the hospital admin.' : $error;
+}
+
 /**
  * Save an uploaded photo (JPG, PNG or WebP; up to 5 MB for site photos, 3 MB for doctors).
  * @return array [filename|null, error|null]; on an error the old photo ($replace) is kept
@@ -31,21 +40,21 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     if ($f['size'] > $limitMb * 1024 * 1024) return [$replace, "Photo must be smaller than $limitMb MB."];
 
     [$path] = photo_dir($dir);
-    if (!is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, 'Couldn\'t save the photo. Check that the uploads folder is writable.'];
+    if (!is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, PHOTO_SAVE_FAILED];
     $name = bin2hex(random_bytes(10)) . '.' . $ext;
     $card = photo_card_name($name);
 
     $enc = photo_encode($f['tmp_name'], $info, $ext, $maxWidth);
     if ($enc === null) { // this server's GD can't handle the file (or not enough memory): keep the original bytes
         $bytes = @file_get_contents($f['tmp_name']);
-        if ($bytes === false) return [$replace, 'Couldn\'t save the photo. Check that the uploads folder is writable.'];
+        if ($bytes === false) return [$replace, PHOTO_SAVE_FAILED];
         $enc = [$bytes, $bytes];
     }
     [$full, $small] = $enc;
     if (@file_put_contents("$path/$name", $full) === false || @file_put_contents("$path/$card", $small) === false) {
         @unlink("$path/$name");
         @unlink("$path/$card");
-        return [$replace, 'Couldn\'t save the photo. Check that the uploads folder is writable.'];
+        return [$replace, PHOTO_SAVE_FAILED];
     }
     if ($replace) delete_photo($replace, $dir);
     return [$name, null];

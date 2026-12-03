@@ -28,12 +28,12 @@ function handle_enquiry(string $kind, array $opts = []): array
     $formKind = $kind;
     if (!empty($_POST['website'])) redirect('index.php'); // spam trap
 
-    $v['name'] = trim(mb_substr((string)($_POST['name'] ?? ''), 0, 120));
-    $v['phone'] = normalize_phone((string)($_POST['phone'] ?? ''));
-    $v['email'] = trim(mb_substr((string)($_POST['email'] ?? ''), 0, 160));
-    $v['subject'] = trim(mb_substr((string)($_POST['subject'] ?? ''), 0, 160));
-    $v['message'] = trim(mb_substr((string)($_POST['message'] ?? ''), 0, 4000));
-    $v['ref'] = (string)($_POST['ref'] ?? '');
+    $v['name'] = trim(mb_substr(input_str($_POST, 'name'), 0, 120));
+    $v['phone'] = normalize_phone(input_str($_POST, 'phone'));
+    $v['email'] = trim(mb_substr(input_str($_POST, 'email'), 0, 160));
+    $v['subject'] = trim(mb_substr(input_str($_POST, 'subject'), 0, 160));
+    $v['message'] = trim(mb_substr(input_str($_POST, 'message'), 0, 4000));
+    $v['ref'] = input_str($_POST, 'ref');
     if ($kind === 'contact' && ($_POST['type'] ?? '') === 'feedback') $kind = $v['kind'] = 'feedback';
 
     if (mb_strlen($v['name']) < 2) $errors['name'] = t('form.err_name');

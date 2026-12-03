@@ -9,7 +9,7 @@
 require __DIR__ . '/includes/functions.php';
 
 $specId = (int)($_GET['specialty'] ?? 0) ?: null;
-$q = trim((string)($_GET['q'] ?? ''));
+$q = trim(input_str($_GET, 'q'));
 $today = ($_GET['today'] ?? '') === '1';
 $now = time();
 

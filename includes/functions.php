@@ -129,9 +129,15 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">';
 }
 
+/** A request value as text: '' when it is missing or not a string (?q[]=x sends an array) */
+function input_str(array $from, string $key): string
+{
+    return is_string($from[$key] ?? null) ? $from[$key] : '';
+}
+
 function verify_csrf(): void
 {
-    if (!hash_equals(csrf_token(), (string)($_POST['csrf'] ?? ''))) {
+    if (!hash_equals(csrf_token(), input_str($_POST, 'csrf'))) {
         http_response_code(400);
         exit(t('chrome.session_expired'));
     }
@@ -746,24 +752,6 @@ function paragraphs(?string $text): string
     $out = '';
     foreach (preg_split('/\n\s*\n/', trim((string)$text)) as $p) if ($p !== '') $out .= '<p>' . nl2br(e(trim($p))) . "</p>\n";
     return $out;
-}
-
-/** Group names A–Z: ['A' => [...], 'B' => [...]] */
-function group_by_letter(array $items, string $key = 'name'): array
-{
-    $g = [];
-    foreach ($items as $it) $g[mb_strtoupper(mb_substr($it[$key], 0, 1))][] = $it;
-    ksort($g);
-    return $g;
-}
-
-/** A home page number; {doctors} and {specialties} count themselves */
-function stat_value(string $n): string
-{
-    return strtr(setting("stat{$n}_value"), [
-        '{doctors}'     => (string)count(doctors()),
-        '{specialties}' => (string)count(specialties_in_use()),
-    ]);
 }
 
 function tel(string $phone): string

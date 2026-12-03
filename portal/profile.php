@@ -5,14 +5,18 @@ $errors = [];
 
 if (is_post()) {
     verify_csrf();
-    $photo = $doc['photo'];
-    [$photo, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', $photo, 800);
-    if ($photoErr) $errors[] = $photoErr;
-    if (!empty($_POST['remove_photo']) && $photo) { delete_photo($photo, 'doctors'); $photo = null; }
+    // The old photo is deleted only once the profile is saved with the new one (or without one)
+    $oldPhoto = $doc['photo'];
+    [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
+    if ($photoErr) $errors[] = photo_error_for_doctor($photoErr);
+    $remove = !empty($_POST['remove_photo']);
+    $photo = $remove ? null : ($newPhoto ?? $oldPhoto);
+    if ($newPhoto && ($errors || $remove)) delete_photo($newPhoto, 'doctors');
     if (!$errors) {
         db()->prepare('UPDATE doctors SET qualifications = ?, bio = ?, photo = ? WHERE id = ?')->execute([
             trim(mb_substr((string)($_POST['qualifications'] ?? ''), 0, 200)), trim(mb_substr((string)($_POST['bio'] ?? ''), 0, 3000)), $photo, $doc['id'],
         ]);
+        if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
         flash('success', 'Profile saved. Patients now see the new details on your page.');
         redirect('profile.php');
     }

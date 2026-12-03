@@ -117,6 +117,29 @@ function i18n_overrides(): array
     return $s['overrides'];
 }
 
+/**
+ * Admin -> Translations "Mark as reviewed": sets reviewed on the key's row, or adds a row with no Sinhala text.
+ * Safe on SQLite and MySQL, and when the same key is marked twice at once (a double-click): MySQL counts an UPDATE
+ * that changes nothing as 0 rows, so the row's existence is checked instead, and an INSERT that lost a race to
+ * another request falls back to the UPDATE.
+ */
+function i18n_mark_reviewed(PDO $pdo, string $key, string $now): void
+{
+    $update = fn() => $pdo->prepare('UPDATE translations SET reviewed = 1, updated_at = ? WHERE tkey = ?')->execute([$now, $key]);
+    $has = $pdo->prepare('SELECT 1 FROM translations WHERE tkey = ?');
+    $has->execute([$key]);
+    if ($has->fetchColumn()) {
+        $update();
+        return;
+    }
+    try {
+        $pdo->prepare('INSERT INTO translations (tkey, si, reviewed, updated_at) VALUES (?,NULL,1,?)')->execute([$key, $now]);
+    } catch (PDOException $e) {
+        if ((string)$e->getCode() !== '23000') throw $e; // not a duplicate key
+        $update();
+    }
+}
+
 function i18n_note_missing(string $key): void
 {
     if (getenv('FC_I18N_STRICT') !== '1') return;

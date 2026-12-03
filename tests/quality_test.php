@@ -49,3 +49,31 @@ test('a bare book.php goes to the doctors list, keeping the language', function 
     assert_same('doctors.php?lang=si', $c->get('book.php?lang=si')->location);
     assert_same('doctors.php', $c->get('book.php?lang=xx')->location);
 });
+
+test('array query and form values (?q[]=x) are read as empty text, with no PHP warning', function () {
+    // A server that shows PHP errors in the page, so an "Array to string conversion" warning would be visible
+    putenv('FC_DEBUG=1');
+    try {
+        $dbg = start_server();
+    } finally {
+        putenv('FC_DEBUG');
+    }
+    $c = new Client($dbg);
+    foreach (['doctors.php?q[]=x', 'doctors.php?q[a]=x&today[]=1', 'page.php?slug[]=about', 'academy.php?level[]=x', 'check.php?ref[]=x'] as $url) {
+        $r = $c->get($url);
+        assert_not_contains($r->body, 'Warning');
+        assert_not_contains($r->body, 'Array to string');
+        assert_true(in_array($r->code, [200, 302, 404], true), "$url answered {$r->code}");
+    }
+    assert_same(200, $c->get('doctors.php?q[]=x')->code);
+    // a form post with array fields (and an array csrf) is refused or shows field errors, without a warning
+    $page = $c->get('contact.php');
+    foreach ([
+        ['csrf[]' => 'x', 'form' => 'contact'],
+        ['csrf' => $page->csrf(), 'form' => 'contact', 'name[]' => 'x', 'phone[]' => '0771234567', 'email[]' => 'a', 'subject[]' => 's', 'message[]' => 'm', 'ref[]' => 'r', 'consent' => '1'],
+    ] as $fields) {
+        $r = $c->post('contact.php', $fields);
+        assert_not_contains($r->body, 'Warning');
+        assert_not_contains($r->body, 'Array to string');
+    }
+});

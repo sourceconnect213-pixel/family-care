@@ -36,9 +36,7 @@ if (is_post()) {
             ->execute([$key, $si === '' ? null : $si, $now]);
         flash('success', 'Saved ' . $key . '.');
     } elseif ($action === 'review') {
-        $upd = $pdo->prepare('UPDATE translations SET reviewed = 1, updated_at = ? WHERE tkey = ?');
-        $upd->execute([$now, $key]);
-        if (!$upd->rowCount()) $pdo->prepare('INSERT INTO translations (tkey, si, reviewed, updated_at) VALUES (?,NULL,1,?)')->execute([$key, $now]);
+        i18n_mark_reviewed($pdo, $key, $now);
         flash('success', 'Marked ' . $key . ' as reviewed.');
     } elseif ($action === 'reset') {
         $pdo->prepare('DELETE FROM translations WHERE tkey = ?')->execute([$key]);

@@ -3,7 +3,7 @@
 require __DIR__ . '/includes/functions.php';
 
 if (($_GET['slug'] ?? '') === 'careers') redirect('careers.php');
-$page = get_page((string)($_GET['slug'] ?? ''));
+$page = get_page(input_str($_GET, 'slug'));
 if (!$page) {
     [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('page.not_found'), t('page.not_found_text'), base_url('index.php'), t('nf.home')];
     require __DIR__ . '/includes/not_found.php';

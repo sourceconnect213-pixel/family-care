@@ -27,10 +27,14 @@ if (is_post()) {
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
 
-        $photo = $doc['photo'] ?? null;
-        [$photo, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', $photo, 800);
+        // The old photo is deleted only once the doctor is saved with the new one (or without one): a form with an
+        // error keeps it, and drops the new upload
+        $oldPhoto = $doc['photo'] ?? null;
+        [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
         if ($photoErr) $errors[] = $photoErr;
-        if (!empty($_POST['remove_photo']) && $photo) { delete_photo($photo, 'doctors'); $photo = null; }
+        $remove = !empty($_POST['remove_photo']);
+        $photo = $remove ? null : ($newPhoto ?? $oldPhoto);
+        if ($newPhoto && ($errors || $remove)) delete_photo($newPhoto, 'doctors');
 
         if (!$errors) {
             if ($doc) {
@@ -43,9 +47,10 @@ if (is_post()) {
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
+            if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
             redirect('doctor_edit.php?id=' . $id);
         }
-        $doc = array_merge($doc ?? [], $data, ['photo' => $photo]);
+        $doc = array_merge($doc ?? [], $data, ['photo' => $oldPhoto]);
     }
 
     if ($doc && $action === 'add_session') {

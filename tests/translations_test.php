@@ -133,3 +133,24 @@ test('a Sinhala value that drops a {placeholder} of the English text is refused 
     assert_contains(tr_public($base), 'KEPT');
     tr_post($c, 'reset', 'footer.iht');
 });
+
+test('Mark as reviewed twice in the same second keeps one row (MySQL reports 0 changed rows the second time)', function () use ($base, $seed) {
+    $now = date('Y-m-d H:i:s');
+    i18n_mark_reviewed(db(), 'nav.home', $now);
+    i18n_mark_reviewed(db(), 'nav.home', $now); // identical values: an UPDATE changes nothing here
+    $rows = db()->query("SELECT si, reviewed FROM translations WHERE tkey = 'nav.home'")->fetchAll();
+    assert_same(1, count($rows));
+    assert_same(1, (int)$rows[0]['reviewed']);
+    assert_same(null, $rows[0]['si']);
+    // a saved Sinhala text keeps its value when marked again
+    db()->prepare("UPDATE translations SET si = 'X', reviewed = 0 WHERE tkey = 'nav.home'")->execute();
+    i18n_mark_reviewed(db(), 'nav.home', $now);
+    $row = db()->query("SELECT si, reviewed FROM translations WHERE tkey = 'nav.home'")->fetch();
+    assert_same(['X', 1], [$row['si'], (int)$row['reviewed']]);
+    // and through the page, twice in a row
+    $c = tr_login($base, $seed['admin']);
+    assert_same(302, tr_post($c, 'review', 'nav.news')->code);
+    assert_same(302, tr_post($c, 'review', 'nav.news')->code);
+    assert_same(1, (int)db()->query("SELECT COUNT(*) FROM translations WHERE tkey = 'nav.news' AND reviewed = 1")->fetchColumn());
+    db()->exec("DELETE FROM translations WHERE tkey IN ('nav.home', 'nav.news')");
+});
