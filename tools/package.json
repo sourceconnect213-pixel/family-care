@@ -1,0 +1,12 @@
+{
+  "name": "family-care-tools",
+  "private": true,
+  "description": "Build-time quality sweeps (tools/ui-check.js, tools/interaction-audit.js). Not used by the website itself.",
+  "scripts": {
+    "ui-check": "node ui-check.js",
+    "audit": "node interaction-audit.js --fresh --axe"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0"
+  }
+}

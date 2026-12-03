@@ -73,6 +73,26 @@ php -S localhost:8080
 
 Then open http://localhost:8080, http://localhost:8080/admin and http://localhost:8080/portal.
 
+## Checks
+
+Every push runs these in GitHub Actions (job `checks` in `.github/workflows/preview.yml`); the preview is only published when they all pass. To run them yourself (PHP 8.1+ with pdo_sqlite, gd, curl and mbstring):
+
+```bash
+php tests/run.php                 # unit and HTTP tests, each file on its own temporary database
+php tools/check-pages.php         # every page in English and Sinhala, admin and portal: status, PHP warnings,
+                                  # missing translations, broken links, images without alt, English left on Sinhala pages
+```
+
+The browser sweeps need Node, Playwright with its Chromium (`npm install --no-save playwright && npx playwright install chromium` in `tools/`, or a global install) and axe-core (`cd tools && npm install`):
+
+```bash
+node tools/ui-check.js                          # 320 to 1440 px: sideways scrolling, axe (WCAG 2.2 AA), 44 px tap
+                                                # targets, focus ring, menu, no-JavaScript booking; screenshots in tools/out/
+node tools/interaction-audit.js --fresh --axe   # every link, button and form, page by page, with and without JavaScript
+```
+
+Each sweep builds its own fresh sample site on a temporary database (the real `data/` database is never touched) and exits with code 1 and one line per problem. Node is only used for these checks; the website itself needs only PHP.
+
 ## Online preview (github.io)
 
 `tools/build-preview.php` builds a read-only copy of the whole site (public pages, admin panel and doctor portal) with sample data, as plain HTML. Nothing typed into the preview is saved. The GitHub Actions workflow `.github/workflows/preview.yml` publishes it to GitHub Pages on every push and once a day.
@@ -110,6 +130,9 @@ book.php, booking.php, check.php                    booking, confirmation, check
 admin/                                              admin panel
 portal/                                             doctor login area
 tools/build-preview.php                             builds the github.io preview
+tools/check-pages.php, tools/ui-check.js,           quality sweeps (see Checks); tools/package.json is for
+tools/interaction-audit.js                            these only (axe-core), never needed on the server
+tests/                                              tests: php tests/run.php
 includes/                                           config, database, shared functions and templates
 assets/                                             CSS, JS, logo
 data/                                               SQLite database (not in git)

@@ -11,6 +11,8 @@
  *   FC_DB_PATH=/tmp/fc-audit.sqlite php -r 'require "includes/functions.php"; require "tools/lib/sample_data.php"; seed_sample_data(db());'
  *   FC_DB_PATH=/tmp/fc-audit.sqlite FC_I18N_STRICT=1 php -d display_errors=1 -S 127.0.0.1:8080 &
  *   node tools/interaction-audit.js http://127.0.0.1:8080/
+ * or let it do all three (a new temporary database each run): node tools/interaction-audit.js --fresh
+ * A run that checked fewer than MIN_CHECKS things (say --skip=crawl,flows,admin) fails, so a sweep cannot pass by doing nothing.
  *
  * What it checks
  *   crawl   every public page reached from index.php (each address shape capped, see CAP): status 200, no PHP warning or
@@ -36,24 +38,26 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 /* ------------------------------------------------------------------ options ------------------------------------------------------------------ */
-const args = process.argv.slice(2);
-const baseArg = args.find(a => !a.startsWith('--'));
-if (!baseArg) {
-  console.error('Usage: node tools/interaction-audit.js <base-url> [--quick] [--skip=crawl,flows,admin] [--axe] [--inventory=<file.json>]');
-  process.exit(2);
+// Set by configure(): from the command line when run, or by tools/ui-check.js, which requires this file for its browser,
+// page and flow helpers (module.exports at the end)
+let BASE, QUICK = false, SKIP = new Set(), AXE = false, INVENTORY = null, ONLY = null, VERBOSE = false, FLOW = null;
+function configure(o) {
+  const b = String(o.base);
+  BASE = new URL(b.endsWith('/') ? b : b + '/');
+  QUICK = !!o.quick;
+  SKIP = new Set(String(o.skip || '').split(',').filter(Boolean));
+  AXE = !!o.axe;
+  INVENTORY = o.inventory || null;
+  ONLY = o.only || null; // e.g. --only=en-phone-js: the flows of one language, size and JavaScript setting
+  VERBOSE = !!o.verbose;
+  FLOW = o.flow || null; // e.g. --flow=booking: only the flow steps whose name starts with this
 }
-const opt = name => { const a = args.find(x => x === `--${name}` || x.startsWith(`--${name}=`)); return a === undefined ? null : (a.split('=')[1] ?? true); };
-const BASE = new URL(baseArg.endsWith('/') ? baseArg : baseArg + '/');
-const QUICK = !!opt('quick');
-const SKIP = new Set(String(opt('skip') || '').split(',').filter(Boolean));
-const AXE = !!opt('axe');
-const INVENTORY = opt('inventory');
-const ONLY = opt('only'); // e.g. --only=en-phone-js: the flows of one language, size and JavaScript setting
-const VERBOSE = !!opt('verbose');
-const FLOW = opt('flow'); // e.g. --flow=booking: only the flow steps whose name starts with this
 const LANGS = ['en', 'si'];
 const VIEWPORTS = { phone: { width: 390, height: 844, isMobile: true, hasTouch: true }, desktop: { width: 1440, height: 900 } };
 const CONCURRENCY = 4;
+/** The floor: a run that checked fewer things than this (everything skipped, a crawl that found nothing) fails */
+const MIN_CHECKS = 200;
+const MIN_PAGES = { full: 25, quick: 10 };
 
 /* ------------------------------------------------------------------ results ------------------------------------------------------------------ */
 const failures = [];
@@ -1098,9 +1102,14 @@ async function admin() {
 }
 
 /* ------------------------------------------------------------------ axe (optional) ------------------------------------------------------------------ */
+/** axe-core's script, from tools/node_modules (npm install in tools/); null, with a failure, when it is not installed */
+function axeSource() {
+  try { return fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { fail('[axe]', 'axe-core is not installed (cd tools && npm install)'); return null; }
+}
+
 async function axe(pages) {
-  let src;
-  try { src = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { fail('[axe]', 'axe-core is not installed (npm i axe-core)'); return; }
+  const src = axeSource();
+  if (!src) return;
   for (const lang of LANGS) for (const vp of Object.keys(VIEWPORTS)) {
     const c = { lang, vp, js: true };
     const ctx = await newContext(c);
@@ -1120,12 +1129,25 @@ async function axe(pages) {
 }
 
 /* ------------------------------------------------------------------ main ------------------------------------------------------------------ */
-(async () => {
+async function main() {
+  const args = process.argv.slice(2);
+  let baseArg = args.find(a => !a.startsWith('--'));
+  if (!baseArg && args.includes('--fresh')) baseArg = (await require('./lib/site').startSite()).base;
+  if (!baseArg) {
+    console.error('Usage: node tools/interaction-audit.js <base-url>|--fresh [--quick] [--skip=crawl,flows,admin] [--axe] [--inventory=<file.json>]');
+    process.exit(2);
+  }
+  const opt = name => { const a = args.find(x => x === `--${name}` || x.startsWith(`--${name}=`)); return a === undefined ? null : (a.split('=')[1] ?? true); };
+  configure({ base: baseArg, quick: opt('quick'), skip: opt('skip'), axe: opt('axe'), inventory: opt('inventory'), only: opt('only'), verbose: opt('verbose'), flow: opt('flow') });
   const started = Date.now();
   await launch();
   let pages = [];
   try {
-    if (!SKIP.has('crawl')) pages = await crawl();
+    if (!SKIP.has('crawl')) {
+      pages = await crawl();
+      const min = QUICK ? MIN_PAGES.quick : MIN_PAGES.full;
+      check(pages.length >= min, 'audit', `the crawl found only ${pages.length} pages (expected at least ${min})`);
+    }
     if (!SKIP.has('flows')) await flows();
     if (!SKIP.has('admin')) await admin();
     if (AXE) {
@@ -1137,6 +1159,19 @@ async function axe(pages) {
   } finally {
     await browser.close();
   }
+  // --skip=crawl,flows,admin (or a site that answers nothing) must not pass by checking nothing
+  if (!ONLY && !FLOW && checks < MIN_CHECKS) fail('audit', `only ${checks} checks ran (expected at least ${MIN_CHECKS}): nothing was really audited`);
   log(`\n${checks} checks, ${failures.length} failures, ${Math.round((Date.now() - started) / 1000)} s`);
   process.exit(failures.length ? 1 : 0);
-})();
+}
+
+if (require.main === module) main();
+
+module.exports = {
+  configure, launch, newContext, watch, pool, snapshot, visit, checkLinks, checkControls, check, fail, label, pageKey, shape,
+  go, clean, flowMenu, flowDirectory, flowBooking, pickKeys, axeSource,
+  failures, LANGS, PHP_ERROR,
+  get browser() { return browser; },
+  get checks() { return checks; },
+  get base() { return BASE; },
+};
