@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Builds the github.io preview (English at the root, Sinhala under si/) and checks the pages it saves.
 require __DIR__ . '/lib/harness.php';
 

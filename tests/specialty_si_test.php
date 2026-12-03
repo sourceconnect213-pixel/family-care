@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Sinhala specialty names (Task 12): the department editor saves name_si; Sinhala pages show it, English pages and
 // an empty name_si show the English name.
 require __DIR__ . '/lib/harness.php';

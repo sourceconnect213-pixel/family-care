@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // The remaining public pages (spec §6): services, health checks, careers, contact, IHT Academy, website pages, news,
 // article and the 404, in both languages, with every form still storing its enquiry and keeping its protections.
 // Runs the pages over HTTP with strict translations on, so a missing key shows up as an i18n-missing marker.

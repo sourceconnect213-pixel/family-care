@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins today's admin roles and doctor-login behaviour.
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';

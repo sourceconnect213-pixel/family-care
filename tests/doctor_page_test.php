@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // The doctor profile (spec §6): date chips linking to the booking page, "See more dates", the walk-in,
 // no-sessions and fee-0 paths, the 404, and escaping of admin-entered text.
 require __DIR__ . '/lib/harness.php';

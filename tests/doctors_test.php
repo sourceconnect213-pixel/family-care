@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // The doctors directory (spec §6): filter_doctors(), the page with JavaScript off, the card, and two helpers
 // the directory leans on: initials() and next_open_session().
 // Real doctors come from migration v4 (Gamage, Perera, Wijesundara, Vipulanga on the OPD; Pradeep, Kaushalya,

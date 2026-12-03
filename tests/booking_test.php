@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // The one-flow booking (spec §6): step 1 choose a time, step 2 your details, step 3 check and confirm, then the
 // confirmation, the calendar file and My booking. Rulings R18 (single-use confirm token) and R19 (RFC 5545 calendar).
 // The 32-process race test lives in regression_booking_test.php (R3) and runs with the "booking" filter too.

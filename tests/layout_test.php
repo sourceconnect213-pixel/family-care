@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins the page chrome every public page shares (spec §5): the one-row header, the menu sheet,
 // the footer and the phone bottom bar, in English and Sinhala; plus the alert icons from render_flash().
 require __DIR__ . '/lib/harness.php';

@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /** HTTP helpers: start_server(), Client (cookie jar, no redirects) and Response. */
 
 final class Response

@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Not a *_test.php file. Builds a database as it was at schema version N, or upgrades it the way
 // production does (db() runs db_migrate()) and prints what is in it as JSON.
 // Usage: php upgrade_scenario.php build <N>   |   php upgrade_scenario.php upgrade      (FC_DB_PATH = the database)

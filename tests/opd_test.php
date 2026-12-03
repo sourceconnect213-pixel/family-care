@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // OPD, department and timetable pages (spec §6, §8a), over HTTP with JavaScript out of the picture.
 // The page clock is fixed with FC_NOW (honoured only for a database under the system temp directory, see page_now()),
 // one server per moment, against the real walk-in roster (migration v4):

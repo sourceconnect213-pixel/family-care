@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Items carried into the quality sweep (Task 14): the page clock guard, the home services list, the bottom bar's
 // landmark and the bare book.php redirect.
 require __DIR__ . '/lib/harness.php';

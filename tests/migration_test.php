@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins schema version 8: fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';

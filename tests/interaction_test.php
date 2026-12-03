@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Interaction audit pins (Task 11b, ruling R21): what the browser audit (tools/interaction-audit.js) found and fixed,
 // pinned over HTTP where HTTP can see it. Not-found pages and the bare book.php, one price format, focus on what the
 // page has to say after a send, busy labels on every submit button, phone-friendly fields, whole-card links without a

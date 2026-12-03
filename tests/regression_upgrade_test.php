@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins: a database built at any older schema version keeps its bookings, admins and doctors when upgraded.
 require __DIR__ . '/lib/harness.php';
 

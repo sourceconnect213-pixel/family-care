@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * Builds a read-only preview of the website (public pages, admin panel and doctor portal)
  * as plain HTML files, for GitHub Pages or any static host.

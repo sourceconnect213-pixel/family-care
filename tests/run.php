@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * Runs the tests: php tests/run.php [filter]
  * Every tests/*_test.php whose name contains the filter runs in its own PHP process

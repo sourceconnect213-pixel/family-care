@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * Page sweep (redesign Task 14): php tools/check-pages.php [--list]
  *
@@ -16,7 +17,6 @@
  * ({"public": [...], "admin": [...], "portal": [...]}) for tools/ui-check.js and checks nothing.
  */
 
-if (PHP_SAPI !== 'cli') exit(1);
 $listOnly = in_array('--list', $argv, true);
 $root = dirname(__DIR__);
 

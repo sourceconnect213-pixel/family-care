@@ -795,17 +795,13 @@ function breadcrumbs(array $items): string
 
 /**
  * The page clock: time(), except that tests may fix it with the FC_NOW environment variable (a Unix time).
- * It is honoured only when FC_DB_PATH names a database inside the system temp directory (tests/run.php uses a
- * scratch database there), so a production request can never move the clock.
+ * It is honoured only on a scratch database (db_is_scratch(): FC_DB_PATH inside the system temp directory, where
+ * tests/run.php puts one), so a production request can never move the clock.
  */
 function page_now(): int
 {
     $fixed = getenv('FC_NOW');
-    $db = (string)getenv('FC_DB_PATH');
-    if ($fixed === false || !ctype_digit($fixed) || $db === '') return time();
-    $dir = realpath(dirname($db));
-    $tmp = realpath(sys_get_temp_dir());
-    return ($dir !== false && $tmp !== false && ($dir === $tmp || str_starts_with($dir, $tmp . DIRECTORY_SEPARATOR))) ? (int)$fixed : time();
+    return ($fixed !== false && ctype_digit($fixed) && db_is_scratch()) ? (int)$fixed : time();
 }
 
 /** Weekly duty roster for walk-in doctors: [weekday => [[schedule + doctor_name], ...]] ordered Mon..Sun */

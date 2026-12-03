@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins today's public forms: consent, spam trap, what is stored in the inbox, and CV uploads.
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';

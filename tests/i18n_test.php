@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins the language layer: language choice and cookie, t()/tn() lookup order, date/time names, lang_url, strict mode.
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';

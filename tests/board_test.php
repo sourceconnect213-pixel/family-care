@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // The "Today at F Care" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
 // using the real seeded roster (migration v4) and the demo channelling doctor (16:00–19:00 every day).
 //   Gamage    every day 17:00–21:00          Perera  Mon, Tue 08:00–17:00; Fri 14:00–17:00

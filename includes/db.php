@@ -34,6 +34,22 @@ function db_is_sqlite(): bool
     return DB_DRIVER !== 'mysql';
 }
 
+/**
+ * True when the active database is a throwaway SQLite file inside the system temp directory (tests/run.php,
+ * tools/check-pages.php and tools/build-preview.php use one). The live site's database never is, so test-only
+ * behaviour (a fixed clock, sample data) can never reach it.
+ */
+function db_is_scratch(): bool
+{
+    $inTemp = function (string $path): bool {
+        $dir = $path === '' ? false : realpath(dirname($path));
+        $tmp = realpath(sys_get_temp_dir());
+        return $dir !== false && $tmp !== false && ($dir === $tmp || str_starts_with($dir, $tmp . DIRECTORY_SEPARATOR));
+    };
+    // Both the database this process opened and the FC_DB_PATH it would pass on must be scratch files
+    return db_is_sqlite() && $inTemp(DB_SQLITE_PATH) && $inTemp((string)getenv('FC_DB_PATH'));
+}
+
 function db_migrate(PDO $pdo): void
 {
     $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';

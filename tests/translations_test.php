@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Admin -> Translations (Task 13): main admin only; saving changes the public Sinhala page; reset restores the file text.
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';

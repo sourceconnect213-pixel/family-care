@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Pins photo saving: resized variants, format kept, metadata dropped, path safety, and the admin upload.
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';

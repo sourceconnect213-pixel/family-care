@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Not a *_test.php file. Books one appointment and prints the result as JSON.
 // Usage: php book_once.php <schedule id> <date> <index>   (FC_DB_PATH selects the database)
 require dirname(__DIR__, 2) . '/includes/functions.php';

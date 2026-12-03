@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * Tiny test harness: test(), assert_*(), and a shutdown summary that sets the exit code.
  * Each tests/*_test.php file is run in its own process by tests/run.php.

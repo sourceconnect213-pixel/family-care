@@ -58,7 +58,7 @@ No database server is needed: data is stored in `data/family_care.sqlite`, creat
 
 ## Put it online (cPanel)
 
-1. Upload all files to `public_html` (or a sub-folder).
+1. Upload the website files to `public_html` (or a sub-folder). Do **not** upload `tests/`, `tools/`, `docs/` or `.github/`: they are for development and checks only. (If `tests/`, `tools/` or `docs/` are uploaded by mistake they are still blocked: each has a deny-all `.htaccess`, and every test and tool script answers 404 unless run from the command line. `.github/` holds no PHP.)
 2. Make sure `data/` and `uploads/doctors/` are writable by PHP (permissions 755 or 775).
 3. Open `https://your-domain/admin/` and create the **main admin** account. That setup page only works once.
 4. In **Hospital settings**, replace the placeholder phone numbers, email, address and Google Maps link.

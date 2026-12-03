@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * Sample data shared by the preview builder and the tests.
  * Needs includes/functions.php loaded. SMS stays off, so no real message is ever sent.
@@ -10,6 +11,10 @@ const SAMPLE_LONG_URL = 'https://example.org/health-information/patient-leaflets
 /** @return array{demo_doctor_id:int, admin:array, staff:array, doctor:array} */
 function seed_sample_data(PDO $pdo): array
 {
+    // Sample data includes a main admin with a published password: it must never reach a real database
+    if (!db_is_scratch()) {
+        throw new RuntimeException('seed_sample_data() only runs on a scratch database in the temp directory (FC_DB_PATH under ' . sys_get_temp_dir() . ').');
+    }
     $pdo->prepare("INSERT INTO admins (username, name, password_hash, created_at, role, last_login_at) VALUES (?,?,?,?, 'main', ?)")
         ->execute(['admin', 'Main admin', password_hash('preview-only', PASSWORD_DEFAULT), date('Y-m-d H:i:s'), date('Y-m-d H:i:s')]);
     $pdo->prepare("INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?, 'staff')")
