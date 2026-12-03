@@ -44,9 +44,7 @@ function follow(Client $c, Response $r, string $dir): Response
 }
 
 test('staff are sent away from main-admin-only pages with a message', function () use ($base, $seed) {
-    $pages = ['settings.php', 'sms.php', 'doctor_accounts.php'];
-    // TODO(Task 13): add 'translations.php' to $pages once admin/translations.php exists (ruling R4).
-    echo "SKIP admin/translations.php (does not exist until Task 13)\n";
+    $pages = ['settings.php', 'sms.php', 'doctor_accounts.php', 'translations.php'];
     $staff = admin_client($base, $seed['staff']);
     foreach ($pages as $page) {
         $r = $staff->get("admin/$page");

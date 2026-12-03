@@ -29,6 +29,7 @@ function admin_header(string $title, string $active = ''): void
         'Settings' => [
             'settings'     => ['settings.php', 'Hospital settings', 'main'],
             'sms'          => ['sms.php', 'SMS messages', 'main'],
+            'translations' => ['translations.php', 'Translations', 'main'],
             'account'      => ['account.php', ($admin['role'] ?? '') === 'main' ? 'Staff accounts' : 'My account'],
         ],
     ];
