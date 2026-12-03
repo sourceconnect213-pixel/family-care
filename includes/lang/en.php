@@ -423,6 +423,13 @@ $s = [
     'ticket.copied_label' => 'Copied',
     'ticket.copied' => 'Reference {ref} copied.',
     'ticket.copy_failed' => 'Could not copy. Your reference is {ref}.',
+    // Online preview (tools/build-preview.php)
+    'preview.label'         => 'Preview',
+    'preview.note'          => 'with sample data. Nothing you type is saved. Booking, the admin panel and doctor logins work on the live site.',
+    'preview.website'       => 'Website',
+    'preview.admin'         => 'Admin panel',
+    'preview.portal'        => 'Doctor portal',
+    'preview.alert'         => 'This is a preview, so nothing is saved. On the live site this button works.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

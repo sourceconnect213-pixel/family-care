@@ -73,12 +73,23 @@ php -S localhost:8080
 
 Then open http://localhost:8080, http://localhost:8080/admin and http://localhost:8080/portal.
 
+## The redesign, two languages and photos
+
+The public site was redesigned in phase 1: a white and royal-blue look, red used only for channelling and emergency actions, a mobile-first layout with a phone bottom bar, and a home page built around the live channelling board. The admin panel and doctor portal keep their own look and are always in English.
+
+**Two languages.** Every public page is in English and Sinhala. The language switch in the header (`?lang=si` or `?lang=en`) remembers the visitor's choice in a cookie. English text lives in `includes/lang/en.php` (the list of keys); Sinhala is in `includes/lang/si.php`; anything missing in Sinhala falls back to English. SMS messages are always English.
+
+**Admin → Settings → Translations.** The main admin reviews the Sinhala wording here: search for a text, edit the Sinhala, and mark it reviewed (or filter to what is not yet reviewed). Edits are saved in the database and override `si.php` without a code change. Keep every `{placeholder}` (for example `{ref}` or `{n}`) exactly as in English, because the site fills those in; a translation that drops or renames one is rejected. Specialty names in Sinhala are edited in Admin → Specialties.
+
+**Photos.** There is no stock photography in the code. Add real photos through the admin panel: the home page and About photos in Admin → Website → Home page (with alternative text), a doctor's photo in Admin → Doctors (or by the doctor in the portal profile). Uploads are checked as real images and kept in `uploads/` (not in git). Until a photo is added the site shows a clean placeholder.
+
 ## Checks
 
 Every push runs these in GitHub Actions (job `checks` in `.github/workflows/preview.yml`); the preview is only published when they all pass. To run them yourself (PHP 8.1+ with pdo_sqlite, gd, curl and mbstring):
 
 ```bash
-php tests/run.php                 # unit and HTTP tests, each file on its own temporary database
+php tests/run.php                 # unit and HTTP tests, each file on its own temporary database; includes the preview build
+                                  # and the database upgrade from every earlier version (1 to 7)
 php tools/check-pages.php         # every page in English and Sinhala, admin and portal: status, PHP warnings,
                                   # missing translations, broken links, images without alt, English left on Sinhala pages
 ```
@@ -95,11 +106,11 @@ Each sweep builds its own fresh sample site on a temporary database (the real `d
 
 ## Online preview (github.io)
 
-`tools/build-preview.php` builds a read-only copy of the whole site (public pages, admin panel and doctor portal) with sample data, as plain HTML. Nothing typed into the preview is saved. The GitHub Actions workflow `.github/workflows/preview.yml` publishes it to GitHub Pages on every push and once a day.
+`tools/build-preview.php` builds a read-only copy of the whole site (public pages, admin panel and doctor portal) with sample data, as plain HTML. The public pages are built in both languages: English at the root (`index.html`) and Sinhala under `si/` (`si/index.html`); the language switch jumps between the two, and the admin panel and doctor portal exist only in English. Nothing typed into the preview is saved. The GitHub Actions workflow `.github/workflows/preview.yml` publishes it to GitHub Pages on every push and once a day.
 
 One-time setup: on GitHub open the repository's **Settings → Pages**, and under "Build and deployment" set **Source** to **GitHub Actions**. On a free GitHub account the repository must be public for Pages to work. The preview address will be `https://<github-username>.github.io/<repository-name>/`.
 
-To build it yourself: `php tools/build-preview.php _site`, then open `_site/index.html`.
+To build it yourself: `php tools/build-preview.php _site`, then open `_site/index.html` (or `_site/si/index.html`). `tests/preview_test.php` builds it and checks that no `.php` link or build-server address is left and that the Sinhala pages stay inside `si/`.
 
 ## How appointment numbers work
 

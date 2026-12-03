@@ -102,6 +102,7 @@ function map_url(string $path): ?string
         'admin/leaves.php'       => 'admin/leaves.html',
         'admin/specialties.php'  => 'admin/specialties.html',
         'admin/settings.php'     => 'admin/settings.html',
+        'admin/translations.php' => 'admin/translations.html',
         'admin/sms.php'          => 'admin/sms.html',
         'admin/account.php'      => 'admin/account.html',
         'portal/'                => 'portal/index.html',
@@ -131,10 +132,12 @@ function relative(string $target, string $pageDir): string
     return ($pageDir === '' ? '' : '../') . $target;
 }
 
+// {ROOT}: from the page to its own language's site root ('' in en/ and si/, '../' in admin/ and portal/);
+// {BASE}: from the page to the English root (where admin/ and portal/ live); {LANG}: the page's language code
 $banner = <<<HTML
-<div class="fc-preview" role="note">
-  <span><strong>Preview</strong> with sample data. Nothing you type is saved. Booking, the admin panel and doctor logins work on the live site.</span>
-  <span><a href="{ROOT}index.html">Website</a> <a href="{ROOT}admin/index.html">Admin panel</a> <a href="{ROOT}portal/index.html">Doctor portal</a></span>
+<div class="fc-preview" role="note" lang="{LANG}">
+  <span><strong>{LABEL}</strong> {NOTE}</span>
+  <span><a href="{ROOT}index.html">{WEBSITE}</a> <a href="{BASE}admin/index.html">{ADMIN}</a> <a href="{BASE}portal/index.html">{PORTAL}</a></span>
 </div>
 <style>
 .fc-preview{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#06164A;color:#fff;font:15px/1.4 "Source Sans 3",system-ui,sans-serif;padding:10px 14px;border-radius:8px;border-left:5px solid #E30613;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -156,32 +159,63 @@ document.addEventListener('submit', function (e) {
   if (f.querySelector('input[name=password]') && !f.querySelector('input[name=current]') && /\/admin\//.test(location.pathname)) { location.href = root + 'admin/index.html'; return; }
   if (f.querySelector('input[name=password]') && !f.querySelector('input[name=current]') && /\/portal\//.test(location.pathname)) { location.href = root + 'portal/index.html'; return; }
   if (f.querySelector('input[name=schedule]') && f.querySelector('input[name=patient_name]') && !/\/admin\//.test(location.pathname)) { location.href = root + 'booking-preview.html'; return; }
-  alert('This is a preview, so nothing is saved. On the live site this button works.');
+  alert({ALERT});
 }, true);
 window.fcPreviewChange = function (el) { var f = el.form; if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', {cancelable: true})); };
 </script>
 HTML;
 
-function save_page(string $html, string $target): void
+/**
+ * Where a link goes, as seen from the saved page. $mapped is a root path of the English preview ('doctors.html',
+ * 'admin/index.html#x'). Public pages and files keep to the language of the link ($toLang); admin and portal pages
+ * exist only in English. $outDir is the folder the saved page lives in ('', 'si', 'admin', 'portal').
+ */
+function preview_link(string $mapped, string $outDir, string $toLang): string
 {
-    global $out, $banner;
-    $dir = dirname($target) === '.' ? '' : dirname($target);
-    $html = preg_replace_callback('/\b(href|action)="([^"]*)"/', function ($m) use ($dir) {
+    $english = str_starts_with($mapped, 'admin/') || str_starts_with($mapped, 'portal/');
+    $dest = ($toLang === 'si' && !$english ? 'si/' : '') . $mapped;
+    if ($outDir === '') return $dest;
+    return str_starts_with($dest, $outDir . '/') ? substr($dest, strlen($outDir) + 1) : '../' . $dest;
+}
+
+/** Saves one page. $lang 'si' saves it under si/ (fetched with ?lang=si); admin and portal pages are always English. */
+function save_page(string $html, string $target, string $lang = 'en'): void
+{
+    global $out, $banner, $base;
+    $phpDir = dirname($target) === '.' ? '' : dirname($target); // the folder the PHP page lives in, links resolve from here
+    $outDir = $lang === 'si' ? 'si' : $phpDir;
+    $html = preg_replace_callback('/\b(href|action)="([^"]*)"/', function ($m) use ($phpDir, $outDir, $lang) {
         $url = html_entity_decode($m[2]);
         if (preg_match('#^(https?:|mailto:|tel:|\#|data:)#', $url) || str_contains($url, 'assets/') || str_contains($url, 'uploads/')) return $m[0];
-        $mapped = map_url(resolve($url, $dir));
+        $mapped = map_url(resolve($url, $phpDir));
         if ($mapped === null) return $m[0];
-        return $m[1] . '="' . htmlspecialchars(relative($mapped, $dir), ENT_QUOTES) . '"';
+        // the language switch (lang_url) says which language it leads to; every other link keeps this page's language
+        parse_str((string)parse_url($url, PHP_URL_QUERY), $q);
+        $toLang = ($q['lang'] ?? '') === 'si' ? 'si' : (($q['lang'] ?? '') === 'en' ? 'en' : $lang);
+        return $m[1] . '="' . htmlspecialchars(preview_link($mapped, $outDir, $toLang), ENT_QUOTES) . '"';
     }, $html);
+    if ($outDir === 'si') { // files shared by every page sit in the English root, one level up
+        $html = preg_replace('#\b(href|src|srcset|poster|data-src)="(assets/|uploads/)#', '$1="../$2', $html);
+        $html = preg_replace('#url\((["\']?)(assets/|uploads/)#', 'url($1../$2', $html);
+    }
     $html = str_replace('onchange="this.form.submit()"', 'onchange="fcPreviewChange(this)"', $html);
     $html = preg_replace('/<form(?![^>]*novalidate)/', '<form novalidate', $html); // let the preview handle every button
-    global $base;
     $html = str_replace($base, 'https://your-website/', $html); // full addresses (e.g. the doctor portal link) shouldn't show the build server
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);
     $html = str_replace('</head>', '<meta name="robots" content="noindex, nofollow">' . "\n</head>", $html);
-    $html = preg_replace('#<body([^>]*)>#', '<body$1>' . str_replace('{ROOT}', $dir === '' ? '' : '../', $banner), $html, 1);
-    @mkdir(dirname("$out/$target"), 0777, true);
-    file_put_contents("$out/$target", $html);
+    $note = in_lang($lang, fn() => [t('preview.label'), t('preview.note'), t('preview.website'), t('preview.admin'), t('preview.portal'), t('preview.alert')]);
+    $banner2 = strtr($banner, [
+        '{ROOT}' => $outDir === 'admin' || $outDir === 'portal' ? '../' : '',
+        '{BASE}' => $outDir === '' ? '' : '../',
+        '{LANG}' => $lang,
+        '{LABEL}' => htmlspecialchars($note[0]), '{NOTE}' => htmlspecialchars($note[1]),
+        '{WEBSITE}' => htmlspecialchars($note[2]), '{ADMIN}' => htmlspecialchars($note[3]), '{PORTAL}' => htmlspecialchars($note[4]),
+        '{ALERT}' => json_encode($note[5], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP),
+    ]);
+    $html = preg_replace('#<body([^>]*)>#', '<body$1>' . str_replace('$', '\$', $banner2), $html, 1);
+    $file = $outDir === 'si' ? "si/$target" : $target;
+    @mkdir(dirname("$out/$file"), 0777, true);
+    file_put_contents("$out/$file", $html);
 }
 
 /* ---------- 4. crawl ---------- */
@@ -189,17 +223,32 @@ function save_page(string $html, string $target): void
 $docIds = array_map(fn($d) => (int)$d['id'], doctors());
 $specIds = array_map(fn($s) => (int)$s['id'], specialties());
 
-foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'health-checks.php', 'careers.php', 'contact.php', 'academy.php'] as $p) save_page(fetch($p), map_url($p));
-foreach (specialties_in_use() as $sp) save_page(fetch('specialty.php?id=' . (int)$sp['id']), 'dept-' . (int)$sp['id'] . '.html');
-foreach ($specIds as $s) {
-    save_page(fetch("doctors.php?specialty=$s"), "doctors-$s.html");
-    save_page(fetch("timetable.php?specialty=$s"), "timetable-$s.html");
+/** The calendar file's event id ends in the build server's address; the preview must not carry it */
+function ics_clean(string $ics): string
+{
+    return preg_replace('/127\.0\.0\.1(:\d+)?/', 'preview.invalid', $ics);
 }
-foreach ($docIds as $id) save_page(fetch("doctor.php?id=$id"), "doctor-$id.html");
-foreach (['services.php', 'news.php'] as $p) save_page(fetch($p), map_url($p));
-foreach (pages() as $pg) save_page(fetch('page.php?slug=' . urlencode($pg['slug'])), map_url('page.php?slug=' . $pg['slug']));
-$postIds = array_map(fn($p) => (int)$p['id'], posts());
-foreach ($postIds as $id) save_page(fetch("post.php?id=$id"), "post-$id.html");
+
+/** Fetches a public page; Sinhala pages come from the same site with ?lang=si */
+function fetch_lang(string $url, string $lang, ?string $jar = null): string
+{
+    return fetch($lang === 'si' ? $url . (str_contains($url, '?') ? '&' : '?') . 'lang=si' : $url, $jar);
+}
+
+// Every public page is built twice: English at the root, Sinhala under si/ (admin and portal stay English)
+foreach (['en', 'si'] as $lang) {
+    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'health-checks.php', 'careers.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
+    foreach (specialties_in_use() as $sp) save_page(fetch_lang('specialty.php?id=' . (int)$sp['id'], $lang), 'dept-' . (int)$sp['id'] . '.html', $lang);
+    foreach ($specIds as $s) {
+        save_page(fetch_lang("doctors.php?specialty=$s", $lang), "doctors-$s.html", $lang);
+        save_page(fetch_lang("timetable.php?specialty=$s", $lang), "timetable-$s.html", $lang);
+    }
+    foreach ($docIds as $id) save_page(fetch_lang("doctor.php?id=$id", $lang), "doctor-$id.html", $lang);
+    foreach (['services.php', 'news.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
+    foreach (pages() as $pg) save_page(fetch_lang('page.php?slug=' . urlencode($pg['slug']), $lang), map_url('page.php?slug=' . $pg['slug']), $lang);
+    $postIds = array_map(fn($p) => (int)$p['id'], posts());
+    foreach ($postIds as $id) save_page(fetch_lang("post.php?id=$id", $lang), "post-$id.html", $lang);
+}
 
 // Sample booking (demo doctor): step 2 is the preview's book page; review, then confirm with the single-use token
 $patientJar = "$tmp/patient.txt";
@@ -215,7 +264,12 @@ if (preg_match('/book\.php\?schedule=(\d+)&amp;date=([\d-]+)/', $stepOne, $m)) {
     }
     $ref = $pdo->query("SELECT ref FROM appointments ORDER BY id DESC LIMIT 1")->fetchColumn();
     save_page(fetch("booking.php?ref=$ref&new=1", $patientJar), 'booking-preview.html');
-    file_put_contents("$out/booking-preview.ics", fetch("ics.php?ref=$ref", $patientJar)); // "Add to calendar" on the sample booking
+    file_put_contents("$out/booking-preview.ics", ics_clean(fetch("ics.php?ref=$ref", $patientJar))); // "Add to calendar" on the sample booking
+    // the same pages in Sinhala (?lang=si also switches the cookie in this jar, which nothing after this point uses)
+    save_page(fetch("book.php?schedule={$m[1]}&date={$m[2]}&lang=si", $patientJar), 'book-preview.html', 'si');
+    save_page(fetch("booking.php?ref=$ref&new=1&lang=si", $patientJar), 'booking-preview.html', 'si');
+    @mkdir("$out/si", 0777, true);
+    file_put_contents("$out/si/booking-preview.ics", ics_clean(fetch("ics.php?ref=$ref&lang=si", $patientJar)));
 }
 
 // Admin panel
@@ -223,7 +277,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'account', 'inbox', 'packages', 'vacancies', 'courses'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'packages', 'vacancies', 'courses'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");

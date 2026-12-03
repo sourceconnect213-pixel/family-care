@@ -372,7 +372,7 @@ test('the preview copies the self-hosted digit fonts (fc-base.css loads ../fonts
     assert_contains($src, "'assets/fonts'");
     assert_contains((string)file_get_contents("$root/assets/css/fc-base.css"), 'url(../fonts/fc-digits-400.woff2)');
     assert_contains($src, "'ics.php'                => 'booking-preview.ics',"); // "Add to calendar" was an unmapped ics.php link
-    assert_contains($src, 'file_put_contents("$out/booking-preview.ics", fetch("ics.php?ref=$ref", $patientJar));');
+    assert_contains($src, 'file_put_contents("$out/booking-preview.ics", ics_clean(fetch("ics.php?ref=$ref", $patientJar)));');
 });
 
 test('a date chip is named by what it shows ("Tue 1 Dec 4.00 pm"), so voice control finds it (WCAG 2.5.3, axe label-content-name-mismatch)', function () use ($base, $demo) {
