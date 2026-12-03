@@ -115,3 +115,20 @@ test('unknown keys are refused and CSRF is required', function () use ($base, $s
     $r = $c->post('admin/translations.php', ['csrf' => 'bad', 'action' => 'save', 'tkey' => 'nav.home', 'si' => 'NOCSRF']);
     assert_not_contains(tr_public($base), 'NOCSRF');
 });
+
+test('a Sinhala value that drops a {placeholder} of the English text is refused with a clear error', function () use ($base, $seed) {
+    $c = tr_login($base, $seed['admin']);
+    $before = tr_reviewed();
+    // footer.iht: 'The {academy} trains nurses, carers and health workers at {hospital}.'
+    $r = tr_post($c, 'save', 'footer.iht', '{academy} DROPPED');
+    assert_same(302, $r->code);
+    assert_same(0, (int)db()->query("SELECT COUNT(*) FROM translations WHERE tkey = 'footer.iht'")->fetchColumn(), 'nothing saved');
+    assert_same($before, tr_reviewed());
+    $page = $c->get('admin/translations.php')->body;
+    assert_contains($page, 'Not saved: the Sinhala text for footer.iht must keep {hospital}');
+    assert_not_contains(tr_public($base), 'DROPPED');
+    // Every placeholder kept, in any order: saved
+    tr_post($c, 'save', 'footer.iht', '{hospital} KEPT {academy}');
+    assert_contains(tr_public($base), 'KEPT');
+    tr_post($c, 'reset', 'footer.iht');
+});

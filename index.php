@@ -16,7 +16,7 @@ $cheapest = db()->query('SELECT MIN(price) FROM packages WHERE active = 1')->fet
 $checksFrom = $cheapest !== null && $cheapest !== false ? fmt_price((float)$cheapest) : null;
 
 // Photos (§8a): the home photo closes up when there is none; About falls back to the logo on a wash panel
-$heroPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), '(min-width: 64rem) 36rem, calc(100vw - 2rem)');
+$heroPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), '(min-width: 64rem) 36rem, calc(100vw - 2rem)', eager: true); // above the fold
 $aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), '(min-width: 64rem) 32rem, calc(100vw - 2rem)');
 
 // Specialists: channelling doctors (walk-in OPD doctors are on the board), with their next open session
@@ -28,8 +28,9 @@ $when = 'session_when';
 
 // Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
 $opdId = opd_specialty_id();
-$specialtiesInUse = specialties_in_use();
-$specialtyCount = count(array_filter($specialtiesInUse, fn($s) => (int)$s['id'] !== $opdId));
+// The OPD has its own link and board; "medical services" lists the specialist departments only
+$specialtiesInUse = array_values(array_filter(specialties_in_use(), fn($s) => (int)$s['id'] !== $opdId));
+$specialtyCount = count($specialtiesInUse);
 
 $about = get_page('about');
 $aboutFirst = $about ? trim(preg_split('/\n\s*\n/', trim((string)$about['body']))[0] ?? '') : '';

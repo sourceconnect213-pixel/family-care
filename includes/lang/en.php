@@ -27,6 +27,7 @@ $s = [
     'chrome.description'    => 'Channel a doctor at {hospital}. See who is on duty, check doctor times and book your appointment number online.',
     'chrome.emergency'      => 'Emergency, 24 hours',
     'chrome.emergency_call' => 'Emergency call',
+    'chrome.bottom_bar'     => 'Quick links',
     'chrome.session_expired' => 'Your session expired. Go back, refresh the page and try again.',
     'footer.call_us'        => 'Call us',
     'footer.phone_main'     => 'Channelling and enquiries',

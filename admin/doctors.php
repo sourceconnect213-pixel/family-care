@@ -33,7 +33,7 @@ admin_header('Doctors & sessions', 'doctors');
   <?php if (!$list): ?>
     <p class="muted">No doctors yet. Add your first doctor to start taking bookings.</p>
   <?php else: ?>
-  <table class="table">
+  <div class="table-scroll"><table class="table">
     <thead><tr><th></th><th>Doctor</th><th>Weekly sessions</th><th>Fee</th><th>On website</th><th>Doctor login</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $d): $sch = doctor_schedules((int)$d['id'], false); ?>
@@ -63,7 +63,7 @@ admin_header('Doctors & sessions', 'doctors');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 <?php admin_footer(); ?>

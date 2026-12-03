@@ -87,7 +87,7 @@ admin_header($short . ' Academy', 'courses');
 <section class="panel">
   <h2>Courses</h2>
   <p class="muted">Course applications arrive in the <a href="inbox.php?kind=course">Inbox</a>. To post <?= e($short) ?> news, write an article in <a href="posts.php">Health tips &amp; news</a> and choose the type "<?= e($short) ?> Academy news".</p>
-  <table class="table">
+  <div class="table-scroll"><table class="table">
     <thead><tr><th>Course</th><th>Level</th><th>Duration</th><th>Intake</th><th>On website</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $c): ?>
@@ -101,7 +101,7 @@ admin_header($short . ' Academy', 'courses');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
 </section>
 <section class="panel">
   <h2>Academy details</h2>

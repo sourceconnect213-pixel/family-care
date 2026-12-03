@@ -59,7 +59,7 @@ admin_header('Careers: vacancies', 'vacancies');
 <section class="panel">
   <p class="muted">Applications (with CVs) arrive in the <a href="inbox.php?kind=job">Inbox</a>. With no open vacancies, the Careers page still takes applications for the talent pool.</p>
   <?php if (!$list): ?><p class="muted">No vacancies yet.</p><?php else: ?>
-  <table class="table">
+  <div class="table-scroll"><table class="table">
     <thead><tr><th>Job</th><th>Department</th><th>Closes</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $v): $closed = $v['closing_date'] && $v['closing_date'] < date('Y-m-d'); ?>
@@ -72,7 +72,7 @@ admin_header('Careers: vacancies', 'vacancies');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 <?php admin_footer(); ?>

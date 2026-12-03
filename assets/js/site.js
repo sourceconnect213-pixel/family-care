@@ -266,17 +266,24 @@ document.addEventListener('DOMContentLoaded', function () {
 (function () {
   var busy = [];
 
+  // If no new page has come after this long (the connection dropped, the visitor pressed Stop), the button comes back
+  // so they can send again. A second booking confirm is safe: the server's single-use token books only once (R18).
+  var GIVE_BACK_MS = 15000;
+
+  function restore(s) {
+    clearTimeout(s.timer);
+    s.form.removeAttribute('data-sending');
+    if (s.copy) s.copy.remove();
+    s.buttons.forEach(function (b) { b.disabled = false; });
+    if (s.button) {
+      s.button.innerHTML = s.html;
+      s.button.removeAttribute('aria-busy');
+      s.button.style.minWidth = '';
+    }
+  }
+
   function reset() {
-    busy.splice(0).forEach(function (s) {
-      s.form.removeAttribute('data-sending');
-      if (s.copy) s.copy.remove();
-      s.buttons.forEach(function (b) { b.disabled = false; });
-      if (s.button) {
-        s.button.innerHTML = s.html;
-        s.button.removeAttribute('aria-busy');
-        s.button.style.minWidth = '';
-      }
-    });
+    busy.splice(0).forEach(restore);
   }
 
   document.addEventListener('submit', function (e) {
@@ -289,6 +296,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var button = e.submitter && e.submitter.form === form ? e.submitter : null;
     var s = { form: form, button: button, html: button ? button.innerHTML : '', copy: null, buttons: [] };
     busy.push(s);
+    s.timer = setTimeout(function () {
+      var i = busy.indexOf(s);
+      if (i !== -1) restore(busy.splice(i, 1)[0]);
+    }, GIVE_BACK_MS);
     if (!button) return;
     // A disabled button is left out of what the form sends, so its name=value (action=confirm) goes in a hidden copy
     if (button.name) {

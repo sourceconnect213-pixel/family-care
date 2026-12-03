@@ -27,7 +27,7 @@ $walkinById = array_column($walkin, null, 'id');
 $roster = $walkin ? duty_roster($specId) : [];
 $todayW = (int)date('w', $now);
 $highlights = lines($spec['highlights']);
-$bannerImg = photo_img($spec['image'], 'site', '', '100vw'); // decorative: the heading says what the page is about; '' when there is no photo
+$bannerImg = photo_img($spec['image'], 'site', '', '100vw', eager: true); // decorative: the heading says what the page is about; '' when there is no photo
 $phone = trim((string)$spec['phone']) !== '' ? $spec['phone'] : setting('phone');
 $hospital = setting('hospital_name');
 $title = $isOpd ? t('opd.title') : $specName;

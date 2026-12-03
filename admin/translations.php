@@ -21,6 +21,16 @@ if (is_post()) {
     if ($action === 'save') {
         $si = trim(str_replace("\r\n", "\n", (string)($_POST['si'] ?? '')));
         $si = mb_substr($si, 0, 2000);
+        // {name} parts are replaced by real values (the hospital's name, a count): a Sinhala text without one would
+        // show the page without that value, so it is refused (an empty value is fine: the English text is used)
+        preg_match_all('/\{[a-z_]+\}/', $en[$key], $m);
+        $lost = array_values(array_filter(array_unique($m[0]), fn($p) => !str_contains($si, $p)));
+        if ($si !== '' && $lost) {
+            flash('error', 'Not saved: the Sinhala text for ' . $key . ' must keep ' . implode(', ', $lost)
+                . ' exactly as in the English text (it is replaced by the real value on the website). Add '
+                . (count($lost) === 1 ? 'it' : 'them') . ' and save again.');
+            redirect($back);
+        }
         $pdo->prepare('DELETE FROM translations WHERE tkey = ?')->execute([$key]);
         $pdo->prepare('INSERT INTO translations (tkey, si, reviewed, updated_at) VALUES (?,?,1,?)')
             ->execute([$key, $si === '' ? null : $si, $now]);

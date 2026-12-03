@@ -55,7 +55,7 @@ admin_header('Health check packages', 'packages');
 <p><a class="btn btn--red" href="packages.php?new=1">Add a package</a> <a class="btn btn--ghost" href="../health-checks.php" target="_blank" rel="noopener">View page</a></p>
 <section class="panel">
   <p class="muted">Patients see these on the Health checks page and can send a request. Requests arrive in the <a href="inbox.php?kind=health_check">Inbox</a>.</p>
-  <table class="table">
+  <div class="table-scroll"><table class="table">
     <thead><tr><th>Package</th><th>Price</th><th>Tests</th><th>On website</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $p): ?>
@@ -68,6 +68,6 @@ admin_header('Health check packages', 'packages');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
 </section>
 <?php admin_footer(); ?>

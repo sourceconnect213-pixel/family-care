@@ -77,7 +77,7 @@ admin_header('SMS messages', 'sms');
   <?php if (!$log): ?>
     <p class="muted">No messages yet. Messages appear here once SMS is switched on and patients book.</p>
   <?php else: ?>
-  <div class="table-scroll">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="SMS messages sent">
   <table class="table">
     <thead><tr><th>Time</th><th>To</th><th>Type</th><th>Message</th><th>Result</th></tr></thead>
     <tbody>

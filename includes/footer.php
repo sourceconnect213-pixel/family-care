@@ -103,10 +103,10 @@ $fcPages[] = ['contact.php', t('nav.contact')];
 <?php if (isset($bottomBar)): ?>
 <?= $bottomBar ?>
 <?php else: ?>
-<div class="bottom-bar">
+<nav class="bottom-bar" aria-label="<?= e(t('chrome.bottom_bar')) ?>">
   <a class="btn btn--red" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
   <a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a>
-</div>
+</nav>
 <?php endif; ?>
 <script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>
 </body>

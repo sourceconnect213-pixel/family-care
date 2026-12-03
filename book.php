@@ -42,7 +42,7 @@ $notFound = function (): never {
 
 // A bare book.php (no doctor, no session): the way to book starts at choosing a doctor
 if (!$isPost && !isset($_GET['doctor']) && !isset($_GET['schedule'])) {
-    redirect('doctors.php' . (isset($_GET['lang']) && i18n_valid($_GET['lang']) ? '?lang=' . $_GET['lang'] : ''));
+    redirect(base_url('doctors.php') . (isset($_GET['lang']) && i18n_valid($_GET['lang']) ? '?lang=' . $_GET['lang'] : ''));
 }
 
 if ($isPost) {

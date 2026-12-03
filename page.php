@@ -8,7 +8,7 @@ if (!$page) {
     [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('page.not_found'), t('page.not_found_text'), base_url('index.php'), t('nf.home')];
     require __DIR__ . '/includes/not_found.php';
 }
-$banner = photo_img($page['image'], 'site', '', '100vw'); // decorative: the heading says what the page is about
+$banner = photo_img($page['image'], 'site', '', '100vw', eager: true); // decorative: the heading says what the page is about
 $pageTitle = $page['title'];
 $active = 'page-' . $page['slug'];
 require __DIR__ . '/includes/header.php';

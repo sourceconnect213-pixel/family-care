@@ -218,3 +218,18 @@ test('a normal-size photo is still re-encoded by GD', function () {
     assert_same(file_get_contents(path_of($name, 'site')) !== file_get_contents(path_of($name, 'site', true)), true, 'two different encodings');
     assert_same(600, getimagesize(path_of($name, 'site', true))[0]);
 });
+
+test('the home hero photo and a department banner load at once, not lazily (they are above the fold)', function () {
+    [$hero] = keep(save_photo(upload(make_image('jpg', 1200, 800, '.jpg')), 'site', null, 1600), 'site');
+    [$banner] = keep(save_photo(upload(make_image('jpg', 1600, 600, '.jpg')), 'site', null, 1600), 'site');
+    db()->prepare("UPDATE settings SET svalue = ? WHERE skey = 'hero_image'")->execute([$hero]);
+    $spec = (int)specialties_in_use()[0]['id'];
+    db()->prepare('UPDATE specialties SET image = ? WHERE id = ?')->execute([$banner, $spec]);
+    $base = start_server();
+    $c = new Client($base);
+    foreach (['index.php' => $hero, "specialty.php?id=$spec" => $banner] as $page => $name) {
+        $body = $c->get($page)->body;
+        assert_true((bool)preg_match('~<img[^>]*' . preg_quote($name, '~') . '[^>]*>~', $body, $m), "$page shows the photo");
+        assert_not_contains($m[0], 'loading="lazy"');
+    }
+});

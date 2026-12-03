@@ -176,9 +176,10 @@ function board_tag(array $r, int $now): string
 /**
  * <img> for an uploaded photo, or '' when there is none (so the slot can close up or show its fallback).
  * The 600 px copy and the full size go in srcset, so phones on slow connections can take the small one;
- * width and height are the real ones, so nothing jumps while it loads.
+ * width and height are the real ones, so nothing jumps while it loads. A photo at the top of the page (the home
+ * hero, a banner) is $eager: it loads at once with high priority instead of waiting to be scrolled to.
  */
-function photo_img(?string $name, string $dir, string $alt, string $sizes): string
+function photo_img(?string $name, string $dir, string $alt, string $sizes, bool $eager = false): string
 {
     $src = photo_url($name, $dir);
     if ($src === null) return '';
@@ -191,7 +192,7 @@ function photo_img(?string $name, string $dir, string $alt, string $sizes): stri
         $attrs .= ' srcset="' . e("$card {$small[0]}w, $src {$full[0]}w") . '" sizes="' . e($sizes) . '"';
     }
     if ($full) $attrs .= ' width="' . (int)$full[0] . '" height="' . (int)$full[1] . '"';
-    return '<img' . $attrs . ' alt="' . e($alt) . '" loading="lazy" decoding="async">';
+    return '<img' . $attrs . ' alt="' . e($alt) . '"' . ($eager ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
 }
 
 /** A price in rupees: "Rs. 4,500" (cents only when there are some); "රු. 4,500" in Sinhala */
