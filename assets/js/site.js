@@ -387,6 +387,10 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!('IntersectionObserver' in window) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   var items = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
   if (!items.length) return;
+  // Measure before hiding anything: reading layout after .js-reveal is on would flush a hidden style and start a fade for blocks already in view
+  var h = window.innerHeight;
+  var inView = items.map(function (el) { return el.getBoundingClientRect().top < h; });
+  items.forEach(function (el, i) { if (inView[i]) el.classList.add('is-in'); });
   document.documentElement.classList.add('js-reveal');
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
@@ -395,8 +399,5 @@ document.addEventListener('DOMContentLoaded', function () {
       io.unobserve(en.target);
     });
   }, { rootMargin: '0px 0px -8% 0px' });
-  items.forEach(function (el) {
-    if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in'); // same task as .js-reveal: never painted hidden
-    else io.observe(el);
-  });
+  items.forEach(function (el, i) { if (!inView[i]) io.observe(el); });
 })();

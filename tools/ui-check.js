@@ -243,6 +243,13 @@ async function motion() {
   await ctx.close();
 
   ({ ctx, page } = await open({}));
+  // Right after load, before any scroll: blocks in view are shown at once, with nothing fading
+  const load = await page.evaluate(() => ({
+    anims: document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest('[data-reveal]')).length,
+    notIn: [...document.querySelectorAll('[data-reveal]')].filter(e => e.getBoundingClientRect().top < innerHeight && (!e.classList.contains('is-in') || getComputedStyle(e).opacity !== '1')).length,
+  }));
+  check(load.anims === 0, 'motion load', `${load.anims} animations/transitions on [data-reveal] blocks right after load`);
+  check(load.notIn === 0, 'motion load', `${load.notIn} in-view [data-reveal] blocks not shown at once`);
   await page.evaluate(() => { window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
   for (let y = 0; y < 12; y++) { await page.mouse.wheel(0, 700); await sleep(120); }
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

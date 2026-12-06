@@ -215,7 +215,7 @@ async function snapshot(page) {
       dupIds: ids.filter((id, i) => ids.indexOf(id) !== i),
       items,
       forms: [...document.forms].map(f => ({ method: (f.getAttribute('method') || 'get').toLowerCase(), action: f.action, id: f.id })),
-      animations: document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || a.constructor.name) : [],
+      animations: document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || (a.constructor.name === 'CSSTransition' && a.effect.target && a.effect.target.closest('[data-reveal]') ? 'reveal-fade' : a.constructor.name)) : [],
     };
   });
 }
@@ -295,7 +295,7 @@ async function visit(page, w, c, key, discovered) {
     check(u.searchParams.get('lang') === other, where, `language switch goes to lang=${u.searchParams.get('lang')}`);
     check(pageKey(sw.abs) === key, where, `language switch goes to ${pageKey(sw.abs)}, not this page`);
   }
-  // Motion: only the on-duty pulse runs by itself (a scroll-reveal fade, a CSSTransition, may be mid-flight after the audit scrolls)
+  // Motion: only the on-duty pulse runs by itself. Allowed: CSSTransition outside [data-reveal] (hover/press shades, the card lift); a reveal fade ('reveal-fade') is never allowed at load.
   for (const a of snap.animations) check(a === 'fc-pulse' || a === 'CSSTransition', where, `unexpected running animation ${a}`);
   return snap;
 }
