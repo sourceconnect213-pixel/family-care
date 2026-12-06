@@ -221,6 +221,40 @@ async function flows() {
   }
 }
 
+/** Admin Today view: the menu works after loading with #admin-menu, and the check-in buttons are 44px tall without sideways scroll */
+async function adminToday(state, urls) {
+  for (const width of [390, 320]) {
+    const ctx = await audit.browser.newContext({ ...viewport(width), storageState: state });
+    const page = await ctx.newPage();
+    const where = `[admin ${width}] Today`;
+    if (width === 390) {
+      await page.goto(new URL('admin/index.php#admin-menu', audit.base).href);
+      const menu = page.locator('#admin-menu');
+      const hash = await page.evaluate(() => location.hash);
+      check(hash === '', where, `the URL kept a hash: ${hash}`);
+      await page.locator('a.menu-btn').click();
+      const afterFirst = await menu.isVisible();
+      await page.locator('a.menu-btn').click();
+      const afterSecond = await menu.isVisible();
+      console.log(`menu after #admin-menu load: Menu press 1 visible=${afterFirst}, press 2 visible=${afterSecond}`);
+      check(afterFirst !== afterSecond, where, `Menu press 1 visible=${afterFirst}, press 2 visible=${afterSecond}`);
+    }
+    let m;
+    for (const url of urls) { // the session pages without patients have no buttons
+      await page.goto(new URL(url, audit.base).href);
+      m = await page.evaluate(() => ({
+        heights: [...document.querySelectorAll('.checkin .btn')].map(b => Math.round(b.getBoundingClientRect().height)),
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      if (m.heights.length) break;
+    }
+    console.log(`Today @${width}px: ${m.heights.length} check-in buttons, min height ${Math.min(...m.heights)}px, horizontal overflow ${m.over}px`);
+    check(m.heights.length > 0 && Math.min(...m.heights) >= 44, where, `button heights ${m.heights}`);
+    check(m.over <= 0, where, `sideways scroll ${m.over}px`);
+    await ctx.close();
+  }
+}
+
 /**
  * A send that never answers (dropped connection, Stop pressed): after 15 s (real time: this step waits for it) the busy button is given back, with its own
  * label, so the visitor can send again. The send is aborted in the browser, so nothing reaches the server.
@@ -268,6 +302,10 @@ async function flowGiveBack() {
     const pub = QUICK ? sample(list.public) : list.public;
     if (ONLY.has('public')) for (const lang of audit.LANGS) await sweep(pub, WIDTHS, lang, { publicPage: true, areaName: 'public' });
     if (ONLY.has('admin')) {
+      const adminState = await signIn('admin', 'admin');
+      const today = list.admin.filter(u => /index\.php\?schedule=\d+/.test(u)).map(u => u.replace(/^\//, ''));
+      check(today.length > 0, 'ui-check', 'no admin index.php?schedule= page listed');
+      await adminToday(adminState, today);
       await sweep(QUICK ? sample(list.admin) : list.admin, AREA_WIDTHS, 'en', { publicPage: false, areaName: 'admin', storageState: await signIn('admin', 'admin') });
       await sweep(list.portal, AREA_WIDTHS, 'en', { publicPage: false, areaName: 'portal', storageState: await signIn('portal', 'demo') });
     }

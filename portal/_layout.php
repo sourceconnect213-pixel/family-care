@@ -15,9 +15,9 @@ function portal_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
-<link rel="stylesheet" href="../assets/css/fc-base.css?v=9">
-<link rel="stylesheet" href="../assets/css/admin.css?v=9">
-<script src="../assets/js/admin.js?v=9" defer></script>
+<link rel="stylesheet" href="../assets/css/fc-base.css?v=10">
+<link rel="stylesheet" href="../assets/css/admin.css?v=10">
+<script src="../assets/js/admin.js?v=10" defer></script>
 </head>
 <body class="admin portal">
 <?php if ($doc): ?>

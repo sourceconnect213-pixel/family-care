@@ -11,9 +11,13 @@ document.addEventListener('DOMContentLoaded', function () {
   var toggle = function (e) { if (e) e.preventDefault(); body.classList.toggle('menu-toggled'); sync(); };
 
   var wide = function () { return matchMedia('(min-width: 64rem)').matches; };
-  // Loaded with #admin-menu in the URL (Menu link followed before the script ran): drop the hash so :target no
-  // longer holds the sheet open; it starts closed and the button toggles it from here.
-  if (location.hash === '#admin-menu') history.replaceState(null, '', location.pathname + location.search);
+  // Loaded with #admin-menu in the URL (Menu link followed before the script ran): :target keeps the sheet open and
+  // replaceState does not re-evaluate it, so navigate to an empty fragment first, then drop the '#'. The sheet then
+  // starts closed and the Menu button toggles it from here.
+  if (location.hash === '#admin-menu') {
+    location.replace(location.pathname + location.search + '#');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   btn.setAttribute('role', 'button');
   btn.addEventListener('click', toggle);
   btn.addEventListener('keydown', function (e) { if (e.key === ' ') toggle(e); });

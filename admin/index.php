@@ -2,7 +2,8 @@
 require __DIR__ . '/_layout.php';
 require_admin();
 
-$today = date('Y-m-d');
+$now = page_now();
+$today = date('Y-m-d', $now);
 $pdo = db();
 $q = fn($sql, $args = []) => (function () use ($pdo, $sql, $args) { $st = $pdo->prepare($sql); $st->execute($args); return $st; })();
 
@@ -11,12 +12,24 @@ $weekCount = (int)$q("SELECT COUNT(*) FROM appointments WHERE appt_date > ? AND 
 $newToday = (int)$q("SELECT COUNT(*) FROM appointments WHERE created_at >= ?", [$today . ' 00:00:00'])->fetchColumn();
 $doctorCount = (int)$pdo->query('SELECT COUNT(*) FROM doctors WHERE active = 1')->fetchColumn();
 $sessions = sessions_on($today);
-// Selected session for the check-in list: only today's sessions count; otherwise the first open one, else the first
+// Selected session for the check-in list: only today's sessions count. Default: the one running now (a bookable
+// session before leave / walk-in duty), else the next one to start, else the last of the day.
 $selected = 0;
 $ids = array_map(fn($r) => (int)$r['schedule']['id'], $sessions);
-if (in_array((int)($_GET['schedule'] ?? 0), $ids, true)) $selected = (int)$_GET['schedule'];
-else foreach ($sessions as $r) if ($r['state'] === 'open') { $selected = (int)$r['schedule']['id']; break; }
-if (!$selected && $ids) $selected = $ids[0];
+if (in_array((int)($_GET['schedule'] ?? 0), $ids, true)) {
+    $selected = (int)$_GET['schedule'];
+} else {
+    $running = $next = [];
+    foreach ($sessions as $r) {
+        $start = strtotime("$today {$r['schedule']['start_time']}");
+        $end = strtotime("$today {$r['schedule']['end_time']}");
+        if ($end <= $start) $end += 86400; // overnight duty
+        $bookable = !in_array($r['state'], ['leave', 'walkin'], true);
+        if ($start <= $now && $now < $end) $running[$bookable ? 'a' : 'b'][] = (int)$r['schedule']['id'];
+        elseif ($start > $now) $next[] = (int)$r['schedule']['id'];
+    }
+    $selected = ($running['a'][0] ?? $running['b'][0] ?? $next[0] ?? ($ids ? end($ids) : 0));
+}
 $patients = [];
 if ($selected) $patients = $q('SELECT * FROM appointments WHERE schedule_id = ? AND appt_date = ? ORDER BY number', [$selected, $today])->fetchAll();
 $recent = $pdo->query('SELECT a.*, d.name AS doctor_name FROM appointments a JOIN doctors d ON d.id = a.doctor_id ORDER BY a.created_at DESC LIMIT 8')->fetchAll();
@@ -87,7 +100,7 @@ admin_header('Dashboard', 'dashboard');
               <input type="hidden" name="action" value="status">
               <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
               <input type="hidden" name="back" value="index.php?schedule=<?= $selected ?>">
-              <button class="btn btn--small <?= $a['status'] === $key ? 'btn--navy' : 'btn--line' ?>" type="submit" name="status" value="<?= $key ?>" aria-label="Mark <?= $n ?> as <?= e(strtolower(STATUSES[$key])) ?>"><?= $label ?></button>
+              <button class="btn btn--small <?= $a['status'] === $key ? 'btn--navy' : 'btn--line' ?>" type="submit" name="status" value="<?= $key ?>" aria-pressed="<?= $a['status'] === $key ? 'true' : 'false' ?>" aria-label="Mark <?= $n ?> as <?= e(strtolower(STATUSES[$key])) ?>"><?= $a['status'] === $key ? '&#10003; ' : '' ?><?= $label ?></button>
             </form>
             <?php endforeach; ?>
           </div>

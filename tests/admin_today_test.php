@@ -39,6 +39,7 @@ test('Today lists the session patients with three status buttons each, none for 
     assert_contains($body, 'Mark Checkin Alpha as arrived');
     assert_not_contains($body, 'Mark Checkin Gamma');
     assert_contains($body, 'aria-current="true"');
+    assert_contains($body, 'aria-pressed="false"');
 });
 
 test('pressing Arrived changes the row and returns to the same session', function () use ($base, $seed, $page, $sid, $ids, $status) {
@@ -55,7 +56,7 @@ test('a forged check-in for a cancelled booking from the dashboard leaves it can
     $r = $c->post('admin/appointments.php', ['csrf' => $c->get($page)->csrf(), 'action' => 'status', 'id' => $ids['TDYCCC'], 'status' => 'arrived', 'back' => "index.php?schedule=$sid"]);
     assert_same("index.php?schedule=$sid", $r->location);
     assert_same('cancelled', $status('TDYCCC'));
-    assert_contains($c->get($page)->body, 'cancelled');
+    assert_contains($c->get($page)->body, 'That booking is cancelled, so its status was not changed.');
 });
 
 test('the full list can still reopen a cancelled booking, and other back targets are refused', function () use ($base, $seed, $page, $sid, $ids, $status) {
@@ -71,10 +72,21 @@ test('the full list can still reopen a cancelled booking, and other back targets
 test('an unknown schedule id falls back to the default selection; staff can check in', function () use ($base, $seed, $sid, $ids, $status) {
     $c = today_client($base, $seed['staff']);
     $body = $c->get('admin/index.php?schedule=999999')->body;
-    assert_contains($body, 'Mark Checkin Beta as arrived');
+    assert_contains($body, 'id="checkin"');
     $r = $c->post('admin/appointments.php', ['csrf' => $c->get("admin/index.php?schedule=$sid")->csrf(), 'action' => 'status', 'id' => $ids['TDYBBB'], 'status' => 'completed', 'back' => "index.php?schedule=$sid"]);
     assert_same("index.php?schedule=$sid", $r->location);
     assert_same('completed', $status('TDYBBB'));
+});
+
+test('the default session is the one running now, not the earliest', function () use ($seed) {
+    $day = date('Y-m-d');
+    foreach (['17:30' => true, '07:00' => false] as $t => $demo) {
+        putenv('FC_NOW=' . strtotime("$day $t"));
+        $url = start_server();
+        putenv('FC_NOW');
+        $body = today_client($url, $seed['admin'])->get('admin/index.php')->body;
+        assert_same($demo, str_contains($body, 'Mark Checkin Alpha as'), "default session at $t");
+    }
 });
 
 test('new-message indicators do not rely on red', function () {
