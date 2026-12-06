@@ -17,7 +17,7 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.contact')]]) ?>
     <h1><?= e(t('contact.title')) ?></h1>
-    <p class="lead"><?= e(t('contact.lead')) ?></p>
+    <p class="lead"><?= e(t_phone('contact.lead', setting('phone'))) ?></p>
   </div>
 </header>
 
@@ -37,7 +37,7 @@ require __DIR__ . '/includes/header.php';
     </div>
     <div id="form-contact">
       <?php if ($sent): ?>
-        <div class="alert alert--success" role="status" tabindex="-1" data-focus><?= icon('check') ?><p><strong><?= e(t('contact.sent')) ?></strong> <?= e(t('contact.sent_text')) ?></p></div>
+        <div class="alert alert--success" role="status" tabindex="-1" data-focus><?= icon('check') ?><p><strong><?= e(t('contact.sent')) ?></strong> <?= e(t_phone('contact.sent_text', setting('phone'))) ?></p></div>
       <?php endif; ?>
       <?php enquiry_errors_summary($errors, 'contact'); ?>
       <form class="card form-card" method="post" action="#form-contact" novalidate>

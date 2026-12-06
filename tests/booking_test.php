@@ -668,3 +668,13 @@ test('every booking page in Sinhala uses t() strings with no missing keys', func
     }
     assert_contains($conf->body, $ref);
 });
+
+test('the cancellation text does not say "Call" when the hospital has no phone number', function () {
+    // the cancellation in the My booking test above ran with no hospital phone set
+    $m = rows("SELECT message FROM sms_log WHERE kind = 'patient_cancelled'");
+    assert_true(count($m) >= 1, 'a cancellation text was logged');
+    foreach ($m as $r) {
+        assert_contains($r['message'], 'has been cancelled. - ');
+        assert_true(!str_contains($r['message'], 'Call'), 'no call instruction');
+    }
+});

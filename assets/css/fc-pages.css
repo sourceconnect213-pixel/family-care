@@ -69,7 +69,7 @@
 }
 
 /* The three patient jobs: Channel a doctor (red), My booking, Emergency (red outline), each full width. Each is a link with a title and one short line. */
-.home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.home-actions { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
 .home-action {
   display: flex; align-items: center; gap: var(--s3);
   min-width: 0; min-height: var(--tap-md);
@@ -88,7 +88,6 @@
 .home-action__text { display: flex; flex-direction: column; min-width: 0; line-height: max(1.3, var(--lh-min)); }
 .home-action__title { font-weight: 700; }
 .home-action__sub { color: var(--muted); font-size: var(--t-small); }
-.home-action { grid-column: 1 / -1; }
 .home-action--channel, .home-action--emergency { min-height: var(--tap-lg); }
 .home-action--channel { border-color: var(--red); background: var(--red); color: var(--paper); }
 .home-action--channel:hover { border-color: var(--red); background-image: linear-gradient(rgb(10 26 68 / .2), rgb(10 26 68 / .2)); }

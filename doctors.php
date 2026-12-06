@@ -33,7 +33,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section dir" aria-labelledby="dir-title">
   <div class="wrap">
     <h1 id="dir-title"><?= e(t('doctors.title')) ?></h1>
-    <p class="lead"><?= e(t('doctors.lead')) ?></p>
+    <p class="lead"><?= e(t_phone('doctors.lead', setting('phone'))) ?></p>
 
     <form class="home-search dir-search" id="doctors-form" action="<?= e(base_url('doctors.php')) ?>" method="get" role="search">
       <label class="sr-only" for="dir-q"><?= e(t('doctors.search_label')) ?></label>

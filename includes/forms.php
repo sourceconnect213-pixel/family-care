@@ -44,7 +44,7 @@ function handle_enquiry(string $kind, array $opts = []): array
 
     $st = db()->prepare('SELECT COUNT(*) FROM enquiries WHERE ip = ? AND created_at > ?');
     $st->execute([client_ip(), date('Y-m-d H:i:s', time() - 3600)]);
-    if ((int)$st->fetchColumn() >= 8) $errors['form'] = t('form.err_rate');
+    if ((int)$st->fetchColumn() >= 8) $errors['form'] = t_phone('form.err_rate', setting('phone'));
 
     $file = $fileName = null;
     if (!$errors && !empty($opts['file']) && ($_FILES['cv']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {

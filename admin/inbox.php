@@ -110,7 +110,7 @@ admin_header('Inbox', 'inbox');
     <a class="btn btn--ghost btn--small" href="?<?= e(http_build_query(['kind' => $kind, 'status' => $status, 'q' => $q, 'export' => 'csv'])) ?>">Download CSV</a>
   </div>
   <?php if (!$rows): ?>
-    <p class="muted">Nothing here. Messages from the contact, health check, careers and <?= e(setting('academy_short')) ?> forms appear in this inbox.</p>
+    <p class="muted">Nothing here. Messages from the contact, careers and <?= e(setting('academy_short')) ?> forms appear in this inbox.</p>
   <?php else: ?>
   <div class="table-scroll">
   <table class="table table--stack">

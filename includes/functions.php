@@ -551,13 +551,13 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $st->execute([$scheduleId, $date, $patient['phone']]);
             if ((int)$st->fetchColumn() >= 3) {
                 $pdo->exec('ROLLBACK');
-                return ['ok' => false, 'error' => t('book.err_phone_limit')];
+                return ['ok' => false, 'error' => t_phone('book.err_phone_limit', setting('phone'))];
             }
             $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE ip = ? AND created_at > ?");
             $st->execute([client_ip(), date('Y-m-d H:i:s', time() - 3600)]);
             if ((int)$st->fetchColumn() >= 10) {
                 $pdo->exec('ROLLBACK');
-                return ['ok' => false, 'error' => t('book.err_device_limit')];
+                return ['ok' => false, 'error' => t_phone('book.err_device_limit', setting('phone'))];
             }
         }
 
@@ -578,7 +578,7 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
     } catch (Throwable $ex) {
         try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
         error_log('Booking failed: ' . $ex->getMessage());
-        return ['ok' => false, 'error' => t('book.err_save')];
+        return ['ok' => false, 'error' => t_phone('book.err_save', setting('phone'))];
     }
 }
 

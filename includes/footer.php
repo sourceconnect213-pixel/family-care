@@ -41,8 +41,8 @@ $fcPages[] = ['contact.php', t('nav.contact')];
 
     <div class="site-footer__grid">
       <?php if ($fcHasCall): ?>
-      <section class="site-footer__col"<?= $fcHasPhone ? ' aria-labelledby="footer-call"' : '' ?>>
-        <?php if ($fcHasPhone): ?><h2 class="site-footer__heading" id="footer-call"><?= e(t('footer.call_us')) ?></h2><?php endif; ?>
+      <section class="site-footer__col" aria-labelledby="footer-call">
+        <h2 class="site-footer__heading" id="footer-call"><?= e(t($fcHasPhone ? 'footer.call_us' : 'footer.contact')) ?></h2>
         <?php if ($fcHasPhone): ?>
         <ul class="phone-list">
           <?php if (setting('phone') !== ''): ?>

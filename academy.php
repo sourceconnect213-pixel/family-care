@@ -104,11 +104,13 @@ require __DIR__ . '/includes/header.php';
     <div class="form-split__intro">
       <h2><?= e(t('iht.form_title')) ?></h2>
       <p><?= e(t('iht.form_text')) ?></p>
+      <?php if ($phone !== '' || $email !== '' || trim(setting('address')) !== ''): ?>
       <dl class="contact-list">
         <?php if ($phone !== ''): ?><div><dt><?= e(t('iht.call')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div><?php endif; ?>
         <?php if ($email !== ''): ?><div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></dd></div><?php endif; ?>
         <?php if (trim(setting('address')) !== ''): ?><div><dt><?= e(t('iht.where')) ?></dt><dd><?= e(setting('address')) ?></dd></div><?php endif; ?>
       </dl>
+      <?php endif; ?>
     </div>
     <div>
       <?php if ($sent): ?>

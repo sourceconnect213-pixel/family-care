@@ -305,7 +305,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
         ['facilities', 'Facilities', 'Consultation rooms, emergency care, scanning, X-ray and parking.',
             "Air-conditioned consultation rooms, an emergency treatment unit, X-ray and ultrasound scanning, ECG, a wound dressing room, a cosmetics section and a laboratory, with parking for patients.$note"],
         ['careers', 'Careers', 'Join our team of doctors, nurses and staff.',
-            "We are always glad to hear from caring doctors, nurses, cosmetics staff and support staff. Send your CV to the email address on our contact page.$note"],
+            "We are always glad to hear from caring doctors, nurses, cosmetics staff and support staff. Send your CV through the form on this page.$note"],
     ];
     $st = $pdo->prepare('INSERT INTO pages (slug, title, summary, body, in_top_menu, sort_order, published, updated_at) VALUES (?,?,?,?,1,?,1,?)');
     foreach ($pages as $i => $pg) $st->execute([$pg[0], $pg[1], $pg[2], $pg[3], $i, $now]);

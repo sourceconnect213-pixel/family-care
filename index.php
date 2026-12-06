@@ -1,7 +1,7 @@
 <?php
 /**
  * Home page (spec §4.4, §4.5, §6, §8a): the hero (headline, search, the four patient jobs) beside the
- * "Today at F Care" board, then our specialists, services, health checks and the IHT Academy, About with
+ * "Today at F Care" board, then our specialists, services and the IHT Academy, About with
  * real numbers only, the latest health tips, and Find us.
  */
 require __DIR__ . '/includes/functions.php';

@@ -40,3 +40,13 @@ test('with the details filled in under Admin → Settings the links come back', 
     assert_contains($home, 'Emergency call');
     assert_contains($c->get('contact.php')->body, 'href="tel:+94112223333"');
 });
+
+test('with every contact empty, no page has an empty definition list', function () use ($base) {
+    db()->exec("UPDATE settings SET svalue = '' WHERE skey IN ('phone', 'emergency_phone', 'email', 'address')");
+    $c = new Client($base);
+    $dept = db()->query('SELECT id FROM specialties ORDER BY id LIMIT 1')->fetchColumn();
+    foreach (['academy.php', "specialty.php?id=$dept", 'contact.php'] as $p) {
+        $body = $c->get($p)->body;
+        assert_same(0, preg_match('#<dl[^>]*>\s*</dl>#', $body), "$p has an empty <dl>");
+    }
+});

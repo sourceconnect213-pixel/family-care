@@ -11,7 +11,7 @@ require_once __DIR__ . '/includes/functions.php';
 $spec = isset($specialtyId) ? get_specialty($specialtyId) : get_specialty((int)($_GET['id'] ?? 0));
 $docs = $spec ? doctors((int)$spec['id']) : [];
 if (!$spec || !$docs) {
-    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('dept.not_found'), t('dept.not_found_text'), base_url('services.php'), t('dept.see_services')];
+    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('dept.not_found'), t_phone('dept.not_found_text', setting('phone')), base_url('services.php'), t('dept.see_services')];
     require __DIR__ . '/includes/not_found.php';
 }
 $now = page_now();
@@ -95,7 +95,7 @@ require __DIR__ . '/includes/header.php';
               <li class="roster__day<?= $isToday ? ' is-today' : '' ?>" data-today="<?= $offset ?>" style="--pos: <?= $offset ?>">
                 <h3 class="roster__name"><?= e(t('day_' . $w)) ?><?= $isToday ? ' <span class="roster__tag">' . e(t('status.today')) . '</span>' : '' ?></h3>
                 <?php if (!$shifts): ?>
-                  <p class="roster__empty"><?= e(t('opd.empty_day')) ?></p>
+                  <p class="roster__empty"><?= e(t_phone('opd.empty_day', setting('phone'))) ?></p>
                 <?php else: ?>
                   <ul class="roster__shifts">
                     <?php foreach ($shifts as $s): ?>
@@ -134,7 +134,10 @@ require __DIR__ . '/includes/header.php';
       <?php endforeach; ?>
     </div>
 
-    <aside class="card contact-card" aria-labelledby="contact-title">
+    <?php $hasRows = trim((string)$phone) !== '' || trim((string)$spec['hours']) !== '' || trim((string)$spec['location']) !== '' || setting('emergency_phone') !== ''; ?>
+    <?php if ($hasRows || $channel): ?>
+    <aside class="card contact-card"<?= $hasRows ? ' aria-labelledby="contact-title"' : '' ?>>
+      <?php if ($hasRows): ?>
       <h2 id="contact-title"><?= e(t('dept.contact')) ?></h2>
       <dl>
         <?php if (trim((string)$phone) !== ''): ?><div><dt><?= e(t('dept.phone')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div><?php endif; ?>
@@ -142,8 +145,10 @@ require __DIR__ . '/includes/header.php';
         <?php if (trim((string)$spec['location']) !== ''): ?><div><dt><?= e(t('dept.where')) ?></dt><dd><?= e(t('dept.where_at', ['place' => $spec['location'], 'hospital' => $hospital])) ?></dd></div><?php endif; ?>
         <?php if (setting('emergency_phone') !== ''): ?><div><dt><?= e(t('dept.emergency')) ?></dt><dd><a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></dd></div><?php endif; ?>
       </dl>
+      <?php endif; ?>
       <?php if ($channel): ?><a class="btn btn--line" href="<?= e(base_url('doctors.php?specialty=' . $specId)) ?>"><?= e(t('dept.all_times')) ?></a><?php endif; ?>
     </aside>
+    <?php endif; ?>
   </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

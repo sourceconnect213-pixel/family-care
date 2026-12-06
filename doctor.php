@@ -119,7 +119,7 @@ require __DIR__ . '/includes/header.php';
     <div class="doctor-times">
       <h2><?= e(t($walkin ? 'doctor.duty' : 'doctor.weekly')) ?></h2>
       <?php if (!$schedules): ?>
-        <p class="doctor-times__none"><?= e(t('doctor.times_unlisted')) ?></p>
+        <p class="doctor-times__none"><?= e(t_phone('doctor.times_unlisted', setting('phone'))) ?></p>
       <?php else: ?>
         <table class="mini-table">
           <tbody>

@@ -63,7 +63,7 @@ admin_header('SMS messages', 'sms');
     <label class="span-2">Hospital's official number <span class="secret-note">(gets the channelling alerts)</span><input name="official_number" type="tel" value="<?= e(setting('official_number')) ?>" placeholder="0771234567"></label>
     <label class="check"><input type="checkbox" name="sms_to_patient" value="1"<?= setting('sms_to_patient') === '1' ? ' checked' : '' ?>> Text the patient</label>
     <label class="check"><input type="checkbox" name="sms_to_official" value="1"<?= setting('sms_to_official') === '1' ? ' checked' : '' ?>> Text the official number</label>
-    <label class="check span-2"><input type="checkbox" name="notify_enquiries" value="1"<?= setting('notify_enquiries') === '1' ? ' checked' : '' ?>> Also text the official number about new website messages (contact, health checks, job and course applications)</label>
+    <label class="check span-2"><input type="checkbox" name="notify_enquiries" value="1"<?= setting('notify_enquiries') === '1' ? ' checked' : '' ?>> Also text the official number about new website messages (contact, job and course applications)</label>
     <div class="span-4 row-gap"><button class="btn btn--red" type="submit">Save SMS settings</button></div>
   </form>
   <form method="post" style="margin-top:12px">
