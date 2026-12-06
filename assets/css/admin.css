@@ -12,6 +12,7 @@ body.admin h3 { font-size: 1.0625rem; margin-top: var(--s5); }
 .help, .hint, .secret-note { font-weight: 400; font-size: .875rem; }
 .hint { margin: var(--s1) 0 0; }
 .nowrap { white-space: nowrap; }
+.table td a.tap { display: inline-flex; align-items: center; min-height: var(--tap); }
 .warn { color: var(--ink); font-weight: 700; font-size: .9375rem; }
 .warn::before { content: "! "; }
 

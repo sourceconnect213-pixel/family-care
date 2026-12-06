@@ -36,8 +36,8 @@ test('Today lists the session patients with three status buttons each, none for 
     assert_true($n >= 2, 'arrived buttons');
     assert_same($n, substr_count($body, 'name="status" value="completed"'), 'completed buttons');
     assert_same($n, substr_count($body, 'name="status" value="no_show"'), 'no-show buttons');
-    assert_contains($body, 'Mark Checkin Alpha as arrived');
-    assert_not_contains($body, 'Mark Checkin Gamma');
+    assert_contains($body, 'Arrived: Checkin Alpha');
+    assert_not_contains($body, 'Arrived: Checkin Gamma');
     assert_contains($body, 'aria-current="true"');
     assert_contains($body, 'aria-pressed="false"');
 });
@@ -69,6 +69,12 @@ test('the full list can still reopen a cancelled booking, and other back targets
     }
 });
 
+test('check-in forms and the session switch keep the desk at the check-in panel', function () use ($base, $seed, $page, $sid) {
+    $body = today_client($base, $seed['admin'])->get($page)->body;
+    assert_contains($body, 'action="appointments.php#checkin"');
+    assert_contains($body, 'href="index.php?schedule=' . $sid . '#checkin"');
+});
+
 test('an unknown schedule id falls back to the default selection; staff can check in', function () use ($base, $seed, $sid, $ids, $status) {
     $c = today_client($base, $seed['staff']);
     $body = $c->get('admin/index.php?schedule=999999')->body;
@@ -78,14 +84,16 @@ test('an unknown schedule id falls back to the default selection; staff can chec
     assert_same('completed', $status('TDYBBB'));
 });
 
-test('the default session is the one running now, not the earliest', function () use ($seed) {
-    $day = date('Y-m-d');
+test('the default session is the one running now, not the earliest', function () use ($seed, $pdo, $ins) {
+    $day = '2026-11-30'; // a fixed Monday: the roster differs by weekday, so the day is pinned as well as the time
+    $sid = (int)$pdo->query('SELECT id FROM schedules WHERE doctor_id = ' . (int)$seed['demo_doctor_id'] . ' AND weekday = ' . weekday_of($day))->fetchColumn();
+    $ins->execute(['TDYDDD', $seed['demo_doctor_id'], $sid, $day, 904, 'Pinned Delta', '0771110904', 'booked', $day . ' 06:00:00']);
     foreach (['17:30' => true, '07:00' => false] as $t => $demo) {
         putenv('FC_NOW=' . strtotime("$day $t"));
         $url = start_server();
         putenv('FC_NOW');
         $body = today_client($url, $seed['admin'])->get('admin/index.php')->body;
-        assert_same($demo, str_contains($body, 'Mark Checkin Alpha as'), "default session at $t");
+        assert_same($demo, str_contains($body, 'Arrived: Pinned Delta'), "default session at $t");
     }
 });
 

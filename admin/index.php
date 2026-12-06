@@ -66,8 +66,8 @@ admin_header('Dashboard', 'dashboard');
         </td>
         <td data-label="Status"><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
         <td class="nowrap">
-          <a href="index.php?schedule=<?= (int)$s['id'] ?>"<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>Check in</a> ·
-          <a href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>" target="_blank">Print list</a>
+          <a class="tap" href="index.php?schedule=<?= (int)$s['id'] ?>#checkin"<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>Check in</a> ·
+          <a class="tap" href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>" target="_blank">Print list</a>
         </td>
       </tr>
     <?php endforeach; ?>
@@ -94,13 +94,13 @@ admin_header('Dashboard', 'dashboard');
         <td data-label="Check in">
           <?php if ($a['status'] !== 'cancelled'): ?>
           <div class="checkin">
-            <?php foreach (['arrived' => 'Arrived', 'completed' => 'Done', 'no_show' => 'No-show'] as $key => $label): ?>
-            <form method="post" action="appointments.php">
+            <?php foreach (['arrived' => 'Arrived', 'completed' => 'Completed', 'no_show' => 'No-show'] as $key => $label): ?>
+            <form method="post" action="appointments.php#checkin">
               <?= csrf_field() ?>
               <input type="hidden" name="action" value="status">
               <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
               <input type="hidden" name="back" value="index.php?schedule=<?= $selected ?>">
-              <button class="btn btn--small <?= $a['status'] === $key ? 'btn--navy' : 'btn--line' ?>" type="submit" name="status" value="<?= $key ?>" aria-pressed="<?= $a['status'] === $key ? 'true' : 'false' ?>" aria-label="Mark <?= $n ?> as <?= e(strtolower(STATUSES[$key])) ?>"><?= $a['status'] === $key ? '&#10003; ' : '' ?><?= $label ?></button>
+              <button class="btn btn--small <?= $a['status'] === $key ? 'btn--navy' : 'btn--line' ?>" type="submit" name="status" value="<?= $key ?>" aria-pressed="<?= $a['status'] === $key ? 'true' : 'false' ?>" aria-label="<?= $label ?>: <?= $n ?>"><?= $a['status'] === $key ? '&#10003; ' : '' ?><?= $label ?></button>
             </form>
             <?php endforeach; ?>
           </div>
