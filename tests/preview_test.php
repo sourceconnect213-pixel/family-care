@@ -61,11 +61,14 @@ test('si/index.html is Sinhala and links back to the English page', function () 
     $si = (string)file_get_contents("$site/si/index.html");
     assert_contains($si, '<html lang="si">');
     assert_contains($si, 'class="lang-switch" href="../index.html" hreflang="en"');
-    assert_contains($si, 'class="fc-preview" role="note" lang="si"');
-    assert_contains($si, 'පෙරදසුන');
+    assert_not_contains($si, 'fc-preview');
+    assert_contains($si, "document.addEventListener('submit'");
     $en = (string)file_get_contents("$site/index.html");
     assert_contains($en, '<html lang="en">');
     assert_contains($en, 'class="lang-switch" href="si/index.html" hreflang="si"');
+    assert_not_contains($en, 'fc-preview');
+    assert_contains((string)file_get_contents("$site/admin/index.html"), 'class="fc-preview" role="note" lang="en"');
+    assert_contains((string)file_get_contents("$site/portal/index.html"), 'class="fc-preview"');
 });
 
 test('Sinhala pages keep to si/: only the English switch, admin, portal and shared assets leave it', function () use ($site) {
@@ -114,7 +117,7 @@ test('Sinhala preview files point their shared files one level up (css, js, cale
     assert_not_contains($si, 'src="assets/');
     assert_contains((string)file_get_contents("$site/si/booking-preview.html"), 'href="booking-preview.ics"');
     assert_true(is_file("$site/si/booking-preview.ics"));
-    assert_contains((string)file_get_contents("$site/si/index.html"), '../admin/index.html');
+    assert_contains((string)file_get_contents("$site/si/index.html"), '../admin/login.html');
 });
 
 test('the home page shows its photo with a description, and every uploads/ file a page uses was copied', function () use ($site) {

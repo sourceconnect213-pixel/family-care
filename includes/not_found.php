@@ -28,7 +28,7 @@ $nfMore = [
         <li><a href="<?= e(base_url($href)) ?>"><?= e($label) ?><?= icon('chevron') ?></a></li>
       <?php endforeach; ?>
     </ul>
-    <p class="not-found__emergency"><?= e(t('nf.emergency')) ?> <a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></p>
+    <?php if (setting('emergency_phone') !== ''): ?><p class="not-found__emergency"><?= e(t('nf.emergency')) ?> <a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></p><?php endif; ?>
   </div>
 </section>
 <?php require __DIR__ . '/footer.php'; exit; ?>

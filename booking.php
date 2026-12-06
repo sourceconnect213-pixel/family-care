@@ -21,7 +21,7 @@ $cancelNote = preg_replace_callback('/\{(link|phone)\}|[^{]+|\{/u', fn($m) => ma
     'link' => '<a href="' . e(base_url('check.php?ref=' . $a['ref'])) . '">' . e(t('nav.my_booking')) . '</a>',
     'phone' => '<a class="nowrap" href="' . e(tel($phone)) . '">' . e($phone) . '</a>',
     default => e($m[0]),
-}, t('confirm.note_cancel'));
+}, t_phone('confirm.note_cancel', $phone));
 
 $pageTitle = t($new ? 'confirm.page_title' : 'confirm.your_booking');
 $active = 'check';

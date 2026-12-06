@@ -73,7 +73,7 @@ require __DIR__ . '/includes/header.php';
         <?php if ($next): $nextToday = $next['date'] === date('Y-m-d', $now); ?>
           <p class="duty-card__next"><?= e(t($nextToday ? 'opd.next' : 'opd.next_day', ['doctor' => $next['schedule']['doctor_name'], 'time' => fmt_time($next['schedule']['start_time']), 'day' => fmt_date($next['date'], 'l')])) ?></p>
         <?php endif; ?>
-        <a class="btn btn--line btn--red" href="<?= e(tel(setting('emergency_phone'))) ?>"><?= icon('phone') ?><?= e(t('opd.emergency', ['phone' => setting('emergency_phone')])) ?></a>
+        <?php if (setting('emergency_phone') !== ''): ?><a class="btn btn--line btn--red" href="<?= e(tel(setting('emergency_phone'))) ?>"><?= icon('phone') ?><?= e(t('opd.emergency', ['phone' => setting('emergency_phone')])) ?></a><?php endif; ?>
       </section>
     <?php endif; ?>
     <section class="card counter-card" aria-labelledby="counter-title">
@@ -137,10 +137,10 @@ require __DIR__ . '/includes/header.php';
     <aside class="card contact-card" aria-labelledby="contact-title">
       <h2 id="contact-title"><?= e(t('dept.contact')) ?></h2>
       <dl>
-        <div><dt><?= e(t('dept.phone')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div>
+        <?php if (trim((string)$phone) !== ''): ?><div><dt><?= e(t('dept.phone')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div><?php endif; ?>
         <?php if (trim((string)$spec['hours']) !== ''): ?><div><dt><?= e(t('dept.hours')) ?></dt><dd><?= nl2br(e($spec['hours'])) ?></dd></div><?php endif; ?>
         <?php if (trim((string)$spec['location']) !== ''): ?><div><dt><?= e(t('dept.where')) ?></dt><dd><?= e(t('dept.where_at', ['place' => $spec['location'], 'hospital' => $hospital])) ?></dd></div><?php endif; ?>
-        <div><dt><?= e(t('dept.emergency')) ?></dt><dd><a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></dd></div>
+        <?php if (setting('emergency_phone') !== ''): ?><div><dt><?= e(t('dept.emergency')) ?></dt><dd><a href="<?= e(tel(setting('emergency_phone'))) ?>"><?= e(setting('emergency_phone')) ?></a></dd></div><?php endif; ?>
       </dl>
       <?php if ($channel): ?><a class="btn btn--line" href="<?= e(base_url('doctors.php?specialty=' . $specId)) ?>"><?= e(t('dept.all_times')) ?></a><?php endif; ?>
     </aside>

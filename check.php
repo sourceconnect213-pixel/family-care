@@ -23,7 +23,7 @@ $_SESSION['lookups'] = array_filter($_SESSION['lookups'] ?? [], fn($t) => $t > t
 if (is_post()) {
     verify_csrf();
     if (count($_SESSION['lookups']) >= 20) {
-        $error = t('check.too_many', ['phone' => $hospitalPhone]);
+        $error = t_phone('check.too_many', $hospitalPhone);
     } else {
         $_SESSION['lookups'][] = time();
         $found = $ref !== '' ? get_appointment_by_ref($ref) : null;
@@ -32,9 +32,9 @@ if (is_post()) {
             $starts = strtotime($a['appt_date'] . ' ' . $a['start_time']);
             if ($action === 'ask' || $action === 'cancel') {
                 if ($a['status'] !== 'booked') {
-                    $error = t('check.only_booked', ['phone' => $hospitalPhone]);
+                    $error = t_phone('check.only_booked', $hospitalPhone);
                 } elseif ($starts <= time()) {
-                    $error = t('check.started', ['phone' => $hospitalPhone]);
+                    $error = t_phone('check.started', $hospitalPhone);
                 } elseif ($action === 'ask') {
                     $asking = true;
                 } else {

@@ -61,10 +61,12 @@ require __DIR__ . '/includes/header.php';
         <a class="home-action" href="<?= e(base_url('check.php')) ?>">
           <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
         </a>
+        <?php if ($emergency !== ''): ?>
         <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
           <?= icon('phone') ?>
           <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
         </a>
+        <?php endif; ?>
       </div>
     </div>
 
@@ -95,7 +97,7 @@ require __DIR__ . '/includes/header.php';
           <?php if ($next): ?>
             <a class="btn btn--red doc-tile__action" href="<?= e(base_url('book.php?schedule=' . (int)$next['schedule']['id'] . '&date=' . $next['date'])) ?>"
                aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => $when($next)])) ?>"><?= e(t('home.book')) ?></a>
-          <?php else: ?>
+          <?php elseif ($phone !== ''): ?>
             <a class="btn btn--line doc-tile__action" href="<?= e(tel($phone)) ?>"
                aria-label="<?= e(t('home.call_label', ['doctor' => $d['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
           <?php endif; ?>
@@ -191,7 +193,7 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap home-find<?= $mapOk ? ' home-find--map' : '' ?>">
     <div class="home-find__text">
       <h2 id="find-title"><?= e(t('home.find_title')) ?></h2>
-      <address class="home-find__address"><?= nl2br(e(setting('address'))) ?></address>
+      <?php if (trim(setting('address')) !== ''): ?><address class="home-find__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
       <h3><?= e(t('footer.hours')) ?></h3>
       <p><?= nl2br(e(setting('opening_hours'))) ?></p>
       <?php if (web_url(setting('map_url')) !== ''): ?>

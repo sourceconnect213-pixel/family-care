@@ -34,7 +34,7 @@ $dcProfile = base_url('doctor.php?id=' . $dcId);
   <?php elseif ($dcNext): ?>
     <a class="btn btn--red doc-tile__action" href="<?= e(base_url('book.php?schedule=' . (int)$dcNext['schedule']['id'] . '&date=' . $dcNext['date'])) ?>"
        aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => session_when($dcNext)])) ?>"><?= e(t('home.book')) ?></a>
-  <?php else: ?>
+  <?php elseif (setting('phone') !== ''): ?>
     <a class="btn btn--line doc-tile__action" href="<?= e(tel(setting('phone'))) ?>"
        aria-label="<?= e(t('home.call_label', ['doctor' => $d['name'], 'phone' => setting('phone')])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
   <?php endif; ?>

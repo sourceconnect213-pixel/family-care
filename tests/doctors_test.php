@@ -10,6 +10,7 @@ require __DIR__ . '/lib/http.php';
 require dirname(__DIR__) . '/includes/functions.php';
 require dirname(__DIR__) . '/tools/lib/sample_data.php';
 
+set_test_contact(db()); // before the first setting() read
 seed_sample_data(db());
 $demo = 'Demo doctor (preview only)';
 

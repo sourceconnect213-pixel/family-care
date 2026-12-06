@@ -97,11 +97,13 @@ $fcMore['check'] = ['check.php', t('nav.my_booking')];
       <?php endforeach; ?>
     </ul>
   </nav>
+  <?php if (setting('emergency_phone') !== ''): ?>
   <div class="sheet__foot">
     <a class="btn btn--line btn--red btn--lg btn--block sheet__emergency" href="<?= e(tel(setting('emergency_phone'))) ?>">
       <?= icon('phone') ?><span class="sheet__emergency-text"><span><?= e(t('chrome.emergency')) ?></span> <strong><?= e(setting('emergency_phone')) ?></strong></span>
     </a>
   </div>
+  <?php endif; ?>
 </div>
 
 <main id="main">

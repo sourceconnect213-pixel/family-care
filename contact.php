@@ -24,10 +24,10 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
   <div class="wrap contact-page">
     <div class="contact-info">
-      <a class="call call--emergency" href="<?= e(tel($emergency)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('chrome.emergency')) ?></span><strong class="call__number"><?= e($emergency) ?></strong></span></a>
-      <a class="call" href="<?= e(tel($phone)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('footer.phone_main')) ?></span><strong class="call__number"><?= e($phone) ?></strong></span></a>
+      <?php if ($emergency !== ''): ?><a class="call call--emergency" href="<?= e(tel($emergency)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('chrome.emergency')) ?></span><strong class="call__number"><?= e($emergency) ?></strong></span></a><?php endif; ?>
+      <?php if ($phone !== ''): ?><a class="call" href="<?= e(tel($phone)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('footer.phone_main')) ?></span><strong class="call__number"><?= e($phone) ?></strong></span></a><?php endif; ?>
       <dl class="contact-list">
-        <div><dt><?= e(t('contact.address')) ?></dt><dd><?= e(setting('address')) ?></dd></div>
+        <?php if (trim(setting('address')) !== ''): ?><div><dt><?= e(t('contact.address')) ?></dt><dd><?= e(setting('address')) ?></dd></div><?php endif; ?>
         <?php if (setting('email') !== ''): ?><div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></dd></div><?php endif; ?>
         <div><dt><?= e(t('footer.hours')) ?></dt><dd><?= nl2br(e(setting('opening_hours'))) ?></dd></div>
       </dl>
@@ -59,7 +59,7 @@ require __DIR__ . '/includes/header.php';
           <textarea id="f-contact-message" name="message" rows="5" maxlength="4000" required<?= isset($errors['message']) ? ' aria-invalid="true" aria-describedby="e-contact-message"' : '' ?>><?= e($v['message']) ?></textarea>
           <?php enquiry_error($errors, 'contact', 'message'); ?>
         </div>
-        <p class="field__hint"><?= e(t('contact.emergency_note', ['phone' => $emergency])) ?></p>
+        <p class="field__hint"><?= e(t_phone('contact.emergency_note', $emergency)) ?></p>
         <?php enquiry_footer($errors, 'contact', t('contact.send')); ?>
       </form>
     </div>

@@ -133,7 +133,8 @@ function relative(string $target, string $pageDir): string
 
 // {ROOT}: from the page to its own language's site root ('' in en/ and si/, '../' in admin/ and portal/);
 // {BASE}: from the page to the English root (where admin/ and portal/ live); {LANG}: the page's language code
-$banner = <<<HTML
+// The visible note is for admin/ and portal/ only (they need its links); every page gets the form script below
+$bannerNote = <<<HTML
 <div class="fc-preview" role="note" lang="{LANG}">
   <span><strong>{LABEL}</strong> {NOTE}</span>
   <span><a href="{ROOT}index.html">{WEBSITE}</a> <a href="{BASE}admin/index.html">{ADMIN}</a> <a href="{BASE}portal/index.html">{PORTAL}</a></span>
@@ -146,6 +147,8 @@ $banner = <<<HTML
 @media (max-width:63.99rem){body.has-bottom-bar .fc-preview{bottom:calc(96px + env(safe-area-inset-bottom))}body.has-bottom-bar{padding-bottom:calc(96px + 90px + env(safe-area-inset-bottom))}}
 @media (max-width:700px){.fc-preview{left:8px;right:8px;font-size:13px;padding:8px 10px}body{padding-bottom:150px}body.has-bottom-bar{padding-bottom:calc(96px + 150px + env(safe-area-inset-bottom))}}
 </style>
+HTML;
+$banner = <<<HTML
 <script>
 document.addEventListener('submit', function (e) {
   var f = e.target, root = '{ROOT}';
@@ -180,7 +183,7 @@ function preview_link(string $mapped, string $outDir, string $toLang): string
 /** Saves one page. $lang 'si' saves it under si/ (fetched with ?lang=si); admin and portal pages are always English. */
 function save_page(string $html, string $target, string $lang = 'en'): void
 {
-    global $out, $banner, $base;
+    global $out, $banner, $bannerNote, $base;
     $phpDir = dirname($target) === '.' ? '' : dirname($target); // the folder the PHP page lives in, links resolve from here
     $outDir = $lang === 'si' ? 'si' : $phpDir;
     $html = preg_replace_callback('/\b(href|action)="([^"]*)"/', function ($m) use ($phpDir, $outDir, $lang) {
@@ -204,7 +207,8 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);
     $html = str_replace('</head>', '<meta name="robots" content="noindex, nofollow">' . "\n</head>", $html);
     $note = in_lang($lang, fn() => [t('preview.label'), t('preview.note'), t('preview.website'), t('preview.admin'), t('preview.portal'), t('preview.alert')]);
-    $banner2 = strtr($banner, [
+    $public = in_array($outDir, ['', 'si'], true);
+    $banner2 = strtr(($public ? '' : $bannerNote) . $banner, [
         '{ROOT}' => $outDir === 'admin' || $outDir === 'portal' ? '../' : '',
         '{BASE}' => $outDir === '' ? '' : '../',
         '{LANG}' => $lang,

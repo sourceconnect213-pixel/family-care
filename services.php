@@ -47,7 +47,7 @@ require __DIR__ . '/includes/header.php';
         </li>
       <?php endforeach; ?>
     </ul>
-    <p class="svc-call"><?= e(t('services.questions')) ?> <a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></p>
+    <?php if ($phone !== ''): ?><p class="svc-call"><?= e(t('services.questions')) ?> <a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></p><?php endif; ?>
   </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

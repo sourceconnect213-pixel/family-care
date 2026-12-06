@@ -58,7 +58,7 @@ require __DIR__ . '/includes/header.php';
       <?php endif; ?>
     </div>
     <?php if (!$courses): ?>
-      <div class="card empty-card"><p><?= e(t('iht.none', ['phone' => $phone])) ?></p></div>
+      <div class="card empty-card"><p><?= e(t_phone('iht.none', $phone)) ?></p></div>
     <?php else: ?>
     <div class="courses">
       <?php foreach ($courses as $c): $img = photo_img($c['image'], 'site', '', '(min-width: 64rem) 380px, 100vw'); ?>
@@ -105,9 +105,9 @@ require __DIR__ . '/includes/header.php';
       <h2><?= e(t('iht.form_title')) ?></h2>
       <p><?= e(t('iht.form_text')) ?></p>
       <dl class="contact-list">
-        <div><dt><?= e(t('iht.call')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div>
+        <?php if ($phone !== ''): ?><div><dt><?= e(t('iht.call')) ?></dt><dd><a href="<?= e(tel($phone)) ?>"><?= e($phone) ?></a></dd></div><?php endif; ?>
         <?php if ($email !== ''): ?><div><dt><?= e(t('footer.email')) ?></dt><dd><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></dd></div><?php endif; ?>
-        <div><dt><?= e(t('iht.where')) ?></dt><dd><?= e(setting('address')) ?></dd></div>
+        <?php if (trim(setting('address')) !== ''): ?><div><dt><?= e(t('iht.where')) ?></dt><dd><?= e(setting('address')) ?></dd></div><?php endif; ?>
       </dl>
     </div>
     <div>

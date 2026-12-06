@@ -7,6 +7,7 @@ require __DIR__ . '/lib/http.php';
 require dirname(__DIR__) . '/includes/functions.php';
 require dirname(__DIR__) . '/tools/lib/sample_data.php';
 
+set_test_contact(db()); // before the first setting() read
 $seed = seed_sample_data(db());
 $demoId = (int)$seed['demo_doctor_id'];
 $base = start_server();

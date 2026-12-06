@@ -178,6 +178,12 @@ function t(string $key, array $vars = []): string
     return $text;
 }
 
+/** A sentence that mentions the hospital phone; KEY_nophone is used while no phone is entered, so it never says "call" with nothing after it. */
+function t_phone(string $key, string $phone, array $vars = []): string
+{
+    return $phone === '' ? t($key . '_nophone', $vars) : t($key, $vars + ['phone' => $phone]);
+}
+
 /** Plural form: KEY_one when $n is 1, otherwise KEY_other; {n} is available. */
 function tn(string $key, int $n, array $vars = []): string
 {

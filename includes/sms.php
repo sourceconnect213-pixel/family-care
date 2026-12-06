@@ -124,7 +124,7 @@ function notify_cancellation(array $a, string $by): void
         $date = fmt_date($a['appt_date'], 'D j M');
         if (setting('sms_to_patient') === '1') {
             send_sms($a['phone'],
-                "Your appointment Ref {$a['ref']} with {$a['doctor_name']} on $date (No. {$a['number']}) has been cancelled. Call " . setting('phone') . " for help. - " . sms_signature(),
+                "Your appointment Ref {$a['ref']} with {$a['doctor_name']} on $date (No. {$a['number']}) has been cancelled." . (setting('phone') !== '' ? ' Call ' . setting('phone') . ' for help.' : '') . " - " . sms_signature(),
                 'patient_cancelled', (int)$a['id']);
         }
         $official = setting('official_number');

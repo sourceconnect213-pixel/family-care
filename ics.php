@@ -69,7 +69,7 @@ $lines = [
     'DTSTART;TZID=Asia/Colombo:' . date('Ymd\THis', $start),
     'DTEND;TZID=Asia/Colombo:' . date('Ymd\THis', $start + 1800),
     'SUMMARY:' . ics_text(t('ics.summary', ['n' => (int)$a['number'], 'doctor' => $a['doctor_name']])),
-    'LOCATION:' . ics_text(setting('address')),
+    ...(trim(setting('address')) !== '' ? ['LOCATION:' . ics_text(setting('address'))] : []),
     'DESCRIPTION:' . ics_text($description),
     'STATUS:' . ($a['status'] === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'),
     'END:VEVENT',

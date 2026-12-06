@@ -90,8 +90,8 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
       <div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e(t('book.err_walkin')) ?></span></div>
       <a class="btn btn--line" href="<?= e(base_url('opd.php')) ?>"><?= e(t('doctor.walk_in_link')) ?></a>
     <?php elseif ($chosen === null): ?>
-      <p class="book-hint"><?= e(t('doctor.no_open', ['n' => (int)setting('booking_days_ahead', '30')])) ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?></p>
-      <a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+      <p class="book-hint"><?= e(t('doctor.no_open', ['n' => (int)setting('booking_days_ahead', '30')])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
+      <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
     <?php else: ?>
       <?php if ($notOpen !== ''): ?><div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e($notOpen) ?></span></div><?php endif; ?>
       <h2 class="book-sub" id="dates-title"><?= e(t('doctor.dates_title')) ?></h2>

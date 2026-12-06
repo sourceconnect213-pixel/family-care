@@ -11,6 +11,9 @@
 /** @var ?string $bottomBar */
 $fcEmergency = setting('emergency_phone');
 $fcWhatsapp = sms_number(setting('whatsapp'));
+// Nothing is shown for contact details the hospital has not entered yet
+$fcHasPhone = setting('phone') !== '' || $fcEmergency !== '' || setting('lab_phone') !== '' || $fcWhatsapp !== null;
+$fcHasCall = $fcHasPhone || setting('email') !== '';
 $fcPatients = [
     ['doctors.php', t('nav.doctors')],
     ['opd.php', t('nav.opd')],
@@ -37,11 +40,17 @@ $fcPages[] = ['contact.php', t('nav.contact')];
     </a>
 
     <div class="site-footer__grid">
-      <section class="site-footer__col" aria-labelledby="footer-call">
-        <h2 class="site-footer__heading" id="footer-call"><?= e(t('footer.call_us')) ?></h2>
+      <?php if ($fcHasCall): ?>
+      <section class="site-footer__col"<?= $fcHasPhone ? ' aria-labelledby="footer-call"' : '' ?>>
+        <?php if ($fcHasPhone): ?><h2 class="site-footer__heading" id="footer-call"><?= e(t('footer.call_us')) ?></h2><?php endif; ?>
+        <?php if ($fcHasPhone): ?>
         <ul class="phone-list">
+          <?php if (setting('phone') !== ''): ?>
           <li><a class="phone-link" href="<?= e(tel(setting('phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_main')) ?></span> <span class="phone-link__number"><?= e(setting('phone')) ?></span></a></li>
+          <?php endif; ?>
+          <?php if ($fcEmergency !== ''): ?>
           <li><a class="phone-link phone-link--emergency" href="<?= e(tel($fcEmergency)) ?>"><span class="phone-link__label"><?= e(t('chrome.emergency')) ?></span> <span class="phone-link__number"><?= e($fcEmergency) ?></span></a></li>
+          <?php endif; ?>
           <?php if (setting('lab_phone') !== ''): ?>
             <li><a class="phone-link" href="<?= e(tel(setting('lab_phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_lab')) ?></span> <span class="phone-link__number"><?= e(setting('lab_phone')) ?></span></a></li>
           <?php endif; ?>
@@ -49,14 +58,16 @@ $fcPages[] = ['contact.php', t('nav.contact')];
             <li><a class="phone-link" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><span class="phone-link__label"><?= e(t('footer.whatsapp')) ?></span> <span class="phone-link__number"><?= e(setting('whatsapp')) ?></span></a></li>
           <?php endif; ?>
         </ul>
+        <?php endif; ?>
         <?php if (setting('email') !== ''): ?>
           <p class="site-footer__email"><?= e(t('footer.email')) ?>: <a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></p>
         <?php endif; ?>
       </section>
+      <?php endif; ?>
 
       <section class="site-footer__col" aria-labelledby="footer-visit">
         <h2 class="site-footer__heading" id="footer-visit"><?= e(t('footer.find_us')) ?></h2>
-        <address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address>
+        <?php if (trim(setting('address')) !== ''): ?><address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
         <?php if (web_url(setting('map_url')) !== ''): ?>
           <p><a class="site-footer__directions" href="<?= e(web_url(setting('map_url'))) ?>" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a></p>
         <?php endif; ?>
@@ -104,7 +115,7 @@ $fcPages[] = ['contact.php', t('nav.contact')];
 <?php else: ?>
 <nav class="bottom-bar" aria-label="<?= e(t('chrome.bottom_bar')) ?>">
   <a class="btn btn--red" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
-  <a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a>
+  <?php if ($fcEmergency !== ''): ?><a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a><?php endif; ?>
 </nav>
 <?php endif; ?>
 <script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>

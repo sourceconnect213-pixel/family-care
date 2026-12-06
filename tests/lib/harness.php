@@ -62,3 +62,10 @@ register_shutdown_function(function () {
     foreach ($GLOBALS['fc_cleanup'] ?? [] as $fn) $fn();
     if ($GLOBALS['fc_tests']['failed'] > 0) exit(1);
 });
+
+/** The site ships with no phone, email or address; tests that look at those pages fill in test values first. */
+function set_test_contact(PDO $pdo): void
+{
+    $st = $pdo->prepare('UPDATE settings SET svalue = ? WHERE skey = ?');
+    foreach (['phone' => '+94 11 000 0000', 'emergency_phone' => '+94 11 000 0000', 'email' => 'info@example.test', 'address' => 'Kandy Road, Kelaniya, Sri Lanka'] as $k => $v) $st->execute([$v, $k]);
+}

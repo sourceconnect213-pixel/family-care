@@ -83,11 +83,11 @@ require __DIR__ . '/includes/header.php';
   <?php else: ?>
     <h2 id="doctor-book-title"><?= e(t($chips ? 'doctor.dates_title' : 'home.call_to_book')) ?></h2>
     <?php if (!$schedules): ?>
-      <p class="doctor-book__hint"><?= e(t('doctor.no_times', ['doctor' => $doc['name']])) ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?></p>
-      <a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+      <p class="doctor-book__hint"><?= e(t('doctor.no_times', ['doctor' => $doc['name']])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
+      <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
     <?php elseif (!$chips): ?>
-      <p class="doctor-book__hint"><?= e(t('doctor.no_open', ['n' => $daysAhead])) ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?></p>
-      <a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
+      <p class="doctor-book__hint"><?= e(t('doctor.no_open', ['n' => $daysAhead])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
+      <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
     <?php else: ?>
       <p class="doctor-book__hint"><?= e(t('doctor.dates_hint')) ?></p>
       <ul class="date-chips" id="dates">

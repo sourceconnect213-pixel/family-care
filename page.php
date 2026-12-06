@@ -28,7 +28,7 @@ require __DIR__ . '/includes/header.php';
       <h2 id="side-title"><?= e(t('page.side_title')) ?></h2>
       <p><?= e(t('page.side_text')) ?></p>
       <a class="btn btn--red btn--block" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('nav.channel')) ?></a>
-      <p class="doc-side__call"><?= e(t('page.or_call')) ?> <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a></p>
+      <?php if (setting('phone') !== ''): ?><p class="doc-side__call"><?= e(t('page.or_call')) ?> <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a></p><?php endif; ?>
     </aside>
   </div>
 </section>
