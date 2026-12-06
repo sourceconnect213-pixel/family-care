@@ -138,7 +138,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 /* Calm motion, only when the reader has not asked for less. Opacity and transform only, so nothing ever shifts layout. */
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) { /* screen only: printing shows every block */
   /* site.js sets .js-reveal (only with IntersectionObserver); without it, or without JavaScript, everything stays visible */
   .js-reveal [data-reveal] { opacity: 0; transform: translateY(10px); }
   .js-reveal [data-reveal].is-in { opacity: 1; transform: none; transition: opacity .25s ease-out, transform .25s ease-out; }

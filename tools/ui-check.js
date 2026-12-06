@@ -153,6 +153,8 @@ async function sweepPage(page, w, key, where, { publicPage, shot }) {
   if (shot) {
     // A full-page picture is taken without scrolling, so lazy images further down would stay empty: load them first
     await page.evaluate(() => Promise.all([...document.images].map(i => { i.loading = 'eager'; return i.complete ? null : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 5000); }); })));
+    // …and show the reveal blocks a scrolling reader would see (a full-page picture never scrolls them into view)
+    await page.evaluate(() => document.documentElement.classList.remove('js-reveal'));
     await page.screenshot({ path: shot, fullPage: true });
   }
   for (const c of await focusRing(page)) fail(where, `no visible focus ring on ${c}`);

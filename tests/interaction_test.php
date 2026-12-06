@@ -394,7 +394,7 @@ test('a date chip is named by what it shows ("Tue 1 Dec 4.00 pm"), so voice cont
 
 test('calm motion: the reveal sits under no-preference, the hiding rule is scoped to .js-reveal, and site.js needs IntersectionObserver', function () use ($root) {
     $css = (string)file_get_contents("$root/assets/css/fc-base.css");
-    $p = strpos($css, '@media (prefers-reduced-motion: no-preference)');
+    $p = strpos($css, '@media screen and (prefers-reduced-motion: no-preference)' /* screen only, so print shows every block */);
     assert_true($p !== false, 'no no-preference block');
     $block = substr($css, $p);
     assert_not_contains($css, '@view-transition'); // cross-document view transitions swallow early taps (patients), so none
