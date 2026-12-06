@@ -197,6 +197,7 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     }, $html);
     if ($outDir === 'si') { // files shared by every page sit in the English root, one level up
         $html = preg_replace('#\b(href|src|srcset|poster|data-src)="(assets/|uploads/)#', '$1="../$2', $html);
+        $html = preg_replace_callback('#\bsrcset="([^"]*)"#', fn($m) => 'srcset="' . preg_replace('#(^|,\s*)(?=uploads/)#', '$1../', $m[1]) . '"', $html); // every candidate in a srcset, not just the first
         $html = preg_replace('#url\((["\']?)(assets/|uploads/)#', 'url($1../$2', $html);
     }
     $html = str_replace('onchange="this.form.submit()"', 'onchange="fcPreviewChange(this)"', $html);
@@ -313,6 +314,11 @@ save_page(fetch('admin/sms.php', $adminJar), 'admin/sms.html');
 foreach (['assets/css', 'assets/js', 'assets/img', 'assets/fonts'] as $d) { // fonts: the self-hosted digits (fc-base.css)
     @mkdir("$out/$d", 0777, true);
     foreach (glob("$root/$d/*") as $f) copy($f, "$out/$d/" . basename($f));
+}
+@mkdir("$out/uploads/site", 0777, true); // the sample photos the pages reference
+foreach (SAMPLE_PHOTOS as $x) {
+    $n = sample_photo_name($x);
+    foreach ([$n, photo_card_name($n)] as $f) copy(SITE_UPLOAD_DIR . "/$f", "$out/uploads/site/$f");
 }
 file_put_contents("$out/.nojekyll", '');
 file_put_contents("$out/robots.txt", "User-agent: *\nDisallow: /\n");

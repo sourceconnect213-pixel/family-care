@@ -128,6 +128,15 @@ async function axeCheck(page, where) {
 async function sweepPage(page, w, key, where, { publicPage, shot }) {
   w.take();
   let resp;
+  // On a phone (390 px) no public page may download an image over 200 KB
+  const heavy = [];
+  const onImage = async r => {
+    if (r.request().resourceType() !== 'image') return;
+    const n = Number(r.headers()['content-length']) || (await r.body().catch(() => Buffer.alloc(0))).length;
+    if (n > 200 * 1024) heavy.push(`${r.url().split('/').pop()} ${Math.round(n / 1024)} KB`);
+  };
+  const phone = publicPage && page.viewportSize().width === 390;
+  if (phone) page.on('response', onImage);
   try {
     resp = await page.goto(new URL(key, audit.base).href, { waitUntil: 'load', timeout: 45000 });
   } catch (e) {
@@ -137,6 +146,7 @@ async function sweepPage(page, w, key, where, { publicPage, shot }) {
   if (!check(resp && resp.status() === 200, where, `HTTP ${resp && resp.status()}`)) return;
   await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
   for (const e of w.take()) fail(where, e);
+  if (phone) { page.off('response', onImage); check(heavy.length === 0, where, `image over 200 KB: ${heavy.join(', ')}`); }
   const o = await overflow(page);
   check(o.over <= 1, where, `scrolls sideways by ${o.over} px: ${o.culprits.join(', ')}`);
   if (publicPage) audit.checkControls(await audit.snapshot(page), where, true);

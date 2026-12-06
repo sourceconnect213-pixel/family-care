@@ -8,6 +8,42 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /** A 70-character URL with no spaces, to prove long words wrap inside cards */
 const SAMPLE_LONG_URL = 'https://example.org/health-information/patient-leaflets/long-link-1234';
 
+const SAMPLE_PHOTOS = ['home', 'about', 'dept-opd', 'dept-paediatrics', 'dept-obgyn', 'dept-ultrasound', 'academy-nursing', 'post-dengue', 'post-numbers'];
+
+/** Fixed upload name for a sample photo: 20 hex characters like a real upload (photo_url() refuses any other name), but the same every run */
+function sample_photo_name(string $x): string
+{
+    return substr(md5("fc-sample-$x"), 0, 20) . '.jpg';
+}
+
+/** Copies assets/sample/<x>.jpg (and its _600 card) into the site uploads under sample_photo_name(); repeat runs overwrite, never pile up */
+function sample_photo(string $x): string
+{
+    if (!is_dir(SITE_UPLOAD_DIR)) mkdir(SITE_UPLOAD_DIR, 0775, true);
+    $name = sample_photo_name($x);
+    foreach ([$x . '.jpg' => $name, $x . '_600.jpg' => photo_card_name($name)] as $from => $to) {
+        copy(dirname(__DIR__, 2) . "/assets/sample/$from", SITE_UPLOAD_DIR . "/$to");
+    }
+    return $name;
+}
+
+/** Sample photos for the preview. Alt text describes the picture only: it is a stock-style image, not the real hospital */
+function seed_sample_photos(PDO $pdo): void
+{
+    $set = $pdo->prepare('UPDATE settings SET svalue = ? WHERE skey = ?');
+    $set->execute([sample_photo('home'), 'hero_image']);
+    $set->execute(['Patients wait in a bright reception while a nurse helps someone at the counter (sample picture)', 'hero_image_alt']);
+    $set->execute([sample_photo('about'), 'about_image']);
+    $set->execute(['A two-storey white and light-blue hospital building with a ramp, palm trees and a three-wheeler outside (sample picture)', 'about_image_alt']);
+    foreach (['OPD' => 'dept-opd', 'Paediatrician' => 'dept-paediatrics', 'Obstetrician & Gynaecologist' => 'dept-obgyn', 'Ultrasound Scan' => 'dept-ultrasound'] as $n => $x) {
+        $pdo->prepare('UPDATE specialties SET image = ? WHERE name = ?')->execute([sample_photo($x), $n]);
+    }
+    $pdo->prepare('UPDATE courses SET image = ? WHERE title = ?')->execute([sample_photo('academy-nursing'), 'Diploma in Nursing']);
+    foreach (['Dengue: when to see a doctor' => 'post-dengue', 'Know your numbers: blood sugar and blood pressure' => 'post-numbers'] as $n => $x) {
+        $pdo->prepare('UPDATE posts SET image = ? WHERE title = ?')->execute([sample_photo($x), $n]);
+    }
+}
+
 /** @return array{demo_doctor_id:int, admin:array, staff:array, doctor:array} */
 function seed_sample_data(PDO $pdo): array
 {
@@ -30,6 +66,7 @@ function seed_sample_data(PDO $pdo): array
     // An article body with a very long unbroken URL (the layout must wrap it)
     $pdo->prepare("UPDATE posts SET body = COALESCE(body, '') || ? WHERE id = (SELECT MIN(id) FROM posts)")
         ->execute(["\n\nMore reading: " . SAMPLE_LONG_URL]);
+    seed_sample_photos($pdo);
     $pdo->exec("UPDATE settings SET svalue = 'FCare' WHERE skey = 'sms_sender_id'");
     $pdo->exec("UPDATE settings SET svalue = '0770000000' WHERE skey = 'official_number'");
 

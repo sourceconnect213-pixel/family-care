@@ -10,6 +10,8 @@ require dirname(__DIR__) . '/includes/functions.php';
 require dirname(__DIR__) . '/tools/lib/sample_data.php';
 
 $seed = seed_sample_data(db());
+// These tests check the no-photo layout first and add their own photos; the sample photos would hide that
+foreach (['hero_image', 'about_image', 'hero_image_alt', 'about_image_alt'] as $k) set_setting($k, '');
 $demo = 'Demo doctor (preview only)';
 
 /** A fixed moment in the hospital's own time zone */

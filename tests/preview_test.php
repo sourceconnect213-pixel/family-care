@@ -2,6 +2,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Builds the github.io preview (English at the root, Sinhala under si/) and checks the pages it saves.
 require __DIR__ . '/lib/harness.php';
+require dirname(__DIR__) . '/tools/lib/sample_data.php';
 
 $root = dirname(__DIR__);
 $site = sys_get_temp_dir() . '/fc-preview-test-' . getmypid();
@@ -79,7 +80,7 @@ test('Sinhala pages keep to si/: only the English switch, admin, portal and shar
             if (preg_match('#^(https?:|mailto:|tel:|\#|data:)#', $v)) continue;
             $file = preg_replace('/[?#].*$/', '', $v);
             if (str_starts_with($file, '../')) {
-                $ok = preg_match('#^\.\./(assets/|admin/|portal/)#', $file)
+                $ok = preg_match('#^\.\./(assets/|uploads/|admin/|portal/)#', $file)
                     || in_array($v, $english, true); // the English version of this page: the language switch and its hreflang link
                 assert_true((bool)$ok, "$f: $attr=\"$v\" leaves si/");
             } else {
@@ -114,4 +115,33 @@ test('Sinhala preview files point their shared files one level up (css, js, cale
     assert_contains((string)file_get_contents("$site/si/booking-preview.html"), 'href="booking-preview.ics"');
     assert_true(is_file("$site/si/booking-preview.ics"));
     assert_contains((string)file_get_contents("$site/si/index.html"), '../admin/index.html');
+});
+
+test('the home page shows its photo with a description, and every uploads/ file a page uses was copied', function () use ($site) {
+    $home = (string)file_get_contents("$site/index.html");
+    assert_true((bool)preg_match('#<img src="uploads/site/' . sample_photo_name('home') . '"[^>]*\balt="[^"]+"#', $home), 'home photo with alt');
+    foreach (array_filter(preview_files($site), fn($f) => str_ends_with($f, '.html')) as $f) {
+        $dir = dirname("$site/$f");
+        $html = (string)file_get_contents("$site/$f");
+        preg_match_all('#(?:src|srcset|href)="([^"]*uploads/[^"]*)"#', $html, $m);
+        foreach ($m[1] as $v) {
+            foreach (preg_split('/,\s*/', html_entity_decode($v)) as $part) {
+                $file = preg_replace('/\s+\d+w$/', '', trim($part));
+                assert_true(is_file("$dir/$file"), "$f: $file is missing");
+            }
+        }
+    }
+    assert_true(!is_dir("$site/assets/sample"), 'assets/sample is source only');
+});
+
+test('department, academy and article pages show their sample banner', function () use ($site) {
+    // Paediatrician has no department page yet (no doctor listed), so its photo is seeded but not shown
+    $depts = '';
+    foreach (glob("$site/dept-*.html") as $f) $depts .= file_get_contents($f);
+    foreach (['dept-opd', 'dept-obgyn', 'dept-ultrasound'] as $x) assert_contains($depts, 'uploads/site/' . sample_photo_name($x));
+    assert_contains((string)file_get_contents("$site/academy.html"), 'uploads/site/' . sample_photo_name('academy-nursing'));
+    $posts = '';
+    foreach (glob("$site/post-*.html") as $f) $posts .= file_get_contents($f);
+    assert_contains($posts, sample_photo_name('post-dengue'));
+    assert_contains($posts, sample_photo_name('post-numbers'));
 });
