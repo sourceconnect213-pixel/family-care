@@ -49,7 +49,7 @@ What-ifs (same tool):
 | Price −10% | 51% | 585,384 |
 | Volume −20% | 49% | 492,384 |
 | Unit costs +15% | 53% | 691,134 |
-| Volume −50% (1 site a month) | 30% | 136,884 |
+| Volume −50% (half the ramp, 10 sites) | 30% | 136,884 |
 | Price 60,000 | 47% | 489,384 |
 | Price 90,000 | 65% | 1,089,384 |
 

@@ -29,7 +29,7 @@ Buy a domain and a PHP hosting plan first. The earlier budget was 2 GB cPanel ho
 
 1. **Upload the site** to the hosting, following README → "Put it online (cPanel)".
    - Do **not** upload `tests/`, `tools/`, `docs/` or `.github/`.
-   - Make `data/` and `uploads/doctors/` writable.
+   - Make `data/`, `uploads/doctors/`, `uploads/site/` and `uploads/private/` writable.
    - Open `https://your-domain/admin/` once to create the main admin account.
 2. **Add the domain to Cloudflare** (Free plan): Cloudflare dashboard → Add a domain. Cloudflare reads the existing DNS records; check that the `A` record for the domain and the `www` `CNAME` point to the hosting server's IP. That IP is in cPanel, under "Shared IP Address".
    - Turn the orange cloud (Proxied) **on** for the website records.
@@ -45,7 +45,8 @@ Buy a domain and a PHP hosting plan first. The earlier budget was 2 GB cPanel ho
    - **Do not** cache anything else. Pages show live session times and the booking state.
 6. **Rate limit the forms.** Security → WAF → Rate limiting rules → Create rule:
    - **Match:** URI Path is in `/book.php`, `/contact.php`, `/careers.php`, `/admin/login.php`, `/portal/login.php`, and Request Method equals `POST`.
-   - **Rate:** 10 requests per 1 minute per IP. **Action:** Block for 10 minutes. (The Free plan allows one rule, so this is the one to use.)
+   - **Rate (Free plan):** 5 requests per 10 seconds per IP. **Action:** Block for 10 seconds. The Free plan allows one rule, and only a 10-second period and a 10-second block. It slows a script down but does not stop a slow one.
+   - Longer windows (for example 10 requests per minute, blocked for 10 minutes) need a paid plan.
    - The site has its own checks too: the single-use booking token and admin sign-in throttling.
 7. **Protect the back office (optional, free).** Zero Trust → Access → Applications → Self-hosted, covering `your-domain/admin/*`.
    - Allow only the staff emails, so the admin sign-in page isn't public.
