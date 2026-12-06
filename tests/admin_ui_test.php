@@ -34,7 +34,8 @@ test('staff see the menu without main-admin-only items', function () use ($base,
 });
 
 test('admin tables stack into labelled cards', function () use ($base, $seed) {
-    $body = signed_in($base, 'admin', $seed['admin'])->get('admin/appointments.php')->body;
+    // all dates (?q=): today's list is empty on days with no sample bookings
+    $body = signed_in($base, 'admin', $seed['admin'])->get('admin/appointments.php?q=')->body;
     assert_contains($body, 'table--stack');
     assert_contains($body, 'data-label="Patient"');
 });
