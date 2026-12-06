@@ -55,7 +55,6 @@ $fcMore['check'] = ['check.php', t('nav.my_booking')];
 <link rel="stylesheet" href="<?= $fcAsset('assets/css/fc-base.css') ?>">
 <link rel="stylesheet" href="<?= $fcAsset('assets/css/fc-components.css') ?>">
 <link rel="stylesheet" href="<?= $fcAsset('assets/css/fc-pages.css') ?>">
-<noscript><style>@view-transition { navigation: none; }</style></noscript><?php /* a tap in the first moments of a page is swallowed by the cross-fade when script is off; keep it for readers with script only */ ?>
 </head>
 <body class="has-bottom-bar">
 <a class="skip-link" href="#main"><?= e(t('chrome.skip')) ?></a>

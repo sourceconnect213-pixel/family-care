@@ -121,8 +121,7 @@ function watch(page) {
     if (w.expect404 && at === w.expect404) return; // the browser logs the expected 404 document itself
     w.errors.push(`console error: ${m.text().slice(0, 200)}`);
   });
-  // Chromium (mobile emulation) now and then logs this for a cross-document view transition around a #fragment change; nothing is lost
-  page.on('pageerror', e => { if (!/ViewTransition opt-in disabled/.test(e.message)) w.errors.push(`script error: ${e.message.slice(0, 200)}`); });
+  page.on('pageerror', e => w.errors.push(`script error: ${e.message.slice(0, 200)}`));
   page.on('requestfailed', r => {
     const why = r.failure()?.errorText || '';
     if (/ERR_ABORTED|NS_BINDING_ABORTED/.test(why)) return; // navigation moved on while it loaded
@@ -482,7 +481,6 @@ async function submitAndWait(page, locator) {
 
 /** Tap the middle of an element by its position, as a finger would (a covering whole-card link gets the tap) */
 async function tapAt(page, locator) {
-  await page.waitForTimeout(350); // a coordinate tap landing in the page's 200 ms cross-fade (view transition) is swallowed; a person's tap comes later
   await locator.evaluate(e => e.scrollIntoView({ block: 'center' }));
   const b = await locator.boundingBox();
   await page.mouse.click(b.x + Math.min(b.width / 2, 20), b.y + b.height / 2);
