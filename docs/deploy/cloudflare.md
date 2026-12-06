@@ -11,19 +11,15 @@ Both show the whole site in English and Sinhala, using sample data and the previ
 
 ### How the Cloudflare copy is updated
 
-- **Automatically (recommended):** add a repository secret named `CLOUDFLARE_API_TOKEN`. To create it, go to Cloudflare, then My Profile → API Tokens → Create Token → "Edit Cloudflare Workers" template, or a custom token with **Account → Cloudflare Pages → Edit**. Then add it on GitHub under the repository's Settings → Secrets and variables → Actions → New repository secret.
-  - After that, the `cloudflare` job in the workflow deploys the same build to Pages on every push.
-  - The job runs only after the `checks` job passes, and it is skipped while `.preview-hold` exists.
-  - Without the secret, the job does nothing and still shows green.
-- **By hand:** run
+- **Today (already live):** the Pages project runs one small `_worker.js`. For every visit it fetches the same page from the github.io preview and passes it on, so `fcare-hospital.pages.dev` always shows the latest published preview, with nothing to redeploy. It only accepts GET/HEAD and marks every page `noindex`. It was set up through the Cloudflare API on 2026-12-06. Its source is kept in `docs/deploy/pages-worker.js`.
+- **Optional: a full copy on Cloudflare.** This keeps the preview working even if github.io is down. Add a repository secret `CLOUDFLARE_API_TOKEN` (Cloudflare → My Profile → API Tokens → Create Token → custom token with **Account → Cloudflare Pages → Edit**; GitHub → repository Settings → Secrets and variables → Actions → New repository secret). From then on, the `cloudflare` job in the workflow uploads the built files to Pages on every push, after the `checks` job passes, and replaces the `_worker.js`. If the token can see more than one Cloudflare account, also add a repository *variable* `CLOUDFLARE_ACCOUNT_ID`. Without the secret, the job does nothing and still shows green.
+- **By hand:** on a computer signed in with `npx wrangler@4 login`, run:
   ```bash
   php tools/build-preview.php _site
   ```
-  then
   ```bash
   npx wrangler@4 pages deploy _site --project-name=fcare-hospital --branch=main
   ```
-  Run it from a computer that is signed in to Cloudflare (`npx wrangler@4 login`).
 
 The token is a password: never put it in a file in this repository.
 
