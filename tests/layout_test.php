@@ -72,7 +72,7 @@ test('the menu sheet lists the main pages, then the secondary pages, then the em
     $hrefs = [];
     foreach ($x->query('//*[@id="menu"]//a') as $a) $hrefs[] = $a->getAttribute('href');
     $main = ['index.php', 'doctors.php', 'opd.php', 'services.php', 'health-checks.php', 'academy.php', 'contact.php'];
-    $secondary = ['page.php?slug=about', 'page.php?slug=laboratory', 'page.php?slug=pharmacy', 'page.php?slug=facilities',
+    $secondary = ['page.php?slug=about', 'page.php?slug=laboratory', 'page.php?slug=cosmetics', 'page.php?slug=facilities',
         'timetable.php', 'news.php', 'careers.php', 'check.php'];
     $links = array_values(array_filter($hrefs, fn($h) => in_array($h, [...$main, ...$secondary, 'tel:+94112223333'], true)));
     assert_same([...$main, ...$secondary, 'tel:+94112223333'], $links);
@@ -109,7 +109,7 @@ test('the footer has the phones, address, hours, page links, the IHT line and bo
     assert_xpath($x, '//footer//a[@href="tel:+94112223333"]');
     $footer = xtext($x, '//footer');
     assert_contains($footer, setting('address'));
-    assert_contains($footer, 'Pharmacy & laboratory: 24 hours');
+    assert_contains($footer, 'Laboratory: 24 hours');
     assert_contains($footer, setting('academy_name'));
     foreach (['doctors.php', 'opd.php', 'timetable.php', 'check.php', 'academy.php', 'contact.php', 'page.php?slug=about'] as $href) {
         assert_xpath($x, '//footer//a[@href="' . $href . '"]');

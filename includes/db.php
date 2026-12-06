@@ -212,7 +212,7 @@ function db_seed(PDO $pdo): void
         'emergency_phone'    => '+94 11 000 0000',
         'email'              => 'info@fcarehospital.lk',
         'address'            => 'Kandy Road, Kelaniya, Sri Lanka',
-        'opening_hours'      => "OPD: open daily, 7.00 am – 10.00 pm\nPharmacy & laboratory: 24 hours",
+        'opening_hours'      => "OPD: open 24 hours, every day\nLaboratory: 24 hours",
         'hospital_fee'       => '600',
         'booking_days_ahead' => '30',
         'close_before_min'   => '30',
@@ -296,22 +296,22 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
     $now = date('Y-m-d H:i:s');
     $note = "\n\n(Sample text. Edit this page in Admin → Website pages.)";
     $pages = [
-        ['about', 'About us', 'A family hospital in Kelaniya, with specialist channelling, a 24-hour pharmacy and laboratory under one roof.',
-            "F Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, pharmacists and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
+        ['about', 'About us', 'A family hospital in Kelaniya, with specialist channelling, a cosmetics section and a 24-hour laboratory under one roof.',
+            "F Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, cosmetics team and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
         ['laboratory', 'Laboratory', 'Blood tests, urine tests and more, with reports the same day for most tests.',
             "Our laboratory runs routine and special tests, including full blood count, blood sugar, lipid profile, liver and kidney function, thyroid tests and urine analysis.\n\nMost reports are ready the same day. Ask at the counter about fasting before your test.$note"],
-        ['pharmacy', 'Pharmacy', 'A 24-hour pharmacy for prescriptions from our doctors and others.',
-            "Our pharmacy is open 24 hours. Bring your prescription from any doctor. Our pharmacists can explain how and when to take your medicines.$note"],
+        ['cosmetics', 'Cosmetics', 'Skin care, hair care and beauty products, with friendly advice.',
+            "Our cosmetics section has skin care, hair care and beauty products. Our team can help you choose what suits you.$note"],
         ['facilities', 'Facilities', 'Consultation rooms, emergency care, scanning, X-ray and parking.',
-            "Air-conditioned consultation rooms, an emergency treatment unit, X-ray and ultrasound scanning, ECG, a wound dressing room, a pharmacy and a laboratory, with parking for patients.$note"],
+            "Air-conditioned consultation rooms, an emergency treatment unit, X-ray and ultrasound scanning, ECG, a wound dressing room, a cosmetics section and a laboratory, with parking for patients.$note"],
         ['careers', 'Careers', 'Join our team of doctors, nurses and staff.',
-            "We are always glad to hear from caring doctors, nurses, pharmacists and support staff. Send your CV to the email address on our contact page.$note"],
+            "We are always glad to hear from caring doctors, nurses, cosmetics staff and support staff. Send your CV to the email address on our contact page.$note"],
     ];
     $st = $pdo->prepare('INSERT INTO pages (slug, title, summary, body, in_top_menu, sort_order, published, updated_at) VALUES (?,?,?,?,1,?,1,?)');
     foreach ($pages as $i => $pg) $st->execute([$pg[0], $pg[1], $pg[2], $pg[3], $i, $now]);
 
     $services = [
-        ['24-hour pharmacy', 'Prescriptions filled day and night.'],
+        ['Cosmetics', 'Skin care, hair care and beauty products.'],
         ['Laboratory', 'Blood and urine tests, most reports the same day.'],
         ['Emergency treatment unit', 'Open 24 hours for accidents and urgent illness.'],
         ['X-ray', 'Digital X-ray with quick reports.'],
@@ -344,7 +344,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
         'whatsapp'     => '',
         'stat1_value'  => '15+',  'stat1_label' => 'Years caring for Kelaniya',
         'stat2_value'  => '{doctors}', 'stat2_label' => 'Specialist doctors',
-        'stat3_value'  => '24/7', 'stat3_label' => 'Emergency care and pharmacy',
+        'stat3_value'  => '24/7', 'stat3_label' => 'Emergency care',
         'stat4_value'  => '{specialties}', 'stat4_label' => 'Specialties',
     ] as $k => $v) $st->execute([$k, $v]);
 
@@ -482,8 +482,6 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
             "Classroom learning with hands-on training in our wards, OPD and emergency unit, taught by our doctors and senior nurses."],
         ['Certificate in Caregiving', 'Certificate', '6 months', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. O/L',
             "Learn to care for elders, children and patients at home and in hospital: hygiene, feeding, mobility, vital signs and first aid."],
-        ['Pharmacy Assistant Certificate', 'Certificate', '6 months', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. O/L with Science and Maths',
-            "Medicines, prescriptions, dispensing and stock keeping, with practice in our 24-hour pharmacy."],
         ['First Aid & Basic Life Support', 'Short course', '2 days', 'Monthly', 'Ask for fees', 'Open to everyone',
             "CPR, choking, bleeding, burns and fractures. Ideal for schools, offices and families."],
     ] as $i => $c) $st->execute([$c[0], $c[1], $c[2], $c[3], $c[4], $c[5], $c[6] . "\n\n(Sample course: edit or delete it in Admin → IHT Academy courses.)", $i]);
@@ -494,7 +492,7 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
         'academy_name'       => 'Institute of Health & Technology',
         'academy_short'      => 'IHT',
         'academy_tagline'    => 'Where health care professionals equip',
-        'academy_intro'      => 'The Institute of Health & Technology is the training arm of F Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and pharmacists.',
+        'academy_intro'      => 'The Institute of Health & Technology is the training arm of F Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and cosmetics staff.',
         'academy_highlights' => "Hands-on training inside a working hospital\nTaught by practising doctors and nurses\nSmall classes and personal guidance\nCertificates recognised by employers",
         'academy_phone'      => '',
         'academy_email'      => '',
@@ -503,7 +501,7 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
 
     // Defaults that no longer match the real OPD (only changed if nobody edited them)
     $pdo->prepare("UPDATE settings SET svalue = ? WHERE skey = 'opening_hours' AND svalue = ?")
-        ->execute(["OPD: open 24 hours, every day\nPharmacy & laboratory: 24 hours", "OPD: open daily, 7.00 am – 10.00 pm\nPharmacy & laboratory: 24 hours"]);
+        ->execute(["OPD: open 24 hours, every day\nLaboratory: 24 hours", "OPD: open daily, 7.00 am – 10.00 pm\nLaboratory: 24 hours"]);
     $pdo->exec("UPDATE settings SET svalue = 'Doctors' WHERE skey = 'stat2_label' AND svalue = 'Specialist doctors'");
 
     $pdo->exec("UPDATE settings SET svalue = '4' WHERE skey = 'schema_version'");
