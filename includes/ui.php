@@ -1,6 +1,6 @@
 <?php
 /**
- * Small UI helpers shared by the public pages: icons, the shield avatar, the "Today at F Care" board,
+ * Small UI helpers shared by the public pages: icons, the shield avatar, the "Today at Care Hospital" board,
  * photos with their small copy, prices, and the booking step indicator.
  * Styles live in assets/css/fc-components.css (.icon, .shield, .board, .steps) and fc-pages.css.
  */
@@ -56,7 +56,7 @@ function shield(array $doctor, string $size = 'md'): string
 }
 
 /**
- * The "Today at F Care" board (spec §4.4). Rows:
+ * The "Today at Care Hospital" board (spec §4.4). Rows:
  *   'now'     every walk-in (OPD) shift on duty at $now, including last night's shift after midnight;
  *   'next'    the first walk-in shift starting later today;
  *   'tonight' the first walk-in overnight shift starting later today, unless it is already 'next';
@@ -108,7 +108,7 @@ function today_board(?int $now = null): array
 const BOARD_MAX_CLINICS = 5;
 
 /**
- * The board (spec §4.4) for a today_board() result: the night panel, titled "Today at F Care" with the date,
+ * The board (spec §4.4) for a today_board() result: the night panel, titled "Today at Care Hospital" with the date,
  * one row per shift or clinic (amber time, doctor, what and until when, then a tag or a white "Book No. N"
  * button to book.php?schedule=&date=), "Tomorrow's clinics" over tomorrow's rows, and a note with a link
  * to the timetable when there are no clinics or more than BOARD_MAX_CLINICS.

@@ -1,6 +1,6 @@
 <?php
 /**
- * F Care Hospital – core configuration.
+ * Care Hospital – core configuration.
  * Edit these values for your server. Everything else (hospital phone,
  * address, fees, booking window) is edited from the admin panel → Settings.
  */

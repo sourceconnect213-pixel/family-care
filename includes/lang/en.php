@@ -77,7 +77,7 @@ $s = [
     'book.step1'      => 'Choose a time',
     'book.step2'      => 'Your details',
     'book.step3'      => 'Confirm',
-    // Home page (index.php) and the "Today at F Care" board (includes/ui.php board_html())
+    // Home page (index.php) and the "Today at Care Hospital" board (includes/ui.php board_html())
     'home.h1'               => 'A doctor is here for you, day and night.',
     'home.lead'             => 'Walk in to our OPD any time, or book a numbered appointment with a specialist.',
     'home.search_label'     => 'Search for a doctor or specialty',
@@ -112,7 +112,7 @@ $s = [
     'home.tips_all'         => 'See all health tips',
     'home.find_title'       => 'How to find us',
     'home.map_title'        => 'Map to {hospital}',
-    'board.title'           => 'Today at F Care',
+    'board.title'           => 'Today at Care Hospital',
     'board.opd_until'       => 'OPD, walk in, until {time}',
     'board.night_until'     => 'OPD night duty, until {time}',
     'board.on_duty'         => 'On duty',

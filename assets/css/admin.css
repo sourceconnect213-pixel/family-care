@@ -1,4 +1,4 @@
-/* F Care Hospital: admin panel and doctor portal (spec 2026-11-29 §8). Loaded after fc-base.css and built on its
+/* Care Hospital: admin panel and doctor portal (spec 2026-11-29 §8). Loaded after fc-base.css and built on its
    tokens: same colours, type, radii, spacing and focus ring as the public site; 16px base; English only.
    Layout: slim top bar; left menu from 64rem (1024px) that folds away (assets/js/admin.js); below that the menu is a
    sheet under the top bar (#admin-menu:target without JavaScript). Tables marked .table--stack become cards below

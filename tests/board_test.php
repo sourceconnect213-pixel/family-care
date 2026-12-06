@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// The "Today at F Care" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
+// The "Today at Care Hospital" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
 // using the real seeded roster (migration v4) and the demo channelling doctor (16:00–19:00 every day).
 //   Gamage    every day 17:00–21:00          Perera  Mon, Tue 08:00–17:00; Fri 14:00–17:00
 //   Wijesundara Wed, Sat, Sun 08:00–17:00; Mon–Sat 21:00–06:00 (night)    Vipulanga  Sun 21:00–06:00 (night)
@@ -206,9 +206,9 @@ function row_texts(DOMXPath $x): array
 
 $monday10 = at('2026-11-30 10:00');
 
-test('the board is titled "Today at F Care" with the date of $now', function () use ($monday10) {
+test('the board is titled "Today at Care Hospital" with the date of $now', function () use ($monday10) {
     $x = html_xpath(board_html(board_of([]), $monday10));
-    assert_same('Today at F Care', text_at($x, '//h2[' . has_class('board__title') . ']'));
+    assert_same('Today at Care Hospital', text_at($x, '//h2[' . has_class('board__title') . ']'));
     assert_same('Monday 30 November', text_at($x, '//*[' . has_class('board__date') . ']'));
 });
 
@@ -352,7 +352,7 @@ test('home: the hero actions are Channel a doctor, My booking and Emergency', fu
 test('home: the board comes straight after the hero actions (its place on phones) and there is only one', function () use ($home) {
     $x = $home();
     assert_same(1, $x->query('//*[' . has_class('board') . ']')->length);
-    assert_same('Today at F Care', text_at($x, '//*[' . has_class('board') . ']//h2'));
+    assert_same('Today at Care Hospital', text_at($x, '//*[' . has_class('board') . ']//h2'));
     $after = $x->query('//*[' . has_class('home-action--emergency') . ']/following::*[' . has_class('board') . ']');
     assert_same(1, $after->length, 'board after the emergency action');
     assert_same(0, $x->query('//*[' . has_class('board') . ']/preceding::h2[@id="specialists-title"]')->length, 'board before Our specialists');

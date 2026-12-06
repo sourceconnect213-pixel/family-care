@@ -77,7 +77,7 @@ $s = [
     'book.step1'      => 'වේලාව තෝරන්න',
     'book.step2'      => 'ඔබේ විස්තර',
     'book.step3'      => 'තහවුරු කරන්න',
-    // Home page (index.php) and the "Today at F Care" board (includes/ui.php board_html())
+    // Home page (index.php) and the "Today at Care Hospital" board (includes/ui.php board_html())
     'home.h1'               => 'දිවා රෑ දෙකේම ඔබ වෙනුවෙන් වෛද්‍යවරයෙක්.',
     'home.lead'             => 'ඕනෑම වේලාවක අපගේ බාහිර රෝගී අංශයට පැමිණෙන්න, නැතහොත් විශේෂඥ වෛද්‍යවරයෙකු සමඟ අංකයක් වෙන් කරගන්න.',
     'home.search_label'     => 'වෛද්‍යවරයෙකු හෝ විශේෂඥතාවක් සොයන්න',
@@ -112,7 +112,7 @@ $s = [
     'home.tips_all'         => 'සියලු සෞඛ්‍ය උපදෙස් බලන්න',
     'home.find_title'       => 'අප වෙත පැමිණෙන ආකාරය',
     'home.map_title'        => '{hospital} වෙත යන සිතියම',
-    'board.title'           => 'අද F Care හි',
+    'board.title'           => 'අද Care Hospital හි',
     'board.opd_until'       => 'බාහිර රෝගී අංශය, {time} දක්වා',
     'board.night_until'     => 'රාත්‍රී රාජකාරිය, {time} දක්වා',
     'board.on_duty'         => 'රාජකාරියේ',

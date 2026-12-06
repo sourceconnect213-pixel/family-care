@@ -1,6 +1,6 @@
-# F Care Hospital, Kelaniya: website and doctor channelling
+# Care Hospital, Kelaniya: website and doctor channelling
 
-A dynamic website for F Care Hospital, Kelaniya. Patients can:
+A dynamic website for Care Hospital, Kelaniya. Patients can:
 
 - browse doctors by specialty
 - see each doctor's weekly timetable and open dates for the next 30 days

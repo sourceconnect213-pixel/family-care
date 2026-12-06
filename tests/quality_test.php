@@ -77,3 +77,11 @@ test('array query and form values (?q[]=x) are read as empty text, with no PHP w
         assert_not_contains($r->body, 'Array to string');
     }
 });
+
+test('no "F Care" in visitor-facing output', function () use ($base) {
+    foreach (['index.php', 'doctors.php', 'contact.php', 'academy.php', 'index.php?lang=si'] as $path) {
+        $html = (new Client($base))->get($path)->body;
+        assert_not_contains($html, 'F Care');
+        assert_true(preg_match('~<title>[^<]*Care Hospital~', $html) === 1, "$path title names Care Hospital");
+    }
+});

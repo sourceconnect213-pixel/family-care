@@ -1,4 +1,4 @@
-// F Care Hospital public site. Everything here is an enhancement: every page works without JavaScript.
+// Care Hospital public site. Everything here is an enhancement: every page works without JavaScript.
 
 // Menu sheet (includes/header.php). Without JavaScript the menu button is a link to #menu and the sheet
 // opens through :target. Here the button becomes a toggle: aria-expanded, focus kept inside the sheet

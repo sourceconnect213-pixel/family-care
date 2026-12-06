@@ -71,6 +71,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 6) db_migrate_v6($pdo);
     if ($version < 7) db_migrate_v7($pdo);
     if ($version < 8) db_migrate_v8($pdo);
+    if ($version < 9) db_migrate_v9($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -205,7 +206,7 @@ function db_migrate_v2(PDO $pdo, string $auto, string $text, string $long, strin
 function db_seed(PDO $pdo): void
 {
     $settings = [
-        'hospital_name'      => 'F Care Hospital',
+        'hospital_name'      => 'Care Hospital',
         'hospital_town'      => 'Kelaniya',
         'tagline'            => 'Channel your doctor without the queue.',
         'phone'              => '',
@@ -297,7 +298,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
     $note = "\n\n(Sample text. Edit this page in Admin → Website pages.)";
     $pages = [
         ['about', 'About us', 'A family hospital in Kelaniya, with specialist channelling, a cosmetics section and a 24-hour laboratory under one roof.',
-            "F Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, cosmetics team and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
+            "Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, cosmetics team and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
         ['laboratory', 'Laboratory', 'Blood tests, urine tests and more, with reports the same day for most tests.',
             "Our laboratory runs routine and special tests, including full blood count, blood sugar, lipid profile, liver and kidney function, thyroid tests and urine analysis.\n\nMost reports are ready the same day. Ask at the counter about fasting before your test.$note"],
         ['cosmetics', 'Cosmetics', 'Skin care, hair care and beauty products, with friendly advice.',
@@ -483,7 +484,7 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
         'academy_name'       => 'Institute of Health & Technology',
         'academy_short'      => 'IHT',
         'academy_tagline'    => 'Where health care professionals equip',
-        'academy_intro'      => 'The Institute of Health & Technology is the training arm of F Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and cosmetics staff.',
+        'academy_intro'      => 'The Institute of Health & Technology is the training arm of Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and cosmetics staff.',
         'academy_highlights' => "Hands-on training inside a working hospital\nTaught by practising doctors and nurses\nSmall classes and personal guidance\nCertificates recognised by employers",
         'academy_phone'      => '',
         'academy_email'      => '',
@@ -594,6 +595,21 @@ function db_migrate_v8(PDO $pdo): void
         if (!$has->fetchColumn()) $add->execute([$k]);
     }
     $pdo->exec("UPDATE settings SET svalue = '8' WHERE skey = 'schema_version'");
+}
+
+/** Version 9: the hospital is called "Care Hospital" (the SMS sender ID stays as stored) */
+function db_migrate_v9(PDO $pdo): void
+{
+    // longest form first, so "F Care Hospital" never becomes "Care Hospital Hospital"
+    $tables = ['pages' => ['title', 'summary', 'body'], 'posts' => ['title', 'summary', 'body'], 'courses' => ['description'], 'specialties' => ['description', 'intro']];
+    foreach ([['F Care Hospital', 'Care Hospital'], ['F Care', 'Care Hospital']] as [$old, $new]) {
+        $pdo->prepare('UPDATE settings SET svalue = REPLACE(svalue, ?, ?) WHERE skey <> ?')->execute([$old, $new, 'sms_sender_id']);
+        foreach ($tables as $table => $cols) {
+            foreach ($cols as $col) $pdo->prepare("UPDATE $table SET $col = REPLACE($col, ?, ?)")->execute([$old, $new]);
+        }
+        $pdo->prepare('UPDATE translations SET si = REPLACE(si, ?, ?)')->execute([$old, $new]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '9' WHERE skey = 'schema_version'");
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

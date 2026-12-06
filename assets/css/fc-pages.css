@@ -1,4 +1,4 @@
-/* F Care Hospital: design system, part 3 of 3: page layouts.
+/* Care Hospital: design system, part 3 of 3: page layouts.
    One block per page (home, doctors, doctor profile, booking, OPD, department, timetable, other pages),
    added as each page is rebuilt. Build pages from the tokens in fc-base.css and the components in
    fc-components.css; add a rule here only for what is specific to one page. */

@@ -60,7 +60,7 @@ $fcMore['check'] = ['check.php', t('nav.my_booking')];
 <header class="site-header">
   <div class="wrap site-header__row">
     <a class="brand" href="<?= e(base_url('index.php')) ?>"<?= $fcCurrent('home') ?>>
-      <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="40" height="51">
+      <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="Care Hospital" width="40" height="51">
       <span class="brand__text"><span class="brand__name"><?= e(setting('hospital_name')) ?></span> <span class="brand__town"><?= e(setting('hospital_town')) ?></span></span>
     </a>
     <nav class="site-nav" aria-label="<?= e(t('nav.main')) ?>">

@@ -1,16 +1,16 @@
-# F Care Hospital website — business report
+# Care Hospital website — business report
 
 Date: 2026-12-06 · For the owner's web business · Not part of the website · Not financial, tax or legal advice: an accountant should check tax and the structure before money moves.
 
 ## සිංහල සාරාංශය
 
-- **F Care ව්‍යාපෘතිය:** ඉන්වොයිසිය LKR 72,000. යාළුවාගේ කොටස 5,000 යි, hosting සහ domain 7,750 යි, ඔබේ කොටස 20,000 යි. ඒ ටික අඩු කළාම 39,250 ඉතුරු වෙනවා. Claude Max එක මාසයකට 37,968 යි. ඒක ගෙව්වාම ඉතුරු වෙන්නේ **1,282** යි.
+- **Care Hospital ව්‍යාපෘතිය:** ඉන්වොයිසිය LKR 72,000. යාළුවාගේ කොටස 5,000 යි, hosting සහ domain 7,750 යි, ඔබේ කොටස 20,000 යි. ඒ ටික අඩු කළාම 39,250 ඉතුරු වෙනවා. Claude Max එක මාසයකට 37,968 යි. ඒක ගෙව්වාම ඉතුරු වෙන්නේ **1,282** යි.
 - **Claude Max මාසිකව තියාගන්න නම්:** මාසෙකට සයිට් **0.64ක්** (ඒ කියන්නේ ආසන්න වශයෙන් මාස 3කට සයිට් 2ක්) LKR 72,000 ට විකුණන්න ඕනේ. එතකොට පාඩු නෑ.
 - **මාසෙකට සයිට් 2ක් විකුණුවොත්:** ලාභ ආන්තිකය 56% යි. පළමු අවුරුද්දේ ලාභය දළ වශයෙන් LKR 729,000 යි. ඔබේ කාලය (පැය) මේ ගණනට ඇතුළත් නැහැ.
 - **වෙළඳපොළ:** සාමාන්‍ය business සයිට් එකක් LKR 45,000–150,000 අතර. clinic සයිට් LKR 75,000 සිට, booking අමතරව. ඔබේ සයිට් එකේ booking, doctor portal, admin සහ සිංහල/ඉංග්‍රීසි දෙකම තියෙනවා. ඒ නිසා **LKR 72,000 අඩු මිලක්**.
 - **නිර්දේශිත මිල:** Clinic Basic 75,000 · Hospital Standard 150,000 · Hospital Plus 225,000. ඒවට අමතරව අවුරුදු care plan එකක් 30,000 ක්. hosting, domain සහ updates ඒකට ඇතුළත්. ඔබට ඒකට යන වියදම 7,750 යි.
 
-## 1. This project (F Care Hospital, Kelaniya)
+## 1. This project (Care Hospital, Kelaniya)
 
 Inputs: the invoice and the owner's own budget, from the 2026-12-06 conversation.
 
@@ -60,7 +60,7 @@ What-ifs (same tool):
 2. **Bill hosting and domain separately as a yearly care plan** instead of absorbing them. That lifts the contribution from 59,250 to 67,000 per site, and renewals keep paying after year 1.
 3. **Pay the referral share only on referred jobs.** It is counted on every site here, so this model is the worst case.
 
-**Not costed:** the owner's hours. The F Care build was a large custom system, with booking, an admin panel, a doctor portal, two languages and tests. Reusing this code base is what makes 2 sites a month realistic. A from-scratch build would not be.
+**Not costed:** the owner's hours. The Care Hospital build was a large custom system, with booking, an admin panel, a doctor portal, two languages and tests. Reusing this code base is what makes 2 sites a month realistic. A from-scratch build would not be.
 
 ## 3. Competitors (public prices, Sri Lanka, checked 2026-12-06)
 
@@ -92,9 +92,9 @@ No buyer panel was run, so there is no Van Westendorp range. This ladder is set 
 | Hospital Plus | + doctor portal, SMS-ready, careers/academy pages, translations admin | 225,000 | above the premium custom range, justified by booking and portal |
 | Care plan (yearly) | hosting, domain, updates, backups | 30,000 a year | costs about 7,750, so about 22,000 a year per client |
 
-**Opening offer to test:** Hospital Standard at 150,000, with the first year's care plan included. Show F Care Hospital as the live example (with the hospital's permission).
+**Opening offer to test:** Hospital Standard at 150,000, with the first year's care plan included. Show Care Hospital as the live example (with the hospital's permission).
 
-F Care paid 72,000 for what is closer to the Plus tier. That was a launch or friend price; it is not the rate to repeat.
+Care Hospital paid 72,000 for what is closer to the Plus tier. That was a launch or friend price; it is not the rate to repeat.
 
 ## Sources
 

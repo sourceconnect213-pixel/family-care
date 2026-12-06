@@ -1,6 +1,6 @@
 # Media made with ElevenLabs (2026-12-06)
 
-All of these were generated with AI. They show a typical Sri Lankan hospital, **not** F Care Hospital's real building, staff or patients. They are sample content that the hospital can replace at any time.
+All of these were generated with AI. They show a typical Sri Lankan hospital, **not** Care Hospital's real building, staff or patients. They are sample content that the hospital can replace at any time.
 
 | file | what it is | made with |
 | --- | --- | --- |
