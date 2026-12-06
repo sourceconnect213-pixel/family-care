@@ -392,6 +392,17 @@ test('a date chip is named by what it shows ("Tue 1 Dec 4.00 pm"), so voice cont
     }
 });
 
+test('calm motion: view transitions and the reveal sit under no-preference, the hiding rule is scoped to .js-reveal, and site.js needs IntersectionObserver', function () use ($root) {
+    $css = (string)file_get_contents("$root/assets/css/fc-base.css");
+    $p = strpos($css, '@media (prefers-reduced-motion: no-preference)');
+    assert_true($p !== false, 'no no-preference block');
+    $block = substr($css, $p);
+    assert_contains($block, '@view-transition { navigation: auto; }');
+    assert_contains($block, '.js-reveal [data-reveal] { opacity: 0;');
+    assert_same(0, preg_match('~(?<!\.js-reveal )\[data-reveal\]\s*\{~', $css), 'an unscoped [data-reveal] rule');
+    assert_contains((string)file_get_contents("$root/assets/js/site.js"), "'IntersectionObserver' in window");
+});
+
 test('the interaction audit script is kept for CI: it exits non-zero on a failure', function () use ($root) {
     $js = (string)file_get_contents("$root/tools/interaction-audit.js");
     assert_contains($js, 'process.exit(failures.length ? 1 : 0);');

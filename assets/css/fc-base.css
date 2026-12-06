@@ -136,3 +136,17 @@ a:hover { text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Calm motion, only when the reader has not asked for less. Opacity and transform only, so nothing ever shifts layout. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+  /* site.js sets .js-reveal (only with IntersectionObserver); without it, or without JavaScript, everything stays visible */
+  .js-reveal [data-reveal] { opacity: 0; transform: translateY(10px); }
+  .js-reveal [data-reveal].is-in { opacity: 1; transform: none; transition: opacity .25s ease-out, transform .25s ease-out; }
+  /* Cards lift 2px under a real pointer. Never buttons (a transformed button breaks its row cover) and never on press. */
+  @media (hover: hover) and (pointer: fine) {
+    .doc-tile, .svc-card, .post-card { transition: transform .15s ease-out, border-color .15s; }
+    .doc-tile:hover, .svc-card:hover, .post-card:hover { transform: translateY(-2px); }
+  }
+}

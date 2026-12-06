@@ -65,7 +65,7 @@ require __DIR__ . '/includes/header.php';
       <a class="btn btn--line" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('doctors.show_all')) ?></a>
     </div>
 
-    <ul class="home-docs dir-grid" id="doctors-list">
+    <ul class="home-docs dir-grid" data-reveal id="doctors-list">
       <?php foreach ($all as $d) { $dcSpecs = $specsById; $dcToday = $availableToday; $dcHidden = !isset($shown[$d['id']]); include __DIR__ . '/includes/doctor_card.php'; } ?>
     </ul>
   </div>

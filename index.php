@@ -85,11 +85,11 @@ require __DIR__ . '/includes/header.php';
 <?php if ($specialists): ?>
 <section class="section" aria-labelledby="specialists-title">
   <div class="wrap">
-    <div class="home-head">
+    <div class="home-head" data-reveal>
       <h2 id="specialists-title"><?= e(t('home.specialists')) ?></h2>
       <a class="home-head__link" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
     </div>
-    <ul class="home-docs">
+    <ul class="home-docs" data-reveal>
       <?php foreach ($specialists as $d): $next = next_open_session((int)$d['id']); $spec = $specOf($d); ?>
         <li class="card doc-tile">
           <?= shield($d, 'md') ?>
@@ -114,11 +114,11 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section section--wash" aria-labelledby="services-title">
   <div class="wrap">
-    <div class="home-head">
+    <div class="home-head" data-reveal>
       <h2 id="services-title"><?= e(t('home.services')) ?></h2>
       <a class="home-head__link" href="<?= e(base_url('services.php')) ?>"><?= e(t('home.services_all')) ?></a>
     </div>
-    <div class="home-services">
+    <div class="home-services" data-reveal>
       <?php if ($specialtiesInUse): ?>
         <div class="home-services__group">
           <h3><?= e(t('home.services_medical')) ?></h3>
@@ -142,7 +142,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <div class="section">
-  <div class="wrap home-pair">
+  <div class="wrap home-pair" data-reveal>
     <section class="home-checks" aria-labelledby="checks-title">
       <h2 id="checks-title"><?= e(t('nav.health_checks')) ?></h2>
       <p><?= e(t('home.checks_text')) ?></p>
@@ -168,7 +168,7 @@ require __DIR__ . '/includes/header.php';
 </div>
 
 <section class="section home-about-section" aria-labelledby="about-title">
-  <div class="wrap home-about">
+  <div class="wrap home-about" data-reveal>
     <div class="home-about__media<?= $aboutPhoto === '' ? ' home-about__media--logo' : '' ?>">
       <?= $aboutPhoto !== '' ? $aboutPhoto : '<img src="' . e(base_url('assets/img/logo.png')) . '" alt="" width="160" height="203" loading="lazy" decoding="async">' ?>
     </div>
@@ -189,11 +189,11 @@ require __DIR__ . '/includes/header.php';
 <?php if ($tips): ?>
 <section class="section section--wash" aria-labelledby="tips-title">
   <div class="wrap">
-    <div class="home-head">
+    <div class="home-head" data-reveal>
       <h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2>
       <a class="home-head__link" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
     </div>
-    <div class="post-grid">
+    <div class="post-grid" data-reveal>
       <?php foreach ($tips as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
     </div>
   </div>

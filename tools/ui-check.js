@@ -112,6 +112,7 @@ let axeSrc = null;
 async function axeCheck(page, where) {
   if (axeSrc === null) axeSrc = audit.axeSource() || '';
   if (!axeSrc) return;
+  await audit.settle(page);
   await page.addScriptTag({ content: axeSrc });
   const res = await page.evaluate(tags => window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] }), AXE_TAGS);
   let bad = 0;
@@ -221,6 +222,40 @@ async function flows() {
   }
 }
 
+/** Calm motion on the home page at 390 px: nothing runs under reduced motion, everything shows without JavaScript, no layout shift, and every reveal lands */
+async function motion() {
+  const c = { lang: 'en', vp: 'phone' };
+  const open = async (extra, js = true) => {
+    const ctx = await audit.newContext({ ...c, js }, extra);
+    const page = await ctx.newPage();
+    await page.goto(new URL('index.php', audit.base).href, { waitUntil: 'load' });
+    return { ctx, page };
+  };
+  let { ctx, page } = await open({ reducedMotion: 'reduce' });
+  const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
+  check(running === 0, 'motion reduced', `${running} animations run on load`);
+  await ctx.close();
+
+  ({ ctx, page } = await open({}, false));
+  const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter(e => getComputedStyle(e).opacity !== '1').length);
+  const total = await page.evaluate(() => document.querySelectorAll('[data-reveal]').length);
+  check(total > 0 && hidden === 0, 'motion no-js', `${hidden} of ${total} [data-reveal] elements are not visible without JavaScript`);
+  await ctx.close();
+
+  ({ ctx, page } = await open({}));
+  await page.evaluate(() => { window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
+  for (let y = 0; y < 12; y++) { await page.mouse.wheel(0, 700); await sleep(120); }
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await sleep(600);
+  const r = await page.evaluate(() => ({
+    cls: window.__cls,
+    left: [...document.querySelectorAll('[data-reveal]')].filter(e => !e.classList.contains('is-in') || getComputedStyle(e).opacity !== '1').length,
+  }));
+  check(r.cls === 0, 'motion cls', `layout shift ${r.cls} on the home page`);
+  check(r.left === 0, 'motion reveal', `${r.left} [data-reveal] elements not revealed after scrolling to the bottom`);
+  await ctx.close();
+}
+
 /** Admin Today view: the menu works after loading with #admin-menu, and the check-in buttons are 44px tall without sideways scroll */
 async function adminToday(state, urls) {
   for (const width of [390, 320]) {
@@ -311,6 +346,7 @@ async function flowGiveBack() {
     }
     if (ONLY.has('flows')) {
       await flows();
+      try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
       try { await flowGiveBack(); } catch (e) { fail('busy button given back', `stopped: ${e.message.split('\n')[0]}`); }
     }
     // A floor: a sweep that silently checked nothing (no pages listed, a site that would not load) must fail

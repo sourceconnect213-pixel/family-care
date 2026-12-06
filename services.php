@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
 <section class="section" aria-labelledby="svc-medical">
   <div class="wrap">
     <h2 id="svc-medical"><?= e(t('services.medical')) ?></h2>
-    <ul class="svc-grid">
+    <ul class="svc-grid" data-reveal>
       <?php foreach ($specs as $s): $n = (int)$s['doctor_count']; ?>
         <li class="card svc-card">
           <h3 class="svc-card__title"><a href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>"><?= e(spec_name($s)) ?></a></h3>

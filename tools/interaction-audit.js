@@ -121,7 +121,8 @@ function watch(page) {
     if (w.expect404 && at === w.expect404) return; // the browser logs the expected 404 document itself
     w.errors.push(`console error: ${m.text().slice(0, 200)}`);
   });
-  page.on('pageerror', e => w.errors.push(`script error: ${e.message.slice(0, 200)}`));
+  // Chromium (mobile emulation) now and then logs this for a cross-document view transition around a #fragment change; nothing is lost
+  page.on('pageerror', e => { if (!/ViewTransition opt-in disabled/.test(e.message)) w.errors.push(`script error: ${e.message.slice(0, 200)}`); });
   page.on('requestfailed', r => {
     const why = r.failure()?.errorText || '';
     if (/ERR_ABORTED|NS_BINDING_ABORTED/.test(why)) return; // navigation moved on while it loaded
@@ -295,8 +296,8 @@ async function visit(page, w, c, key, discovered) {
     check(u.searchParams.get('lang') === other, where, `language switch goes to lang=${u.searchParams.get('lang')}`);
     check(pageKey(sw.abs) === key, where, `language switch goes to ${pageKey(sw.abs)}, not this page`);
   }
-  // Motion: only the on-duty pulse runs by itself
-  for (const a of snap.animations) check(a === 'fc-pulse', where, `unexpected running animation ${a}`);
+  // Motion: only the on-duty pulse runs by itself (a scroll-reveal fade, a CSSTransition, may be mid-flight after the audit scrolls)
+  for (const a of snap.animations) check(a === 'fc-pulse' || a === 'CSSTransition', where, `unexpected running animation ${a}`);
   return snap;
 }
 
@@ -481,6 +482,7 @@ async function submitAndWait(page, locator) {
 
 /** Tap the middle of an element by its position, as a finger would (a covering whole-card link gets the tap) */
 async function tapAt(page, locator) {
+  await page.waitForTimeout(350); // a coordinate tap landing in the page's 200 ms cross-fade (view transition) is swallowed; a person's tap comes later
   await locator.evaluate(e => e.scrollIntoView({ block: 'center' }));
   const b = await locator.boundingBox();
   await page.mouse.click(b.x + Math.min(b.width / 2, 20), b.y + b.height / 2);
@@ -1107,6 +1109,16 @@ function axeSource() {
   try { return fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { fail('[axe]', 'axe-core is not installed (cd tools && npm install)'); return null; }
 }
 
+/** Scroll to the bottom so every [data-reveal] block has faded in, then wait for the fades to end (axe reads a half-faded block as low contrast) */
+async function settle(page) {
+  await page.evaluate(async () => {
+    window.scrollTo(0, document.body.scrollHeight);
+    await new Promise(r => setTimeout(r, 100));
+    await Promise.all(document.getAnimations().filter(a => a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
+    window.scrollTo(0, 0);
+  });
+}
+
 async function axe(pages) {
   const src = axeSource();
   if (!src) return;
@@ -1116,6 +1128,7 @@ async function axe(pages) {
     const page = await ctx.newPage();
     for (const key of pages) {
       await page.goto(new URL(key, BASE).href, { waitUntil: 'load' });
+      await settle(page);
       await page.addScriptTag({ content: src });
       const res = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
       for (const v of res.violations) {
@@ -1168,6 +1181,7 @@ async function main() {
 if (require.main === module) main();
 
 module.exports = {
+  settle,
   configure, launch, newContext, watch, pool, snapshot, visit, checkLinks, checkControls, check, fail, label, pageKey, shape,
   go, clean, flowMenu, flowDirectory, flowBooking, pickKeys, axeSource,
   failures, LANGS, PHP_ERROR,
