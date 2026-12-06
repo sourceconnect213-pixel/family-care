@@ -1,13 +1,13 @@
 <?php
 /**
- * Website forms (contact, feedback, health check requests, job and course applications).
+ * Website forms (contact, feedback, job and course applications).
  * Every message is stored in the `enquiries` table and shown in Admin → Inbox.
  */
 
 const ENQUIRY_KINDS = [
     'contact'      => 'Contact message',
     'feedback'     => 'Feedback',
-    'health_check' => 'Health check request',
+    'health_check' => 'Health check request', // old enquiries only: the page is gone
     'job'          => 'Job application',
     'course'       => 'IHT course application',
 ];

@@ -338,12 +338,11 @@ test('home: the headline, the lead, and a search form that sends ?q= to doctors.
     assert_same('Search', text_at($x, './/button[@type="submit"]', $form));
 });
 
-test('home: the hero actions are Channel a doctor, My booking, Health checks (cheapest price) and Emergency', function () use ($home) {
+test('home: the hero actions are Channel a doctor, My booking and Emergency', function () use ($home) {
     $x = $home();
     $hero = '//main//*[' . has_class('home-hero') . ']';
     assert_contains(text_at($x, "$hero//a[@href=\"doctors.php\"][" . has_class('home-action--channel') . ']'), 'Channel a doctor');
     assert_contains(text_at($x, "$hero//a[@href=\"check.php\"]"), 'My booking');
-    assert_contains(text_at($x, "$hero//a[@href=\"health-checks.php\"]"), 'From Rs. 4,500');
     $sos = text_at($x, "$hero//a[starts-with(@href, \"tel:\")][" . has_class('home-action--emergency') . ']');
     assert_contains($sos, 'Emergency, 24 hours');
     assert_contains($sos, setting('emergency_phone'));
@@ -356,16 +355,6 @@ test('home: the board comes straight after the hero actions (its place on phones
     $after = $x->query('//*[' . has_class('home-action--emergency') . ']/following::*[' . has_class('board') . ']');
     assert_same(1, $after->length, 'board after the emergency action');
     assert_same(0, $x->query('//*[' . has_class('board') . ']/preceding::h2[@id="specialists-title"]')->length, 'board before Our specialists');
-});
-
-test('home: the health checks price is the cheapest active package', function () use ($home) {
-    db()->exec('UPDATE packages SET active = 0 WHERE price = 4500');
-    try {
-        $x = $home();
-        assert_contains(text_at($x, '//main//a[@href="health-checks.php"]'), 'From Rs. 6,500');
-    } finally {
-        db()->exec('UPDATE packages SET active = 1 WHERE price = 4500');
-    }
 });
 
 test('home: no invented numbers; doctors and specialties are counted, and the OPD is 24 hours', function () use ($base, $home) {
@@ -442,7 +431,7 @@ test('home: services are two plain lists, specialties (to their department page)
     $x = $home();
     $section = '//section[@aria-labelledby="services-title"]';
     assert_same('Dental Surgeon', text_at($x, "$section//a[@href=\"specialty.php?id=8\"]"));
-    assert_same(11, $x->query("$section//a[starts-with(@href, \"services.php#service-\")]")->length);
+    assert_same(10, $x->query("$section//a[starts-with(@href, \"services.php#service-\")]")->length);
     assert_same(0, $x->query("$section//*[@role=\"tab\" or @role=\"tablist\"]")->length, 'no A-Z tabs');
 });
 

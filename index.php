@@ -12,9 +12,6 @@ $phone = setting('phone');
 $today = date('Y-m-d');
 $tomorrow = date('Y-m-d', strtotime('tomorrow'));
 
-$cheapest = db()->query('SELECT MIN(price) FROM packages WHERE active = 1')->fetchColumn();
-$checksFrom = $cheapest !== null && $cheapest !== false ? fmt_price((float)$cheapest) : null;
-
 // Photos (§8a): the home photo closes up when there is none; About falls back to the logo on a wash panel
 $heroPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), '(min-width: 64rem) 36rem, calc(100vw - 2rem)', eager: true); // above the fold
 $aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), '(min-width: 64rem) 32rem, calc(100vw - 2rem)');
@@ -63,9 +60,6 @@ require __DIR__ . '/includes/header.php';
         </a>
         <a class="home-action" href="<?= e(base_url('check.php')) ?>">
           <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
-        </a>
-        <a class="home-action" href="<?= e(base_url('health-checks.php')) ?>">
-          <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health_checks')) ?></span><?php if ($checksFrom !== null): ?> <span class="home-action__sub"><?= e(t('home.checks_from', ['price' => $checksFrom])) ?></span><?php endif; ?></span>
         </a>
         <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
           <?= icon('phone') ?>
@@ -142,14 +136,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <div class="section">
-  <div class="wrap home-pair" data-reveal>
-    <section class="home-checks" aria-labelledby="checks-title">
-      <h2 id="checks-title"><?= e(t('nav.health_checks')) ?></h2>
-      <p><?= e(t('home.checks_text')) ?></p>
-      <?php if ($checksFrom !== null): ?><p class="home-checks__price"><?= e(t('home.checks_price', ['price' => $checksFrom])) ?></p><?php endif; ?>
-      <a class="btn btn--line" href="<?= e(base_url('health-checks.php')) ?>"><?= e(t('home.checks_link')) ?></a>
-    </section>
-
+  <div class="wrap" data-reveal>
     <section class="home-iht" aria-labelledby="iht-title">
       <img class="home-iht__logo" src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="148" height="72" loading="lazy" decoding="async">
       <h2 id="iht-title"><?= e(setting('academy_name')) ?></h2>

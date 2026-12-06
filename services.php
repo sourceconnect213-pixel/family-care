@@ -39,7 +39,6 @@ require __DIR__ . '/includes/header.php';
 <section class="section section--wash" aria-labelledby="svc-general">
   <div class="wrap">
     <h2 id="svc-general"><?= e(t('services.general')) ?></h2>
-    <p><a class="btn btn--ink" href="<?= e(base_url('health-checks.php')) ?>"><?= e(t('home.checks_link')) ?></a></p>
     <ul class="svc-list">
       <?php foreach ($general as $s): ?>
         <li id="service-<?= (int)$s['id'] ?>">

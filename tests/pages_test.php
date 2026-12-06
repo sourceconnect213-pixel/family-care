@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// The remaining public pages (spec §6): services, health checks, careers, contact, IHT Academy, website pages, news,
+// The remaining public pages (spec §6): services, careers, contact, IHT Academy, website pages, news,
 // article and the 404, in both languages, with every form still storing its enquiry and keeping its protections.
 // Runs the pages over HTTP with strict translations on, so a missing key shows up as an i18n-missing marker.
 require __DIR__ . '/lib/harness.php';
@@ -45,7 +45,7 @@ function xp(string $html): DOMXPath
 
 $firstPost = (int)rows('SELECT MIN(id) AS id FROM posts')[0]['id'];
 $pages = [
-    'services.php', 'health-checks.php', 'careers.php', 'contact.php', 'academy.php', 'news.php',
+    'services.php', 'careers.php', 'contact.php', 'academy.php', 'news.php',
     "post.php?id=$firstPost", "post.php?id=$videoId", 'page.php?slug=' . rows('SELECT slug FROM pages WHERE published = 1 AND slug != ? ORDER BY sort_order LIMIT 1', ['careers'])[0]['slug'],
 ];
 
@@ -77,7 +77,6 @@ test('each form rejects missing consent with the translated message and stores n
     $person = ['name' => 'Pages Tester', 'phone' => '0771234567', 'email' => ''];
     $cases = [
         ['contact.php', 'contact', ['type' => 'contact', 'message' => 'Is there parking?']],
-        ['health-checks.php', 'health_check', ['ref' => '']],
         ['academy.php', 'course', ['ref' => '']],
         ['careers.php', 'job', ['ref' => '']],
     ];
@@ -96,19 +95,13 @@ test('each form rejects missing consent with the translated message and stores n
     assert_true(in_lang('si', fn() => t('form.err_consent')) !== 'Tick the box to let us store your details and contact you.', 'Sinhala text exists');
 });
 
-test('contact, feedback, health check and course forms still store their enquiry', function () use ($base) {
+test('contact, feedback and course forms still store their enquiry', function () use ($base) {
     $person = ['name' => 'Stored Person', 'phone' => '0772223333', 'email' => '', 'consent' => '1'];
     $c = new Client($base);
     $c->get('contact.php?lang=si');
     $r = $c->post('contact.php', $person + ['csrf' => $c->get('contact.php')->csrf(), 'form' => 'contact', 'type' => 'feedback', 'message' => 'Thank you all']);
     assert_same(302, $r->code);
     assert_same(1, count(rows("SELECT id FROM enquiries WHERE kind = 'feedback' AND name = 'Stored Person'")));
-
-    $r = $c->post('health-checks.php', $person + ['csrf' => $c->get('health-checks.php')->csrf(), 'form' => 'health_check', 'ref' => '', 'message' => 'Any day']);
-    assert_same(302, $r->code);
-    $hc = rows("SELECT * FROM enquiries WHERE kind = 'health_check' AND name = 'Stored Person'");
-    assert_same(1, count($hc));
-    assert_same('Not sure yet', $hc[0]['ref_title'], 'stored in English for the admin inbox, even from a Sinhala visit');
 
     $r = $c->post('academy.php', $person + ['csrf' => $c->get('academy.php')->csrf(), 'form' => 'course', 'ref' => '']);
     assert_same(302, $r->code);

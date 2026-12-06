@@ -23,7 +23,7 @@ The **public website** has a two-row header with large "Channel your doctor" and
 
 **Department pages.** Every specialty with doctors gets a page with an introduction, "what we offer", its doctors and their next open session, and contact details (phone, hours, location). Edit them in Admin → Departments.
 
-**Health checks, careers and contact.** Health check packages with prices and a request form; a Careers page with vacancies and an application form that accepts a CV (PDF or Word); and a Contact page with a question/feedback form and an optional embedded Google Map. Every form needs the visitor's consent, is protected against spam, and lands in **Admin → Inbox**, where staff mark messages *new*, *in progress* or *done*, download CVs and export to CSV. If SMS is on, the official number gets a text for each new message.
+**Careers and contact.** A Careers page with vacancies and an application form that accepts a CV (PDF or Word); and a Contact page with a question/feedback form and an optional embedded Google Map. Every form needs the visitor's consent, is protected against spam, and lands in **Admin → Inbox**, where staff mark messages *new*, *in progress* or *done*, download CVs and export to CSV. If SMS is on, the official number gets a text for each new message.
 
 **IHT Academy.** The Institute of Health & Technology (the hospital's training arm) has its own page in the IHT colours: courses by level (diploma, certificate, short course) with duration, intake and fee, an application form, and IHT news. It is also linked from the header, the home page and the footer. Edit it in Admin → IHT Academy.
 
@@ -137,7 +137,7 @@ Online booking closes 30 minutes before a session starts (change this in setting
 index.php, doctors.php, doctor.php, timetable.php   public pages
 services.php, page.php, news.php, post.php          services, information pages, health tips
 opd.php, specialty.php                              OPD duty roster, department pages
-health-checks.php, careers.php, contact.php         forms that go to Admin → Inbox
+careers.php, contact.php                             forms that go to Admin → Inbox
 academy.php                                         IHT Academy courses and applications
 book.php, booking.php, check.php                    booking, confirmation, check/cancel
 admin/                                              admin panel

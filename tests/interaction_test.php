@@ -140,7 +140,7 @@ test('the same fee looks the same on the profile, step 2, step 3, the confirmati
 /* ---------- carried item 3: focus on what the page has to say ---------- */
 
 test('a form sent with errors marks its error list to take focus (data-focus, tabindex=-1) and opens at #form-KIND', function () use ($base) {
-    foreach (['contact.php' => 'contact', 'health-checks.php' => 'health_check', 'careers.php' => 'job', 'academy.php' => 'course'] as $page => $kind) {
+    foreach (['contact.php' => 'contact', 'careers.php' => 'job', 'academy.php' => 'course'] as $page => $kind) {
         $c = new Client($base);
         $csrf = $c->get($page)->csrf();
         $r = $c->post($page, ['csrf' => $csrf, 'form' => $kind, 'name' => '', 'phone' => '', 'website' => '', 'type' => 'contact']);
@@ -225,7 +225,7 @@ test('every submit button on the public forms says what it is doing while it sen
     foreach (['en', 'si'] as $lang) {
         $c = new Client($base);
         $c->get("index.php?lang=$lang");
-        $pages = ['index.php', 'contact.php', 'health-checks.php', 'careers.php', 'academy.php', 'check.php'];
+        $pages = ['index.php', 'contact.php', 'careers.php', 'academy.php', 'check.php'];
         [$sid, $date] = first_slot($c, $demo);
         $pages[] = "book.php?schedule=$sid&date=$date";
         foreach ($pages as $p) {
@@ -255,8 +255,8 @@ test('the guard keeps the pressed button\'s name=value (action=confirm) in a hid
 
 test('name, phone and email fields have the right type, inputmode, autocomplete and a maxlength', function () use ($base, $demo) {
     $c = new Client($base);
-    foreach (['contact', 'health_check', 'job', 'course'] as $kind) {
-        $page = ['contact' => 'contact.php', 'health_check' => 'health-checks.php', 'job' => 'careers.php', 'course' => 'academy.php'][$kind];
+    foreach (['contact', 'job', 'course'] as $kind) {
+        $page = ['contact' => 'contact.php', 'job' => 'careers.php', 'course' => 'academy.php'][$kind];
         $x = xp($c->get($page)->body);
         $in = fn(string $n) => $x->query("//input[@id='f-$kind-$n']")->item(0);
         assert_same('name', $in('name')->getAttribute('autocomplete'), $kind);

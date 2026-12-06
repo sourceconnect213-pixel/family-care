@@ -15,7 +15,6 @@ $fcPatients = [
     ['doctors.php', t('nav.doctors')],
     ['opd.php', t('nav.opd')],
     ['timetable.php', t('nav.timetable')],
-    ['health-checks.php', t('nav.health_checks')],
     ['check.php', t('nav.check')],
     ['news.php', t('nav.health_tips')],
 ];

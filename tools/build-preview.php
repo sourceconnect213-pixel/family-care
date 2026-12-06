@@ -71,13 +71,11 @@ function map_url(string $path): ?string
         'check.php'              => 'check.html',
         'opd.php'                => 'opd.html',
         'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
-        'health-checks.php'      => 'health-checks.html',
         'careers.php'            => 'careers.html',
         'contact.php'            => 'contact.html',
         'academy.php'            => 'academy.html',
         'admin/inbox.php'        => isset($q['id']) ? 'admin/inbox-' . (int)$q['id'] . '.html' : 'admin/inbox.html',
         'admin/download.php'     => 'admin/inbox.html',
-        'admin/packages.php'     => isset($q['id']) ? 'admin/package-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/package-new.html' : 'admin/packages.html'),
         'admin/vacancies.php'    => isset($q['new']) || isset($q['id']) ? 'admin/vacancy-new.html' : 'admin/vacancies.html',
         'admin/courses.php'      => isset($q['id']) ? 'admin/course-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/course-new.html' : 'admin/courses.html'),
         'admin/specialty_edit.php' => 'admin/dept-' . (int)($q['id'] ?? 0) . '.html',
@@ -239,7 +237,7 @@ function fetch_lang(string $url, string $lang, ?string $jar = null): string
 
 // Every public page is built twice: English at the root, Sinhala under si/ (admin and portal stay English)
 foreach (['en', 'si'] as $lang) {
-    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'health-checks.php', 'careers.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
+    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'careers.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
     foreach (specialties_in_use() as $sp) save_page(fetch_lang('specialty.php?id=' . (int)$sp['id'], $lang), 'dept-' . (int)$sp['id'] . '.html', $lang);
     foreach ($specIds as $s) {
         save_page(fetch_lang("doctors.php?specialty=$s", $lang), "doctors-$s.html", $lang);
@@ -279,7 +277,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'packages', 'vacancies', 'courses'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
@@ -288,11 +286,9 @@ foreach (db()->query('SELECT id FROM posts')->fetchAll(PDO::FETCH_COLUMN) as $id
 save_page(fetch('admin/pages.php?new=1', $adminJar), 'admin/page-new.html');
 save_page(fetch('admin/posts.php?new=1', $adminJar), 'admin/post-new.html');
 foreach ($pdo->query('SELECT id FROM enquiries')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/inbox.php?id=$id", $adminJar), "admin/inbox-$id.html");
-foreach ($pdo->query('SELECT id FROM packages')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/packages.php?id=$id", $adminJar), "admin/package-$id.html");
 foreach ($pdo->query('SELECT id FROM courses')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/courses.php?id=$id", $adminJar), "admin/course-$id.html");
 foreach ($pdo->query('SELECT id FROM specialties')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/specialty_edit.php?id=$id", $adminJar), "admin/dept-$id.html");
 save_page(fetch('admin/doctor_accounts.php', $adminJar), 'admin/doctor-logins.html');
-save_page(fetch('admin/packages.php?new=1', $adminJar), 'admin/package-new.html');
 save_page(fetch('admin/vacancies.php?new=1', $adminJar), 'admin/vacancy-new.html');
 save_page(fetch('admin/courses.php?new=1', $adminJar), 'admin/course-new.html');
 save_page(fetch('admin/print.php?date=' . date('Y-m-d', strtotime('+1 day')), $adminJar), 'admin/print.html');

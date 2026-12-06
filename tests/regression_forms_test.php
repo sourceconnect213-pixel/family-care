@@ -65,19 +65,6 @@ test('feedback is stored as feedback', function () use ($base, $person) {
     assert_contains($c->get('contact.php')->body, 'Message sent.');
 });
 
-test('a health check request is stored with the package name', function () use ($base, $person) {
-    $pkg = rows("SELECT id, name FROM packages WHERE name = 'Full body check'")[0];
-    $c = new Client($base);
-    $page = $c->get('health-checks.php?package=' . $pkg['id']);
-    $r = $c->post('health-checks.php', $person + ['csrf' => $page->csrf(), 'form' => 'health_check', 'ref' => (string)$pkg['id'], 'message' => 'Saturday morning please']);
-    assert_same(302, $r->code);
-    $rows = rows("SELECT * FROM enquiries WHERE kind = 'health_check'");
-    assert_same(1, count($rows));
-    assert_same('Full body check', $rows[0]['ref_title']);
-    assert_same((int)$pkg['id'], (int)$rows[0]['ref_id']);
-    assert_same('Saturday morning please', $rows[0]['message']);
-});
-
 test('a job application with a real PDF is stored with the file', function () use ($base, $person) {
     $pdf = temp_file("%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n", '.pdf');
     $c = new Client($base);

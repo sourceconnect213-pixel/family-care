@@ -321,7 +321,6 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
         ['Home sample collection', 'We collect blood samples at your home.'],
         ['Vaccination', 'Child and adult vaccines.'],
         ['Wound dressing', 'Dressings and minor procedures.'],
-        ['Health check packages', 'Full body, diabetes and heart checks.'],
     ];
     $st = $pdo->prepare('INSERT INTO services (name, description, sort_order) VALUES (?,?,?)');
     foreach ($services as $i => $sv) $st->execute([$sv[0], $sv[1], $i]);
@@ -353,7 +352,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
 
 /**
  * Version 4: the hospital's real doctors, OPD duty roster (walk-in, overnight shifts),
- * department pages, health check packages, careers, IHT Academy courses and an enquiries inbox.
+ * department pages, careers, IHT Academy courses and an enquiries inbox.
  */
 function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, string $engine): void
 {
@@ -466,14 +465,6 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
             foreach ($days as $w) $sst->execute([$id, $w, $start, $end, 50, 10, $mode === 'walkin' ? 'OPD' : null]);
         }
     }
-
-    /* ---- health check packages (sample prices: edit in admin) ---- */
-    $st = $pdo->prepare('INSERT INTO packages (name, price, tests, note, sort_order) VALUES (?,?,?,?,?)');
-    foreach ([
-        ['Basic health check', 4500, "Full blood count\nFasting blood sugar\nLipid profile\nUrine full report\nDoctor's consultation", 'Come fasting for 10–12 hours.'],
-        ['Diabetes check', 6500, "Fasting blood sugar\nHbA1c\nLipid profile\nSerum creatinine\nUrine microalbumin\nDoctor's consultation", 'Come fasting for 10–12 hours.'],
-        ['Full body check', 14500, "Full blood count, ESR\nFasting blood sugar, HbA1c\nLipid profile\nLiver and kidney function\nThyroid (TSH)\nUrine full report\nECG\nUltrasound scan of the abdomen\nDoctor's consultation", 'Come fasting for 10–12 hours. Takes about 3 hours.'],
-    ] as $i => $pk) $st->execute([$pk[0], $pk[1], $pk[2], $pk[3] . "\n(Sample package and price: edit in Admin → Health checks.)", $i]);
 
     /* ---- IHT Academy courses (samples: edit in admin) ---- */
     $st = $pdo->prepare('INSERT INTO courses (title, level, duration, intake, fee, requirements, description, sort_order) VALUES (?,?,?,?,?,?,?,?)');

@@ -106,7 +106,6 @@ function seed_sample_data(PDO $pdo): array
     // Sample website messages for the Inbox
     $eq = $pdo->prepare("INSERT INTO enquiries (kind, ref_title, name, phone, email, subject, message, status, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)");
     foreach ([
-        ['health_check', 'Full body check', 'Ruwan Silva', '0771234501', null, null, 'Can I come this Saturday morning?', 'new'],
         ['course', 'Diploma in Nursing', 'Kavindi Perera', '0761234502', 'kavindi@example.com', null, 'A/L 2025, Biology stream', 'new'],
         ['job', 'General application (talent pool)', 'Sanduni Rathnayake', '0751234503', null, null, 'Registered nurse, 3 years experience.', 'in_progress'],
         ['contact', null, 'Ishara Bandara', '0711234504', null, 'Parking', 'Is there parking for patients?', 'done'],

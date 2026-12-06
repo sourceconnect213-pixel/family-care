@@ -68,8 +68,7 @@
   .home-search:lang(si) > .icon { display: none; }
 }
 
-/* The four patient jobs: Channel a doctor (red, full width), My booking and Health checks side by side,
-   Emergency (red outline, full width). Each is a link with a title and one short line. */
+/* The three patient jobs: Channel a doctor (red), My booking, Emergency (red outline), each full width. Each is a link with a title and one short line. */
 .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 .home-action {
   display: flex; align-items: center; gap: var(--s3);
@@ -89,7 +88,8 @@
 .home-action__text { display: flex; flex-direction: column; min-width: 0; line-height: max(1.3, var(--lh-min)); }
 .home-action__title { font-weight: 700; }
 .home-action__sub { color: var(--muted); font-size: var(--t-small); }
-.home-action--channel, .home-action--emergency { grid-column: 1 / -1; min-height: var(--tap-lg); }
+.home-action { grid-column: 1 / -1; }
+.home-action--channel, .home-action--emergency { min-height: var(--tap-lg); }
 .home-action--channel { border-color: var(--red); background: var(--red); color: var(--paper); }
 .home-action--channel:hover { border-color: var(--red); background-image: linear-gradient(rgb(10 26 68 / .2), rgb(10 26 68 / .2)); }
 .home-action--channel:active { background-color: var(--red); background-image: linear-gradient(rgb(10 26 68 / .34), rgb(10 26 68 / .34)); }
@@ -193,12 +193,9 @@
   .home-services { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }
 
-/* ---------- Health checks teaser and the IHT Academy band, side by side from 64rem ---------- */
-.home-pair { display: grid; gap: var(--s5); }
-.home-checks, .home-iht { min-width: 0; padding: var(--s5); border-radius: var(--r-lg); overflow-wrap: anywhere; }
-.home-checks > :last-child, .home-iht > :last-child { margin-bottom: 0; }
-.home-checks { background: var(--wash); }
-.home-checks__price { font-size: var(--t-h3); font-weight: 800; }
+/* ---------- The IHT Academy band ---------- */
+.home-iht { min-width: 0; padding: var(--s5); border-radius: var(--r-lg); overflow-wrap: anywhere; }
+.home-iht > :last-child { margin-bottom: 0; }
 /* IHT colours (from its logo) appear only on IHT surfaces: the bar along the top and the course rules */
 .home-iht {
   border: 1px solid var(--line);
@@ -212,11 +209,8 @@
 .home-iht__courses li { padding-left: var(--s3); border-left: 3px solid var(--iht-to); line-height: max(1.3, var(--lh-min)); }
 .home-iht__courses span { display: block; color: var(--muted); font-size: var(--t-small); }
 @media (min-width: 40rem) {
-  .home-checks, .home-iht { padding: var(--s6); }
+  .home-iht { padding: var(--s6); }
   .home-iht__courses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 64rem) {
-  .home-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 }
 
 /* ---------- About: the about photo, or the logo on a wash panel (§8a); real numbers only ---------- */
@@ -724,7 +718,7 @@
 }
 
 /* =========================================================================
-   Remaining public pages: services, health checks, careers, contact, IHT Academy,
+   Remaining public pages: services, careers, contact, IHT Academy,
    website pages, news, article and the 404. They share the banner (.dept-banner) and
    the form pieces below; every block wraps long admin-entered words (overflow-wrap).
    ========================================================================= */
@@ -774,16 +768,6 @@
 .svc-call { margin: var(--s5) 0 0; }
 .svc-call a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 
-/* Health check packages */
-.packages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--s4); margin: 0; padding: 0; list-style: none; }
-.package { display: flex; flex-direction: column; }
-.package__name { margin-bottom: var(--s1); font-size: var(--t-h3); }
-.package__price { margin-bottom: var(--s4); padding-bottom: var(--s4); border-bottom: 1px solid var(--line); font-size: 1.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.package__tests { display: grid; gap: var(--s2); margin: 0 0 var(--s4); padding: 0; list-style: none; }
-.package__tests li { display: flex; align-items: flex-start; gap: var(--s3); }
-.package__tests .icon { margin-top: .2em; color: var(--green); }
-.package__note { color: var(--muted); }
-.package__cta { margin-top: auto; width: 100%; }
 
 /* Careers: each job opens in place; the summary is the tap target */
 .jobs { display: grid; gap: var(--s3); max-width: 52rem; }

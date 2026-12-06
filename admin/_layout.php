@@ -20,7 +20,6 @@ function admin_header(string $title, string $active = ''): void
             'content'      => ['content.php', 'Home page'],
             'specialties'  => ['specialties.php', 'Departments'],
             'services'     => ['services.php', 'General services'],
-            'packages'     => ['packages.php', 'Health checks'],
             'pages'        => ['pages.php', 'Pages'],
             'posts'        => ['posts.php', 'Health tips & news'],
             'vacancies'    => ['vacancies.php', 'Careers'],

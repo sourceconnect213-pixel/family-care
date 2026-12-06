@@ -48,11 +48,16 @@ test('English home page: <html lang="en">, a Sinhala hreflang alternate and the 
     assert_xpath($x, '//header//a[contains(@href, "lang=si")][@lang="si"][@hreflang="si"]', 'the link is marked as Sinhala');
 });
 
-test('the header nav links to the six main pages, in the spec order', function () use ($en) {
+test('the header and footer have no health-checks link', function () use ($en) {
+    $x = page_xpath($en->body);
+    assert_same(0, $x->query('//header//a[contains(@href, "health-checks")] | //footer//a[contains(@href, "health-checks")]')->length);
+});
+
+test('the header nav links to the five main pages, in the spec order', function () use ($en) {
     $x = page_xpath($en->body);
     $hrefs = [];
     foreach ($x->query('//header//nav[contains(@class, "site-nav")]//a') as $a) $hrefs[] = $a->getAttribute('href');
-    assert_same(['doctors.php', 'opd.php', 'services.php', 'health-checks.php', 'academy.php', 'contact.php'], $hrefs);
+    assert_same(['doctors.php', 'opd.php', 'services.php', 'academy.php', 'contact.php'], $hrefs);
     assert_same('IHT Academy', xtext($x, '//header//nav//a[@href="academy.php"]'));
 });
 
@@ -71,7 +76,7 @@ test('the menu sheet lists the main pages, then the secondary pages, then the em
     $x = page_xpath($en->body);
     $hrefs = [];
     foreach ($x->query('//*[@id="menu"]//a') as $a) $hrefs[] = $a->getAttribute('href');
-    $main = ['index.php', 'doctors.php', 'opd.php', 'services.php', 'health-checks.php', 'academy.php', 'contact.php'];
+    $main = ['index.php', 'doctors.php', 'opd.php', 'services.php', 'academy.php', 'contact.php'];
     $secondary = ['page.php?slug=about', 'page.php?slug=laboratory', 'page.php?slug=cosmetics', 'page.php?slug=facilities',
         'timetable.php', 'news.php', 'careers.php', 'check.php'];
     $links = array_values(array_filter($hrefs, fn($h) => in_array($h, [...$main, ...$secondary, 'tel:+94112223333'], true)));
@@ -153,7 +158,7 @@ test('the current section is marked with aria-current in the header nav', functi
 
 test('every public page renders the new chrome with no missing key', function () use ($base) {
     $c = new Client($base);
-    foreach (['index.php', 'doctors.php', 'opd.php', 'services.php', 'health-checks.php', 'academy.php', 'contact.php',
+    foreach (['index.php', 'doctors.php', 'opd.php', 'services.php', 'academy.php', 'contact.php',
         'timetable.php', 'news.php', 'careers.php', 'check.php', 'page.php?slug=about', 'doctor.php?id=999999'] as $p) {
         foreach (['', 'lang=si'] as $q) {
             $url = $p . ($q === '' ? '' : (str_contains($p, '?') ? '&' : '?') . $q);

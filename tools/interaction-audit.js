@@ -878,14 +878,6 @@ async function flowForm(page, w, c, hold, f, goodHere) {
 
 async function flowExtras(page, w, c) {
   const where = `${label(c)} page controls`;
-  // Health checks: "Request this check" picks the package in the form
-  await go(page, w, where, 'health-checks.php');
-  const req = page.locator('.package__cta').first();
-  const pkgHref = await req.getAttribute('href');
-  await Promise.all([page.waitForURL(/package=/), req.click()]);
-  const pkg = new URL(pkgHref, BASE).searchParams.get('package');
-  check(await page.locator('#f-health_check-ref').inputValue() === pkg, where, '"Request this check" does not choose the package');
-  check(new URL(page.url()).hash === '#form-health_check', where, '"Request this check" does not go to the form');
   // Careers: a job opens in place (when there are jobs)
   await go(page, w, where, 'careers.php');
   const job = page.locator('details.job').first();
@@ -979,7 +971,6 @@ async function pickKeys() {
   const k = {};
   k.doctor = pageKey(new URL(await href('doctors.php', '.dir-card .doc-tile__name a'), BASE).href);
   k.specialty = await href('doctors.php', '.dir-filters [data-chip="specialty"]', 'data-id');
-  k.pkg = new URL(await href('health-checks.php', '.package__cta'), BASE).searchParams.get('package');
   k.course = new URL(await href('academy.php', '.course .btn--iht'), BASE).searchParams.get('course');
   await ctx.close();
   return k;
@@ -990,12 +981,11 @@ async function flows() {
   const forms = [
     { kind: 'contact', key: 'contact.php', type: 'contact', message: 'Is there parking for patients?' },
     { kind: 'contact', key: 'contact.php', type: 'feedback', message: 'The staff were kind.', label: 'feedback' },
-    { kind: 'health_check', key: `health-checks.php?package=${k.pkg}`, ref: k.pkg },
     { kind: 'job', key: 'careers.php' },
     { kind: 'course', key: `academy.php?course=${k.course}`, ref: k.course },
   ];
-  // Each form is sent with good input once in all (5 messages; the site takes 8 an hour from one address)
-  const good = { 'contact|en|phone|1': 0, 'feedback|si|desktop|0': 1, 'health_check|si|phone|1': 2, 'job|en|desktop|0': 3, 'course|en|desktop|1': 4 };
+  // Each form is sent with good input once in all (4 messages; the site takes 8 an hour from one address)
+  const good = { 'contact|en|phone|1': 0, 'feedback|si|desktop|0': 1, 'job|en|desktop|0': 2, 'course|en|desktop|1': 3 };
   const combos = [];
   for (const lang of LANGS) for (const vp of Object.keys(VIEWPORTS)) for (const js of [true, false]) combos.push({ lang, vp, js });
   for (const c of combos) {
@@ -1015,7 +1005,7 @@ async function flows() {
     };
     log(`flows ${label(c)}`);
     for (const key of ['index.php', 'doctors.php', 'contact.php', 'timetable.php']) await step(`menu ${key}`, () => flowMenu(page, w, c, key));
-    for (const key of [k.doctor, `doctors.php?specialty=${k.specialty}&today=1`, `health-checks.php?package=${k.pkg}`]) await step(`language ${key}`, () => flowLanguage(page, w, c, key));
+    for (const key of [k.doctor, `doctors.php?specialty=${k.specialty}&today=1`, `academy.php?course=${k.course}`]) await step(`language ${key}`, () => flowLanguage(page, w, c, key));
     await step('directory', () => flowDirectory(page, w, c));
     let booking = null;
     await step('booking', async () => { booking = await flowBooking(page, w, c, hold); });

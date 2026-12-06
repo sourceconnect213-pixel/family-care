@@ -25,7 +25,6 @@ $fcMain = [
     'doctors'  => ['doctors.php', t('nav.doctors')],
     'opd'      => ['opd.php', t('nav.opd')],
     'services' => ['services.php', t('nav.services')],
-    'health'   => ['health-checks.php', t('nav.health_checks')],
     'academy'  => ['academy.php', t('nav.academy', ['short' => setting('academy_short')])],
     'contact'  => ['contact.php', t('nav.contact')],
 ];
