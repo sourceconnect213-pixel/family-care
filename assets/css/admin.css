@@ -142,7 +142,9 @@ a.tile:hover { border-color: var(--ink); }
 .table--form td { vertical-align: middle; }
 .table--form input[type="time"] { min-width: 7rem; }
 .table--form input[type="number"] { min-width: 5rem; }
-.table tr.is-muted td { opacity: .6; }
+/* Cancelled / inactive rows: muted text on wash (the badge or column says why); no opacity, which fails contrast */
+.table tr.is-muted td { color: var(--muted); background: var(--wash); }
+.table tr.is-muted td strong { color: inherit; }
 .table td.num { font-weight: 800; font-size: 1.25rem; }
 .table code { font-size: .875rem; }
 @media (max-width: 47.49rem) {

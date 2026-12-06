@@ -51,6 +51,17 @@ function seed_sample_data(PDO $pdo): array
             }
         }
     }
+    // upcoming_sessions() skips today's sessions once online booking has closed; book those at the front desk so the
+    // Today screens have patients whatever the hour
+    foreach (sessions_on(date('Y-m-d')) as $r) {
+        if ($r['state'] !== 'closed' || $r['booked']) continue;
+        for ($k = 0; $k < 3; $k++, $i++) {
+            book_appointment((int)$r['schedule']['id'], $r['date'], [
+                'name' => $names[$i % count($names)], 'phone' => '07' . str_pad((string)(10000000 + $i * 7919 % 89999999), 8, '0'),
+                'nic' => '', 'age' => (string)(5 + $i * 7 % 70), 'gender' => ['female', 'male'][$i % 2], 'notes' => '',
+            ], 'admin');
+        }
+    }
     // A few already seen / finished so the screens show different states
     $pdo->exec("UPDATE appointments SET seen_by_doctor = 1 WHERE id % 3 = 0");
     $pdo->exec("UPDATE appointments SET status = 'arrived' WHERE id % 7 = 0");
