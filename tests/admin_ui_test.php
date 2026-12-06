@@ -48,3 +48,50 @@ test('doctor portal uses the same shell', function () use ($base, $seed) {
 test('sign-in pages render on the new design system', function () use ($base) {
     foreach (['admin/login.php', 'portal/login.php'] as $p) assert_contains((new Client($base))->get($p)->body, 'fc-base.css');
 });
+
+// Doctor portal "My patients today": one button per status, big queue number, own patients only
+$pdo = db();
+$sid = (int)$pdo->query('SELECT id FROM schedules WHERE doctor_id = ' . (int)$seed['demo_doctor_id'] . ' AND weekday = ' . weekday_of(date('Y-m-d')))->fetchColumn();
+$ins = $pdo->prepare("INSERT INTO appointments (ref, doctor_id, schedule_id, appt_date, number, patient_name, phone, status, source, created_at) VALUES (?,?,?,?,?,?,?,?, 'admin', ?)");
+foreach ([['PRTAAA', 951, 'Portal Alpha', 'booked'], ['PRTCCC', 953, 'Portal Gamma', 'cancelled']] as [$ref, $n, $name, $st]) {
+    $ins->execute([$ref, $seed['demo_doctor_id'], $sid, date('Y-m-d'), $n, $name, '0772220' . $n, $st, date('Y-m-d H:i:s')]);
+}
+$apptId = fn(string $ref) => (int)$pdo->query("SELECT id FROM appointments WHERE ref = '$ref'")->fetchColumn();
+$apptStatus = fn(int $id) => $pdo->query("SELECT status FROM appointments WHERE id = $id")->fetchColumn();
+$todayUrl = 'portal/index.php?date=' . date('Y-m-d');
+
+test('portal today list has one button per status for each live row and a big queue number', function () use ($base, $seed, $todayUrl) {
+    $body = signed_in($base, 'portal', $seed['doctor'])->get($todayUrl)->body;
+    assert_contains($body, 'Portal Alpha');
+    assert_contains($body, 'Mark Portal Alpha as arrived');
+    assert_not_contains($body, 'Mark Portal Gamma');
+    assert_contains($body, 'queue-no');
+    $n = substr_count($body, 'name="status" value="booked"');
+    assert_true($n >= 1, 'booked buttons');
+    foreach (['arrived', 'completed', 'no_show'] as $k) assert_same($n, substr_count($body, 'name="status" value="' . $k . '"'), "$k buttons");
+    assert_contains($body, 'aria-pressed="true"');
+    assert_not_contains($body, '<select');
+});
+
+test('portal Arrived button updates the row', function () use ($base, $seed, $todayUrl, $apptId, $apptStatus) {
+    $c = signed_in($base, 'portal', $seed['doctor']);
+    $id = $apptId('PRTAAA');
+    $r = $c->post('portal/index.php', ['csrf' => $c->get($todayUrl)->csrf(), 'id' => $id, 'date' => date('Y-m-d'), 'status' => 'arrived']);
+    assert_same(302, $r->code);
+    assert_same('arrived', $apptStatus($id));
+});
+
+test('portal cannot change another doctor\'s or a cancelled appointment', function () use ($base, $seed, $todayUrl, $apptId, $apptStatus, $pdo) {
+    $c = signed_in($base, 'portal', $seed['doctor']);
+    $row = $pdo->query('SELECT id AS schedule_id, doctor_id FROM schedules WHERE doctor_id <> ' . (int)$seed['demo_doctor_id'] . ' LIMIT 1')->fetch();
+    assert_true((bool)$row, 'another doctor has a session');
+    $pdo->prepare("INSERT INTO appointments (ref, doctor_id, schedule_id, appt_date, number, patient_name, phone, status, source, created_at) VALUES ('PRTOTH', ?, ?, ?, 1, 'Other Doctor Patient', '0773330001', 'booked', 'admin', ?)")
+        ->execute([$row['doctor_id'], $row['schedule_id'], date('Y-m-d'), date('Y-m-d H:i:s')]);
+    $other = $apptId('PRTOTH');
+    $csrf = $c->get($todayUrl)->csrf();
+    $c->post('portal/index.php', ['csrf' => $csrf, 'id' => $other, 'date' => date('Y-m-d'), 'status' => 'completed']);
+    assert_same('booked', $apptStatus($other));
+    $cx = $apptId('PRTCCC');
+    $c->post('portal/index.php', ['csrf' => $csrf, 'id' => $cx, 'date' => date('Y-m-d'), 'status' => 'arrived']);
+    assert_same('cancelled', $apptStatus($cx));
+});

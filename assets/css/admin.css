@@ -240,3 +240,5 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .checkin form { margin: 0; }
 .checkin .btn { min-height: var(--tap); }
 .checkin__who { overflow-wrap: anywhere; }
+.table td.queue-no { font-weight: 800; font-size: 2.25rem; line-height: 1.1; }
+@media (max-width: 47.49rem) { .table--stack td.queue-no { font-size: 2.75rem; } }

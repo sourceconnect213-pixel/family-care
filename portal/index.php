@@ -79,26 +79,7 @@ portal_header('My patients', 'patients');
 
 <section class="panel">
   <div class="panel__head">
-    <h2>Next 14 days</h2>
-  </div>
-  <?php if (!$upcoming): ?>
-    <p class="muted">No sessions in the next 14 days.</p>
-  <?php else: ?>
-  <div class="day-strip">
-    <?php foreach ($upcoming as $r): $s = $r['schedule']; ?>
-      <a class="day-pill<?= $r['date'] === $date ? ' is-active' : '' ?><?= $r['state'] === 'leave' ? ' is-leave' : '' ?>" href="?date=<?= e($r['date']) ?>">
-        <span><?= $r['date'] === $today ? 'Today' : e(fmt_date($r['date'], 'D j M')) ?></span>
-        <strong><?= $r['state'] === 'leave' ? 'Leave' : (int)$r['booked'] . ' / ' . (int)$s['max_patients'] ?></strong>
-        <small><?= e(fmt_time($s['start_time'])) ?></small>
-      </a>
-    <?php endforeach; ?>
-  </div>
-  <?php endif; ?>
-</section>
-
-<section class="panel">
-  <div class="panel__head">
-    <h2>Patients on <?= e(fmt_date($date)) ?></h2>
+    <h2><?= $date === $today ? 'My patients today' : 'Patients on ' . e(fmt_date($date)) ?></h2>
     <form method="get" class="row-gap">
       <label class="sr-only" for="pick">Date</label>
       <input id="pick" type="date" name="date" value="<?= e($date) ?>" onchange="this.form.submit()">
@@ -116,7 +97,7 @@ portal_header('My patients', 'patients');
       <tbody>
       <?php foreach ($rows as $a): ?>
         <tr class="<?= $a['status'] === 'cancelled' ? 'is-muted' : '' ?>">
-          <td data-label="No." class="num"><?= (int)$a['number'] ?></td>
+          <td data-label="" class="queue-no"><span class="sr-only">Queue number </span><?= (int)$a['number'] ?></td>
           <td data-label="Est. time" class="nowrap"><?= e(fmt_time(estimated_time($a, (int)$a['number']))) ?></td>
           <td data-label="Patient">
             <strong><?= e($a['patient_name']) ?></strong>
@@ -126,18 +107,18 @@ portal_header('My patients', 'patients');
           <td data-label="Phone"><a href="tel:<?= e($a['phone']) ?>"><?= e($a['phone']) ?></a></td>
           <td data-label="Note"><?= $a['notes'] ? '<small class="note">' . e($a['notes']) . '</small>' : '' ?></td>
           <td data-label="Status"><?= '<span class="badge badge--' . e($a['status']) . '">' . e(STATUSES[$a['status']] ?? $a['status']) . '</span>' ?></td>
-          <td>
-            <?php if ($a['status'] !== 'cancelled'): ?>
-            <form method="post" class="inline-status">
-              <?= csrf_field() ?>
-              <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
-              <input type="hidden" name="date" value="<?= e($date) ?>">
-              <label class="sr-only" for="s<?= (int)$a['id'] ?>">Status</label>
-              <select id="s<?= (int)$a['id'] ?>" name="status">
-                <?php foreach (DOCTOR_STATUSES as $k): ?><option value="<?= e($k) ?>"<?= $a['status'] === $k ? ' selected' : '' ?>><?= e(STATUSES[$k]) ?></option><?php endforeach; ?>
-              </select>
-              <button class="btn btn--navy btn--small" type="submit">Save</button>
-            </form>
+          <td data-label="">
+            <?php if ($a['status'] !== 'cancelled'): $n = e($a['patient_name']); ?>
+            <div class="checkin">
+              <?php foreach (DOCTOR_STATUSES as $k): ?>
+              <form method="post">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
+                <input type="hidden" name="date" value="<?= e($date) ?>">
+                <button class="btn btn--small <?= $a['status'] === $k ? 'btn--navy' : 'btn--line' ?>" type="submit" name="status" value="<?= e($k) ?>" aria-pressed="<?= $a['status'] === $k ? 'true' : 'false' ?>" aria-label="Mark <?= $n ?> as <?= e(strtolower(STATUSES[$k])) ?>"><?= $a['status'] === $k ? '&#10003; ' : '' ?><?= e(STATUSES[$k]) ?></button>
+              </form>
+              <?php endforeach; ?>
+            </div>
             <?php endif; ?>
           </td>
         </tr>
@@ -147,6 +128,25 @@ portal_header('My patients', 'patients');
     </div>
   <?php endforeach; ?>
 </section>
+<section class="panel">
+  <div class="panel__head">
+    <h2>Next 14 days</h2>
+  </div>
+  <?php if (!$upcoming): ?>
+    <p class="muted">No sessions in the next 14 days.</p>
+  <?php else: ?>
+  <div class="day-strip">
+    <?php foreach ($upcoming as $r): $s = $r['schedule']; ?>
+      <a class="day-pill<?= $r['date'] === $date ? ' is-active' : '' ?><?= $r['state'] === 'leave' ? ' is-leave' : '' ?>" href="?date=<?= e($r['date']) ?>">
+        <span><?= $r['date'] === $today ? 'Today' : e(fmt_date($r['date'], 'D j M')) ?></span>
+        <strong><?= $r['state'] === 'leave' ? 'Leave' : (int)$r['booked'] . ' / ' . (int)$s['max_patients'] ?></strong>
+        <small><?= e(fmt_time($s['start_time'])) ?></small>
+      </a>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</section>
+
 <?php
 // The doctor has now seen this day's bookings
 $pdo->prepare('UPDATE appointments SET seen_by_doctor = 1 WHERE doctor_id = ? AND appt_date = ?')->execute([$docId, $date]);
