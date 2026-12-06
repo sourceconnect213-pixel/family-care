@@ -111,21 +111,21 @@ portal_header('My patients', 'patients');
   <?php foreach ($bySession as $rows): $first = $rows[0]; $active = array_filter($rows, fn($r) => $r['status'] !== 'cancelled'); ?>
     <h3><?= e(session_range($first)) ?> session<?= $first['room'] ? ', ' . e($first['room']) : '' ?> <span class="muted">· <?= count($active) ?> of <?= (int)$first['max_patients'] ?> booked</span></h3>
     <div class="table-scroll">
-    <table class="table">
+    <table class="table table--stack">
       <thead><tr><th>No.</th><th>Est. time</th><th>Patient</th><th>Phone</th><th>Note</th><th>Status</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($rows as $a): ?>
         <tr class="<?= $a['status'] === 'cancelled' ? 'is-muted' : '' ?>">
-          <td class="num"><?= (int)$a['number'] ?></td>
-          <td class="nowrap"><?= e(fmt_time(estimated_time($a, (int)$a['number']))) ?></td>
-          <td>
+          <td data-label="No." class="num"><?= (int)$a['number'] ?></td>
+          <td data-label="Est. time" class="nowrap"><?= e(fmt_time(estimated_time($a, (int)$a['number']))) ?></td>
+          <td data-label="Patient">
             <strong><?= e($a['patient_name']) ?></strong>
             <?php if (!$a['seen_by_doctor'] && $a['status'] !== 'cancelled'): ?><span class="badge badge--new">New</span><?php endif; ?>
             <br><small class="muted"><?= $a['age'] !== null ? (int)$a['age'] . ' years' : '' ?><?= $a['gender'] ? ($a['age'] !== null ? ', ' : '') . e(ucfirst($a['gender'])) : '' ?></small>
           </td>
-          <td><a href="tel:<?= e($a['phone']) ?>"><?= e($a['phone']) ?></a></td>
-          <td><?= $a['notes'] ? '<small class="note">' . e($a['notes']) . '</small>' : '' ?></td>
-          <td><?= '<span class="badge badge--' . e($a['status']) . '">' . e(STATUSES[$a['status']] ?? $a['status']) . '</span>' ?></td>
+          <td data-label="Phone"><a href="tel:<?= e($a['phone']) ?>"><?= e($a['phone']) ?></a></td>
+          <td data-label="Note"><?= $a['notes'] ? '<small class="note">' . e($a['notes']) . '</small>' : '' ?></td>
+          <td data-label="Status"><?= '<span class="badge badge--' . e($a['status']) . '">' . e(STATUSES[$a['status']] ?? $a['status']) . '</span>' ?></td>
           <td>
             <?php if ($a['status'] !== 'cancelled'): ?>
             <form method="post" class="inline-status">

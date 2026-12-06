@@ -124,7 +124,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
 
 <section class="panel">
   <h2>Profile</h2>
-  <form method="post" enctype="multipart/form-data" class="grid-form">
+  <form method="post" enctype="multipart/form-data" class="grid-form form--sticky">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="save">
     <?php if ($id): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
@@ -160,18 +160,18 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
   <p class="muted">Each session repeats every week. Patients get numbers in order; the estimated time is the start time plus minutes per patient. For night duty, set an end time earlier than the start (for example 9.00 pm to 6.00 am): it means the next morning.</p>
   <?php if ($schedules): ?>
   <div class="table-scroll">
-  <table class="table table--form">
+  <table class="table table--stack table--form">
     <thead><tr><th>Day</th><th>Start</th><th>End</th><th>Max patients</th><th>Min / patient</th><th>Room</th><th>On</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($schedules as $s): $fid = 'sf' . (int)$s['id']; ?>
       <tr class="<?= $s['active'] ? '' : 'is-muted' ?>">
-        <td><strong><?= e(WEEKDAYS[(int)$s['weekday']]) ?></strong></td>
-        <td><input form="<?= $fid ?>" type="time" name="start_time" value="<?= e($s['start_time']) ?>" required aria-label="Start time"></td>
-        <td><input form="<?= $fid ?>" type="time" name="end_time" value="<?= e($s['end_time']) ?>" required aria-label="End time"></td>
-        <td><input form="<?= $fid ?>" type="number" name="max_patients" min="1" max="500" value="<?= (int)$s['max_patients'] ?>" aria-label="Max patients"></td>
-        <td><input form="<?= $fid ?>" type="number" name="minutes_per_patient" min="1" max="120" value="<?= (int)$s['minutes_per_patient'] ?>" aria-label="Minutes per patient"></td>
-        <td><input form="<?= $fid ?>" name="room" value="<?= e($s['room']) ?>" aria-label="Room"></td>
-        <td><input form="<?= $fid ?>" type="checkbox" name="active" value="1"<?= $s['active'] ? ' checked' : '' ?> aria-label="Session on"></td>
+        <td data-label="Day"><strong><?= e(WEEKDAYS[(int)$s['weekday']]) ?></strong></td>
+        <td data-label="Start"><input form="<?= $fid ?>" type="time" name="start_time" value="<?= e($s['start_time']) ?>" required aria-label="Start time"></td>
+        <td data-label="End"><input form="<?= $fid ?>" type="time" name="end_time" value="<?= e($s['end_time']) ?>" required aria-label="End time"></td>
+        <td data-label="Max patients"><input form="<?= $fid ?>" type="number" name="max_patients" min="1" max="500" value="<?= (int)$s['max_patients'] ?>" aria-label="Max patients"></td>
+        <td data-label="Min / patient"><input form="<?= $fid ?>" type="number" name="minutes_per_patient" min="1" max="120" value="<?= (int)$s['minutes_per_patient'] ?>" aria-label="Minutes per patient"></td>
+        <td data-label="Room"><input form="<?= $fid ?>" name="room" value="<?= e($s['room']) ?>" aria-label="Room"></td>
+        <td data-label="On"><input form="<?= $fid ?>" type="checkbox" name="active" value="1"<?= $s['active'] ? ' checked' : '' ?> aria-label="Session on"></td>
         <td class="nowrap">
           <form id="<?= $fid ?>" method="post" class="inline">
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="schedule_id" value="<?= (int)$s['id'] ?>"><input type="hidden" name="action" value="update_session">

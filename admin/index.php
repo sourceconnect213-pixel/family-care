@@ -32,18 +32,18 @@ admin_header('Dashboard', 'dashboard');
   <?php if (!$sessions): ?>
     <p class="muted">No sessions scheduled today.</p>
   <?php else: ?>
-  <div class="table-scroll" tabindex="0" role="region" aria-label="Today's sessions"><table class="table">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Today's sessions"><table class="table table--stack">
     <thead><tr><th>Time</th><th>Doctor</th><th>Booked</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
       <tr>
-        <td class="nowrap"><?= e(session_range($s)) ?></td>
-        <td><strong><?= e($s['doctor_name']) ?></strong><br><small class="muted"><?= e($s['specialty'] ?? '') ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?></small></td>
-        <td>
+        <td data-label="Time" class="nowrap"><?= e(session_range($s)) ?></td>
+        <td data-label="Doctor"><strong><?= e($s['doctor_name']) ?></strong><br><small class="muted"><?= e($s['specialty'] ?? '') ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?></small></td>
+        <td data-label="Booked">
           <div class="meter" role="img" aria-label="<?= (int)$r['booked'] ?> of <?= (int)$s['max_patients'] ?> booked"><span style="width: <?= min(100, round(100 * $r['booked'] / max(1, $s['max_patients']))) ?>%"></span></div>
           <small><?= (int)$r['booked'] ?> / <?= (int)$s['max_patients'] ?></small>
         </td>
-        <td><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
+        <td data-label="Status"><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
         <td class="nowrap">
           <a href="appointments.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>">Patients</a> ·
           <a href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>" target="_blank">Print list</a>
@@ -60,17 +60,17 @@ admin_header('Dashboard', 'dashboard');
   <?php if (!$recent): ?>
     <p class="muted">No bookings yet. They'll appear here as patients book online or you add walk-ins.</p>
   <?php else: ?>
-  <div class="table-scroll" tabindex="0" role="region" aria-label="Latest bookings"><table class="table">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Latest bookings"><table class="table table--stack">
     <thead><tr><th>Ref</th><th>Patient</th><th>Doctor</th><th>Date</th><th>No.</th><th>Status</th></tr></thead>
     <tbody>
     <?php foreach ($recent as $a): ?>
       <tr>
-        <td><code><?= e($a['ref']) ?></code></td>
-        <td><?= e($a['patient_name']) ?><br><small class="muted"><?= e($a['phone']) ?></small></td>
-        <td><?= e($a['doctor_name']) ?></td>
-        <td class="nowrap"><?= e(fmt_date($a['appt_date'], 'D j M')) ?></td>
-        <td><?= (int)$a['number'] ?></td>
-        <td><?= status_badge($a['status']) ?></td>
+        <td data-label="Ref"><code><?= e($a['ref']) ?></code></td>
+        <td data-label="Patient"><?= e($a['patient_name']) ?><br><small class="muted"><?= e($a['phone']) ?></small></td>
+        <td data-label="Doctor"><?= e($a['doctor_name']) ?></td>
+        <td data-label="Date" class="nowrap"><?= e(fmt_date($a['appt_date'], 'D j M')) ?></td>
+        <td data-label="No."><?= (int)$a['number'] ?></td>
+        <td data-label="Status"><?= status_badge($a['status']) ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

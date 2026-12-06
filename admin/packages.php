@@ -55,15 +55,15 @@ admin_header('Health check packages', 'packages');
 <p><a class="btn btn--red" href="packages.php?new=1">Add a package</a> <a class="btn btn--ghost" href="../health-checks.php" target="_blank" rel="noopener">View page</a></p>
 <section class="panel">
   <p class="muted">Patients see these on the Health checks page and can send a request. Requests arrive in the <a href="inbox.php?kind=health_check">Inbox</a>.</p>
-  <div class="table-scroll"><table class="table">
+  <div class="table-scroll"><table class="table table--stack">
     <thead><tr><th>Package</th><th>Price</th><th>Tests</th><th>On website</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $p): ?>
       <tr class="<?= $p['active'] ? '' : 'is-muted' ?>">
-        <td><strong><a href="packages.php?id=<?= (int)$p['id'] ?>"><?= e($p['name']) ?></a></strong></td>
-        <td class="nowrap"><?= e(money($p['price'])) ?></td>
-        <td><?= count(lines($p['tests'])) ?></td>
-        <td><?= $p['active'] ? 'Shown' : 'Hidden' ?></td>
+        <td data-label="Package"><strong><a href="packages.php?id=<?= (int)$p['id'] ?>"><?= e($p['name']) ?></a></strong></td>
+        <td data-label="Price" class="nowrap"><?= e(money($p['price'])) ?></td>
+        <td data-label="Tests"><?= count(lines($p['tests'])) ?></td>
+        <td data-label="On website"><?= $p['active'] ? 'Shown' : 'Hidden' ?></td>
         <td><a class="btn btn--ghost btn--small" href="packages.php?id=<?= (int)$p['id'] ?>">Edit</a></td>
       </tr>
     <?php endforeach; ?>

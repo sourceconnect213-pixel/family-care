@@ -28,14 +28,14 @@ admin_header('Website: services', 'services');
 <section class="panel">
   <p class="muted">These are the "General services" on the home page and the Services page. Medical services come from <a href="specialties.php">Specialties</a>.</p>
   <div class="table-scroll">
-  <table class="table table--form">
+  <table class="table table--stack table--form">
     <thead><tr><th>Order</th><th>Name</th><th>Short description</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $s): $fid = 'sv' . (int)$s['id']; ?>
       <tr>
-        <td><input form="<?= $fid ?>" type="number" name="sort_order" value="<?= (int)$s['sort_order'] ?>" class="w-num" aria-label="Order"></td>
-        <td><input form="<?= $fid ?>" name="name" value="<?= e($s['name']) ?>" required aria-label="Name"></td>
-        <td><input form="<?= $fid ?>" name="description" value="<?= e($s['description']) ?>" aria-label="Description"></td>
+        <td data-label="Order"><input form="<?= $fid ?>" type="number" name="sort_order" value="<?= (int)$s['sort_order'] ?>" class="w-num" aria-label="Order"></td>
+        <td data-label="Name"><input form="<?= $fid ?>" name="name" value="<?= e($s['name']) ?>" required aria-label="Name"></td>
+        <td data-label="Short description"><input form="<?= $fid ?>" name="description" value="<?= e($s['description']) ?>" aria-label="Description"></td>
         <td class="nowrap">
           <form id="<?= $fid ?>" method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--navy btn--small">Save</button></form>
           <form method="post" class="inline" onsubmit="return confirm('Delete this service?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="sid" value="<?= (int)$s['id'] ?>"><button class="btn btn--danger btn--small">Delete</button></form>

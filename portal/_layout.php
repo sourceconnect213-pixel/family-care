@@ -14,30 +14,35 @@ function portal_header(string $title, string $active = ''): void
 <link rel="icon" href="../assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin.css?v=7">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/css/fc-base.css?v=8">
+<link rel="stylesheet" href="../assets/css/admin.css?v=8">
+<script src="../assets/js/admin.js?v=8" defer></script>
 </head>
 <body class="admin portal">
 <?php if ($doc): ?>
-<aside class="side">
-  <a class="side__brand" href="index.php">
-    <img src="../assets/img/logo.png" alt="" width="34" height="43">
-    <span><strong><?= e(setting('hospital_name')) ?></strong><small>Doctor portal</small></span>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <a href="#admin-menu" class="menu-btn" aria-controls="admin-menu" aria-expanded="false"><span aria-hidden="true" class="menu-btn__icon"></span>Menu</a>
+  <a class="topbar__brand" href="index.php">
+    <img src="../assets/img/logo.png" alt="" width="28" height="36">
+    <span><strong><?= e(setting('hospital_name')) ?></strong> <small>Doctor portal</small></span>
   </a>
-  <nav aria-label="Doctor portal">
-    <a href="index.php"<?= $active === 'patients' ? ' aria-current="page"' : '' ?>>My patients</a>
-    <a href="timetable.php"<?= $active === 'timetable' ? ' aria-current="page"' : '' ?>>My timetable</a>
-    <a href="profile.php"<?= $active === 'profile' ? ' aria-current="page"' : '' ?>>My profile</a>
-    <a href="password.php"<?= $active === 'password' ? ' aria-current="page"' : '' ?>>Change password</a>
-  </nav>
-  <div class="side__foot">
-    <span>Signed in as <strong><?= e($doc['name']) ?></strong></span>
+  <div class="topbar__user">
+    <span class="topbar__who"><strong><?= e($doc['name']) ?></strong></span>
     <a href="../doctor.php?id=<?= (int)$doc['id'] ?>" target="_blank" rel="noopener">My public profile</a>
     <form method="post" action="logout.php"><?= csrf_field() ?><button type="submit" class="linkish">Sign out</button></form>
   </div>
-</aside>
+</header>
+<nav id="admin-menu" class="side" aria-label="Doctor portal">
+  <a href="index.php"<?= $active === 'patients' ? ' aria-current="page"' : '' ?>>My patients</a>
+  <a href="timetable.php"<?= $active === 'timetable' ? ' aria-current="page"' : '' ?>>My timetable</a>
+  <a href="profile.php"<?= $active === 'profile' ? ' aria-current="page"' : '' ?>>My profile</a>
+  <a href="password.php"<?= $active === 'password' ? ' aria-current="page"' : '' ?>>Change password</a>
+  <a href="#main" class="menu-close">Close menu</a>
+</nav>
 <?php endif; ?>
-<main class="main<?= $doc ? '' : ' main--solo' ?>">
+<main id="main" class="main<?= $doc ? '' : ' main--solo' ?>">
   <?php if ($doc): ?><h1 class="main__title"><?= e($title) ?></h1><?php endif; ?>
   <?= render_flash() ?>
 <?php

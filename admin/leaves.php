@@ -76,15 +76,15 @@ admin_header('Doctor leave', 'leaves');
   <?php if (!$list): ?>
     <p class="muted">No upcoming leave.</p>
   <?php else: ?>
-  <div class="table-scroll"><table class="table">
+  <div class="table-scroll"><table class="table table--stack">
     <thead><tr><th>Date</th><th>Doctor</th><th>Session</th><th>Reason</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $l): ?>
       <tr>
-        <td class="nowrap"><?= e(fmt_date($l['leave_date'], 'D j M Y')) ?></td>
-        <td><?= e($l['doctor_name']) ?></td>
-        <td><?= $l['schedule_id'] ? e(fmt_time($l['start_time'])) . ' session' : 'All day' ?></td>
-        <td><?= e($l['reason']) ?></td>
+        <td data-label="Date" class="nowrap"><?= e(fmt_date($l['leave_date'], 'D j M Y')) ?></td>
+        <td data-label="Doctor"><?= e($l['doctor_name']) ?></td>
+        <td data-label="Session"><?= $l['schedule_id'] ? e(fmt_time($l['start_time'])) . ' session' : 'All day' ?></td>
+        <td data-label="Reason"><?= e($l['reason']) ?></td>
         <td>
           <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="leave_id" value="<?= (int)$l['id'] ?>">
             <button class="btn btn--ghost btn--small" type="submit">Remove</button></form>

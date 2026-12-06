@@ -9,8 +9,8 @@
  *            (links in running text of a p or li excepted), and a visible focus ring on every control (each one is
  *            focused and its outline compared with before). Screenshots of every page at 390 and 1440 px in both
  *            languages go to tools/out/.
- *   admin    every admin page (main admin) and doctor-portal page (demo doctor) at 390 and 1440 px: no sideways scrolling,
- *            no axe serious/critical violation, a focus ring on every control.
+ *   admin    every admin page (main admin) and doctor-portal page (demo doctor) at 320, 390 and 1440 px: no sideways scrolling,
+ *            no axe serious/critical violation, a focus ring on every control; screenshots at 390 and 1440 px.
  *   flows    the menu with JavaScript (aria-expanded, Escape closes, focus kept inside and given back) and without it
  *            (#menu through :target); with JavaScript off, a whole booking and a doctor search.
  * Exit code 1 on any failure, one line per failure. --quick checks one page of each address shape.
@@ -35,7 +35,7 @@ const ONLY = new Set((optVal('only') || 'public,admin,flows').split(','));
 
 const WIDTHS = [320, 390, 768, 1280, 1440];
 const SHOT_WIDTHS = [390, 1440];
-const AREA_WIDTHS = [390, 1440];
+const AREA_WIDTHS = [320, 390, 1440];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const OUT = path.join(__dirname, 'out');
 const CONCURRENCY = 4;
@@ -163,7 +163,7 @@ async function sweep(keys, widths, lang, { publicPage, storageState, areaName })
     await audit.pool([...keys], CONCURRENCY, async key => {
       const wk = free.pop();
       try {
-        const shot = publicPage && SHOTS && SHOT_WIDTHS.includes(width) ? shotName(lang, width, key) : null;
+        const shot = SHOTS && SHOT_WIDTHS.includes(width) ? shotName(lang, width, key) : null;
         await sweepPage(wk.p, wk.w, key, `[${areaName} ${lang} ${width}] ${key}`, { publicPage, shot });
       } catch (e) {
         fail(`[${areaName} ${lang} ${width}] ${key}`, `stopped: ${e.message.split('\n')[0]}`);

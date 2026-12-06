@@ -24,7 +24,7 @@ admin_header('Department page: ' . $spec['name'], 'specialties');
 ?>
 <p><a href="specialties.php">All departments</a><?php if ($doctorCount): ?> · <a href="../specialty.php?id=<?= (int)$spec['id'] ?>" target="_blank" rel="noopener">View page</a><?php endif; ?></p>
 <?php if (!$doctorCount): ?><div class="alert alert--info">This department has no active doctors, so patients can't see its page yet.</div><?php endif; ?>
-<form method="post" enctype="multipart/form-data" class="panel grid-form">
+<form method="post" enctype="multipart/form-data" class="panel grid-form form--sticky">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$spec['id'] ?>">
   <label class="span-4">Sinhala name <span class="help">(shown to patients reading Sinhala; empty = the English name, <?= e($spec['name']) ?>)</span><input name="name_si" lang="si" value="<?= e((string)$spec['name_si']) ?>" maxlength="255"></label>
   <label class="span-4">One-line description <input name="description" value="<?= e($spec['description']) ?>" maxlength="300"></label>

@@ -49,7 +49,7 @@ admin_header('SMS messages', 'sms');
     <li><strong>The hospital's official number</strong> gets a message each time a doctor is channelled or a booking is cancelled. Doctors' personal numbers are never used: doctors see their bookings in the doctor portal.</li>
     <li>Every message is sent under the hospital's registered sender ID, so patients see it come from the hospital.</li>
   </ul>
-  <form method="post" class="grid-form">
+  <form method="post" class="grid-form form--sticky">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="save">
     <label>SMS provider
@@ -78,16 +78,16 @@ admin_header('SMS messages', 'sms');
     <p class="muted">No messages yet. Messages appear here once SMS is switched on and patients book.</p>
   <?php else: ?>
   <div class="table-scroll" tabindex="0" role="region" aria-label="SMS messages sent">
-  <table class="table">
+  <table class="table table--stack">
     <thead><tr><th>Time</th><th>To</th><th>Type</th><th>Message</th><th>Result</th></tr></thead>
     <tbody>
     <?php foreach ($log as $m): ?>
       <tr>
-        <td class="nowrap"><?= e(fmt_date($m['created_at'], 'j M, g.i a')) ?></td>
-        <td><?= e($m['recipient']) ?></td>
-        <td><?= e($kinds[$m['kind']] ?? $m['kind']) ?></td>
-        <td><small><?= e($m['message']) ?></small></td>
-        <td><?= $m['status'] === 'sent' ? '<span class="badge badge--completed">Sent</span>' : '<span class="badge badge--cancelled" title="' . e($m['response']) . '">Failed</span><br><small class="muted">' . e(mb_substr((string)$m['response'], 0, 80)) . '</small>' ?></td>
+        <td data-label="Time" class="nowrap"><?= e(fmt_date($m['created_at'], 'j M, g.i a')) ?></td>
+        <td data-label="To"><?= e($m['recipient']) ?></td>
+        <td data-label="Type"><?= e($kinds[$m['kind']] ?? $m['kind']) ?></td>
+        <td data-label="Message"><small><?= e($m['message']) ?></small></td>
+        <td data-label="Result"><?= $m['status'] === 'sent' ? '<span class="badge badge--completed">Sent</span>' : '<span class="badge badge--cancelled" title="' . e($m['response']) . '">Failed</span><br><small class="muted">' . e(mb_substr((string)$m['response'], 0, 80)) . '</small>' ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

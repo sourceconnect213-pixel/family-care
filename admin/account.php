@@ -75,14 +75,14 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
   <h2>Who can sign in to the admin panel</h2>
   <p class="muted"><strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
   <div class="table-scroll">
-  <table class="table">
+  <table class="table table--stack">
     <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Reset password</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($admins as $a): $self = (int)$a['id'] === (int)$me['id']; ?>
       <tr>
-        <td><strong><?= e($a['name']) ?></strong><?= $self ? ' <small class="muted">(you)</small>' : '' ?></td>
-        <td><?= e($a['username']) ?></td>
-        <td>
+        <td data-label="Name"><strong><?= e($a['name']) ?></strong><?= $self ? ' <small class="muted">(you)</small>' : '' ?></td>
+        <td data-label="Username"><?= e($a['username']) ?></td>
+        <td data-label="Role">
           <form method="post" class="inline-status">
             <?= csrf_field() ?><input type="hidden" name="action" value="role"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">
             <label class="sr-only" for="role-<?= (int)$a['id'] ?>">Role for <?= e($a['name']) ?></label>
@@ -92,8 +92,8 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
             <button class="btn btn--ghost btn--small" type="submit">Save</button>
           </form>
         </td>
-        <td class="nowrap"><?= e(time_ago($a['last_login_at'])) ?></td>
-        <td>
+        <td data-label="Last sign-in" class="nowrap"><?= e(time_ago($a['last_login_at'])) ?></td>
+        <td data-label="Reset password">
           <?php if (!$self): ?>
           <form method="post" class="inline-status">
             <?= csrf_field() ?><input type="hidden" name="action" value="reset"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">

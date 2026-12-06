@@ -26,7 +26,7 @@ if (is_post()) {
 
 admin_header('Website: home page', 'content');
 ?>
-<form method="post" enctype="multipart/form-data">
+<form method="post" enctype="multipart/form-data" class="form--sticky">
   <?= csrf_field() ?>
   <section class="panel">
     <h2>Top of the home page</h2>

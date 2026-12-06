@@ -77,21 +77,21 @@ admin_header('Translations', 'translations');
   </form>
   <p class="muted">Showing <?= count($list) ?> of <?= (int)$total ?> texts.</p>
   <div class="table-scroll">
-  <table class="table table--form">
+  <table class="table table--stack table--form">
     <thead><tr><th>Key</th><th>English</th><th>Sinhala</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $i => $it): $fid = 'tr' . $i; ?>
       <tr id="k-<?= e(str_replace('.', '-', $it['key'])) ?>">
-        <td><code><?= e($it['key']) ?></code></td>
-        <td><?= e($it['english']) ?></td>
-        <td>
+        <td data-label="Key"><code><?= e($it['key']) ?></code></td>
+        <td data-label="English"><?= e($it['english']) ?></td>
+        <td data-label="Sinhala">
           <form id="<?= $fid ?>" method="post" class="inline">
             <?= csrf_field() ?><input type="hidden" name="tkey" value="<?= e($it['key']) ?>">
             <input type="hidden" name="q" value="<?= e($q) ?>"><input type="hidden" name="unreviewed" value="<?= $onlyNew ? '1' : '' ?>">
             <textarea name="si" lang="si" rows="2" aria-label="Sinhala text for <?= e($it['key']) ?>"><?= e($it['current']) ?></textarea>
           </form>
         </td>
-        <td><span class="badge badge--<?= $it['status'] === 'Not reviewed' ? 'arrived' : ($it['status'] === 'Changed' ? 'booked' : 'completed') ?>"><?= e($it['status']) ?></span></td>
+        <td data-label="Status"><span class="badge badge--<?= $it['status'] === 'Not reviewed' ? 'arrived' : ($it['status'] === 'Changed' ? 'booked' : 'completed') ?>"><?= e($it['status']) ?></span></td>
         <td class="nowrap">
           <button form="<?= $fid ?>" name="action" value="save" class="btn btn--navy btn--small">Save</button>
           <button form="<?= $fid ?>" name="action" value="review" class="btn btn--ghost btn--small" formnovalidate>Mark as reviewed</button>

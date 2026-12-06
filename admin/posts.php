@@ -51,15 +51,15 @@ if (!$editing) {
     <p><a class="btn btn--red" href="posts.php?new=1">Write an article</a></p>
     <section class="panel">
       <?php if (!$list): ?><p class="muted">No articles yet.</p><?php else: ?>
-      <div class="table-scroll"><table class="table">
+      <div class="table-scroll"><table class="table table--stack">
         <thead><tr><th>Date</th><th>Title</th><th>Type</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($list as $p): $future = $p['published_on'] > date('Y-m-d'); ?>
           <tr class="<?= $p['published'] ? '' : 'is-muted' ?>">
-            <td class="nowrap"><?= e(fmt_date($p['published_on'], 'j M Y')) ?></td>
-            <td><strong><a href="posts.php?id=<?= (int)$p['id'] ?>"><?= e($p['title']) ?></a></strong><?= youtube_id($p['youtube_url']) ? ' <span class="chip">Video</span>' : '' ?></td>
-            <td><?= ['news' => 'News', 'academy' => setting('academy_short') . ' Academy'][$p['kind']] ?? 'Health tip' ?></td>
-            <td><?= !$p['published'] ? 'Hidden' : ($future ? 'Scheduled' : 'Published') ?></td>
+            <td data-label="Date" class="nowrap"><?= e(fmt_date($p['published_on'], 'j M Y')) ?></td>
+            <td data-label="Title"><strong><a href="posts.php?id=<?= (int)$p['id'] ?>"><?= e($p['title']) ?></a></strong><?= youtube_id($p['youtube_url']) ? ' <span class="chip">Video</span>' : '' ?></td>
+            <td data-label="Type"><?= ['news' => 'News', 'academy' => setting('academy_short') . ' Academy'][$p['kind']] ?? 'Health tip' ?></td>
+            <td data-label="Status"><?= !$p['published'] ? 'Hidden' : ($future ? 'Scheduled' : 'Published') ?></td>
             <td class="nowrap"><a class="btn btn--ghost btn--small" href="posts.php?id=<?= (int)$p['id'] ?>">Edit</a></td>
           </tr>
         <?php endforeach; ?>
@@ -76,7 +76,7 @@ $img = site_image_url($post['image'] ?? null);
 admin_header($post ? 'Edit article' : 'Write an article', 'posts');
 ?>
 <p><a href="posts.php">All articles</a></p>
-<form method="post" enctype="multipart/form-data" class="panel grid-form">
+<form method="post" enctype="multipart/form-data" class="panel grid-form form--sticky">
   <?= csrf_field() ?>
   <?php if ($post): ?><input type="hidden" name="id" value="<?= (int)$post['id'] ?>"><?php endif; ?>
   <label class="span-2">Title <input name="title" value="<?= e($post['title'] ?? '') ?>" required></label>

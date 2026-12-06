@@ -36,7 +36,7 @@ if (is_post()) {
 admin_header('Hospital settings', 'settings');
 ?>
 <section class="panel">
-  <form method="post" class="grid-form">
+  <form method="post" class="grid-form form--sticky">
     <?= csrf_field() ?>
     <?php foreach ($fields as $key => [$label, $type]): ?>
       <label class="<?= $type === 'textarea' || $key === 'tagline' || $key === 'address' ? 'span-4' : 'span-2' ?>"><?= e($label) ?>

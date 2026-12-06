@@ -55,16 +55,16 @@ admin_header('Doctor logins', 'doctor_logins');
 
 <section class="panel">
   <div class="table-scroll">
-  <table class="table table--form">
+  <table class="table table--stack table--form">
     <thead><tr><th>Doctor</th><th>Upcoming bookings</th><th>Last sign-in</th><th>Login</th></tr></thead>
     <tbody>
     <?php foreach ($doctors as $d): ?>
       <tr id="doc-<?= (int)$d['id'] ?>" class="<?= $d['active'] ? '' : 'is-muted' ?>">
-        <td>
+        <td data-label="Doctor">
           <strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong>
           <br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?><?= $d['booking_mode'] === 'walkin' ? ', walk-in OPD' : '' ?><?= $d['active'] ? '' : ', hidden from website' ?></small>
         </td>
-        <td>
+        <td data-label="Upcoming bookings">
           <?php if ($d['booking_mode'] === 'walkin'): ?>
             <span class="muted">Walk-in, no bookings</span>
           <?php else: ?>
@@ -72,7 +72,7 @@ admin_header('Doctor logins', 'doctor_logins');
             <?php if ($d['unseen']): ?><br><small class="muted"><?= (int)$d['unseen'] ?> not yet seen by the doctor</small><?php endif; ?>
           <?php endif; ?>
         </td>
-        <td class="nowrap">
+        <td data-label="Last sign-in" class="nowrap">
           <?= $d['login_enabled'] ? e(time_ago($d['last_login_at'])) : '<span class="muted">No login</span>' ?>
           <?php if ($d['login_enabled'] && $d['must_change_password']): ?><br><small class="muted">Hasn't chosen own password yet</small><?php endif; ?>
           <form method="post" onsubmit="return confirm('Make a new temporary password for <?= e(addslashes($d['name'])) ?>? Their old password stops working.')">
@@ -80,7 +80,7 @@ admin_header('Doctor logins', 'doctor_logins');
             <button class="linkbtn" type="submit"><?= $d['password_hash'] ? 'New temporary password' : 'Create login slip' ?></button>
           </form>
         </td>
-        <td>
+        <td data-label="Login">
           <form method="post" class="login-row">
             <?= csrf_field() ?><input type="hidden" name="doctor_id" value="<?= (int)$d['id'] ?>">
             <label><span class="sr-only">Username for <?= e($d['name']) ?></span>

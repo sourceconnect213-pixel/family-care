@@ -54,7 +54,7 @@ if ($row || isset($_GET['new'])) {
     admin_header($row ? 'Edit course' : 'Add a course', 'courses');
     ?>
     <p><a href="courses.php">All courses</a></p>
-    <form method="post" enctype="multipart/form-data" class="panel grid-form">
+    <form method="post" enctype="multipart/form-data" class="panel grid-form form--sticky">
       <?= csrf_field() ?><?php if ($row): ?><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><?php endif; ?>
       <label class="span-2">Course title <input name="title" value="<?= e($row['title'] ?? '') ?>" required></label>
       <label>Level <input name="level" value="<?= e($row['level'] ?? 'Certificate') ?>" list="levels"></label>
@@ -87,16 +87,16 @@ admin_header($short . ' Academy', 'courses');
 <section class="panel">
   <h2>Courses</h2>
   <p class="muted">Course applications arrive in the <a href="inbox.php?kind=course">Inbox</a>. To post <?= e($short) ?> news, write an article in <a href="posts.php">Health tips &amp; news</a> and choose the type "<?= e($short) ?> Academy news".</p>
-  <div class="table-scroll"><table class="table">
+  <div class="table-scroll"><table class="table table--stack">
     <thead><tr><th>Course</th><th>Level</th><th>Duration</th><th>Intake</th><th>On website</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $c): ?>
       <tr class="<?= $c['active'] ? '' : 'is-muted' ?>">
-        <td><strong><a href="courses.php?id=<?= (int)$c['id'] ?>"><?= e($c['title']) ?></a></strong></td>
-        <td><?= e($c['level']) ?></td>
-        <td><?= e($c['duration']) ?></td>
-        <td><?= e($c['intake']) ?></td>
-        <td><?= $c['active'] ? 'Shown' : 'Hidden' ?></td>
+        <td data-label="Course"><strong><a href="courses.php?id=<?= (int)$c['id'] ?>"><?= e($c['title']) ?></a></strong></td>
+        <td data-label="Level"><?= e($c['level']) ?></td>
+        <td data-label="Duration"><?= e($c['duration']) ?></td>
+        <td data-label="Intake"><?= e($c['intake']) ?></td>
+        <td data-label="On website"><?= $c['active'] ? 'Shown' : 'Hidden' ?></td>
         <td><a class="btn btn--ghost btn--small" href="courses.php?id=<?= (int)$c['id'] ?>">Edit</a></td>
       </tr>
     <?php endforeach; ?>

@@ -1,0 +1,27 @@
+// Admin and doctor portal menu. Without JavaScript the Menu link opens the sheet through #admin-menu:target
+// (admin/_layout.php, portal/_layout.php). Here it becomes a toggle: below 1024px it opens the sheet, on wider
+// screens it folds the left menu away; aria-expanded follows what is shown, Escape closes the sheet.
+document.addEventListener('DOMContentLoaded', function () {
+  var menu = document.getElementById('admin-menu');
+  var btn = document.querySelector('a.menu-btn[href="#admin-menu"]');
+  if (!menu || !btn) return;
+  var body = document.body;
+  var shown = function () { return getComputedStyle(menu).display !== 'none'; };
+  var sync = function () { btn.setAttribute('aria-expanded', shown() ? 'true' : 'false'); };
+  var toggle = function (e) { if (e) e.preventDefault(); body.classList.toggle('menu-toggled'); sync(); };
+
+  var wide = function () { return matchMedia('(min-width: 64rem)').matches; };
+  if (location.hash === '#admin-menu') { // came with the sheet open through :target: keep it open, as a toggle
+    if (!wide()) body.classList.add('menu-toggled');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  btn.setAttribute('role', 'button');
+  btn.addEventListener('click', toggle);
+  btn.addEventListener('keydown', function (e) { if (e.key === ' ') toggle(e); });
+  menu.querySelector('.menu-close').addEventListener('click', function (e) { if (body.classList.contains('menu-toggled')) toggle(e); btn.focus(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && body.classList.contains('menu-toggled') && !wide()) { toggle(e); btn.focus(); }
+  });
+  addEventListener('resize', sync);
+  sync();
+});

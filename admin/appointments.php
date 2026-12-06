@@ -156,21 +156,21 @@ admin_header('Appointments', 'appointments');
     <p class="muted">No appointments match these filters.</p>
   <?php else: ?>
   <div class="table-scroll">
-  <table class="table">
+  <table class="table table--stack">
     <thead><tr><th>No.</th><th>Patient</th><th>Doctor & session</th><th>Ref</th><th>Status</th><th>Change status</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr class="<?= $r['status'] === 'cancelled' ? 'is-muted' : '' ?>">
-        <td class="num"><?= (int)$r['number'] ?></td>
-        <td>
+        <td data-label="No." class="num"><?= (int)$r['number'] ?></td>
+        <td data-label="Patient">
           <strong><?= e($r['patient_name']) ?></strong><?= $r['age'] !== null ? ', ' . (int)$r['age'] . 'y' : '' ?>
           <br><a href="tel:<?= e($r['phone']) ?>"><?= e($r['phone']) ?></a><?= $r['nic'] ? ' · NIC ' . e($r['nic']) : '' ?>
           <?php if ($r['notes']): ?><br><small class="note"><?= e($r['notes']) ?></small><?php endif; ?>
         </td>
-        <td><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
-        <td><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small></td>
-        <td><?= status_badge($r['status']) ?></td>
-        <td>
+        <td data-label="Doctor &amp; session"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
+        <td data-label="Ref"><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small></td>
+        <td data-label="Status"><?= status_badge($r['status']) ?></td>
+        <td data-label="Change status">
           <form method="post" class="inline-status">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="status">

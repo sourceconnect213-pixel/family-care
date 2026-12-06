@@ -43,32 +43,37 @@ function admin_header(string $title, string $active = ''): void
 <link rel="icon" href="../assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin.css?v=7">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/css/fc-base.css?v=8">
+<link rel="stylesheet" href="../assets/css/admin.css?v=8">
+<script src="../assets/js/admin.js?v=8" defer></script>
 </head>
 <body class="admin">
 <?php if ($admin): ?>
-<aside class="side">
-  <a class="side__brand" href="index.php">
-    <img src="../assets/img/logo.png" alt="" width="34" height="43">
-    <span><strong><?= e(setting('hospital_name')) ?></strong><small>Admin panel</small></span>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <a href="#admin-menu" class="menu-btn" aria-controls="admin-menu" aria-expanded="false"><span aria-hidden="true" class="menu-btn__icon"></span>Menu</a>
+  <a class="topbar__brand" href="index.php">
+    <img src="../assets/img/logo.png" alt="" width="28" height="36">
+    <span><strong><?= e(setting('hospital_name')) ?></strong> <small>Admin panel</small></span>
   </a>
-  <nav aria-label="Admin">
-    <?php foreach ($groups as $group => $nav): ?>
-      <?php if ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
-      <?php foreach ($nav as $key => $item): [$href, $label] = $item; if (($item[2] ?? '') === 'main' && ($admin['role'] ?? '') !== 'main') continue; ?>
-        <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= $key === 'inbox' && $inbox ? ' class="has-new"' : '' ?>><?= e($label) ?></a>
-      <?php endforeach; ?>
-    <?php endforeach; ?>
-  </nav>
-  <div class="side__foot">
-    <span>Signed in as <strong><?= e($admin['name']) ?></strong><br><small><?= e(ADMIN_ROLES[$admin['role']] ?? '') ?></small></span>
+  <div class="topbar__user">
+    <span class="topbar__who"><strong><?= e($admin['name']) ?></strong> <small><?= e(ADMIN_ROLES[$admin['role']] ?? '') ?></small></span>
     <a href="../index.php" target="_blank" rel="noopener">View website</a>
     <form method="post" action="logout.php"><?= csrf_field() ?><button type="submit" class="linkish">Sign out</button></form>
   </div>
-</aside>
+</header>
+<nav id="admin-menu" class="side" aria-label="Admin">
+  <?php foreach ($groups as $group => $nav): ?>
+    <?php if ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
+    <?php foreach ($nav as $key => $item): [$href, $label] = $item; if (($item[2] ?? '') === 'main' && ($admin['role'] ?? '') !== 'main') continue; ?>
+      <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= $key === 'inbox' && $inbox ? ' class="has-new"' : '' ?>><?= e($label) ?></a>
+    <?php endforeach; ?>
+  <?php endforeach; ?>
+  <a href="#main" class="menu-close">Close menu</a>
+</nav>
 <?php endif; ?>
-<main class="main<?= $admin ? '' : ' main--solo' ?>">
+<main id="main" class="main<?= $admin ? '' : ' main--solo' ?>">
   <?php if ($admin): ?><h1 class="main__title"><?= e($title) ?></h1><?php endif; ?>
   <?= render_flash() ?>
 <?php
