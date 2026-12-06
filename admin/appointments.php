@@ -8,14 +8,18 @@ if (is_post()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
     $back = $_POST['back'] ?? 'appointments.php';
-    if (!preg_match('/^appointments\.php(\?[\w=&%.+\-]*)?$/', $back)) $back = 'appointments.php';
+    $fromToday = (bool)preg_match('/^index\.php(\?schedule=\d+)?$/D', $back); // the dashboard check-in buttons
+    if (!$fromToday && !preg_match('/^appointments\.php(\?[\w=&%.+\-]*)?$/', $back)) $back = 'appointments.php';
 
     if ($action === 'status') {
         $status = (string)($_POST['status'] ?? '');
         $st = $pdo->prepare('SELECT ref FROM appointments WHERE id = ?');
         $st->execute([(int)$_POST['id']]);
         $current = ($ref = $st->fetchColumn()) ? get_appointment_by_ref($ref) : null;
-        if ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
+        if ($current && $fromToday && $current['status'] === 'cancelled') {
+            // The dashboard hides the buttons for cancelled bookings; a stale or forged press must not reopen one
+            flash('error', 'That booking is cancelled, so its status was not changed.');
+        } elseif ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
             if ($status === 'cancelled') {
                 cancel_appointment($current, 'hospital');
                 flash('success', 'Booking cancelled.' . (setting('sms_provider') !== 'off' ? ' The patient will get an SMS.' : ''));

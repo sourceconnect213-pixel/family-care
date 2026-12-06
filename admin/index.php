@@ -11,6 +11,14 @@ $weekCount = (int)$q("SELECT COUNT(*) FROM appointments WHERE appt_date > ? AND 
 $newToday = (int)$q("SELECT COUNT(*) FROM appointments WHERE created_at >= ?", [$today . ' 00:00:00'])->fetchColumn();
 $doctorCount = (int)$pdo->query('SELECT COUNT(*) FROM doctors WHERE active = 1')->fetchColumn();
 $sessions = sessions_on($today);
+// Selected session for the check-in list: only today's sessions count; otherwise the first open one, else the first
+$selected = 0;
+$ids = array_map(fn($r) => (int)$r['schedule']['id'], $sessions);
+if (in_array((int)($_GET['schedule'] ?? 0), $ids, true)) $selected = (int)$_GET['schedule'];
+else foreach ($sessions as $r) if ($r['state'] === 'open') { $selected = (int)$r['schedule']['id']; break; }
+if (!$selected && $ids) $selected = $ids[0];
+$patients = [];
+if ($selected) $patients = $q('SELECT * FROM appointments WHERE schedule_id = ? AND appt_date = ? ORDER BY number', [$selected, $today])->fetchAll();
 $recent = $pdo->query('SELECT a.*, d.name AS doctor_name FROM appointments a JOIN doctors d ON d.id = a.doctor_id ORDER BY a.created_at DESC LIMIT 8')->fetchAll();
 
 admin_header('Dashboard', 'dashboard');
@@ -36,7 +44,7 @@ admin_header('Dashboard', 'dashboard');
     <thead><tr><th>Time</th><th>Doctor</th><th>Booked</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
-      <tr>
+      <tr<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>
         <td data-label="Time" class="nowrap"><?= e(session_range($s)) ?></td>
         <td data-label="Doctor"><strong><?= e($s['doctor_name']) ?></strong><br><small class="muted"><?= e($s['specialty'] ?? '') ?><?= $s['room'] ? ', ' . e($s['room']) : '' ?></small></td>
         <td data-label="Booked">
@@ -45,7 +53,7 @@ admin_header('Dashboard', 'dashboard');
         </td>
         <td data-label="Status"><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
         <td class="nowrap">
-          <a href="appointments.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>">Patients</a> ·
+          <a href="index.php?schedule=<?= (int)$s['id'] ?>"<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>Check in</a> ·
           <a href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>" target="_blank">Print list</a>
         </td>
       </tr>
@@ -54,6 +62,44 @@ admin_header('Dashboard', 'dashboard');
   </table></div>
   <?php endif; ?>
 </section>
+
+<?php if ($selected): $sel = array_values(array_filter($sessions, fn($r) => (int)$r['schedule']['id'] === $selected))[0]['schedule']; ?>
+<section class="panel" id="checkin">
+  <div class="panel__head"><h2>Check-in: <?= e($sel['doctor_name']) ?>, <?= e(session_range($sel)) ?></h2></div>
+  <?php if (!$patients): ?>
+    <p class="muted">No patients booked for this session yet.</p>
+  <?php else: ?>
+  <table class="table table--stack">
+    <thead><tr><th>No.</th><th>Patient</th><th>Phone</th><th>Status</th><th>Check in</th></tr></thead>
+    <tbody>
+    <?php foreach ($patients as $a): $n = e($a['patient_name']); ?>
+      <tr>
+        <td data-label="No."><?= (int)$a['number'] ?></td>
+        <td data-label="Patient" class="checkin__who"><?= $n ?></td>
+        <td data-label="Phone"><a href="tel:<?= e(preg_replace('/[^\d+]/', '', $a['phone'])) ?>"><?= e($a['phone']) ?></a></td>
+        <td data-label="Status"><?= status_badge($a['status']) ?></td>
+        <td data-label="Check in">
+          <?php if ($a['status'] !== 'cancelled'): ?>
+          <div class="checkin">
+            <?php foreach (['arrived' => 'Arrived', 'completed' => 'Done', 'no_show' => 'No-show'] as $key => $label): ?>
+            <form method="post" action="appointments.php">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="status">
+              <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
+              <input type="hidden" name="back" value="index.php?schedule=<?= $selected ?>">
+              <button class="btn btn--small <?= $a['status'] === $key ? 'btn--navy' : 'btn--line' ?>" type="submit" name="status" value="<?= $key ?>" aria-label="Mark <?= $n ?> as <?= e(strtolower(STATUSES[$key])) ?>"><?= $label ?></button>
+            </form>
+            <?php endforeach; ?>
+          </div>
+          <?php endif; ?>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <section class="panel">
   <div class="panel__head"><h2>Latest bookings</h2></div>
