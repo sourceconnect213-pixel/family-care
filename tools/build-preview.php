@@ -311,14 +311,18 @@ $pdo->exec("UPDATE settings SET svalue = 'notify_lk' WHERE skey = 'sms_provider'
 save_page(fetch('admin/sms.php', $adminJar), 'admin/sms.html');
 
 /* ---------- 5. assets ---------- */
+function copy_or_die(string $from, string $to): void
+{
+    if (!copy($from, $to)) { fwrite(STDERR, "build-preview: could not copy $from to $to\n"); exit(1); }
+}
 foreach (['assets/css', 'assets/js', 'assets/img', 'assets/fonts'] as $d) { // fonts: the self-hosted digits (fc-base.css)
     @mkdir("$out/$d", 0777, true);
-    foreach (glob("$root/$d/*") as $f) copy($f, "$out/$d/" . basename($f));
+    foreach (glob("$root/$d/*") as $f) copy_or_die($f, "$out/$d/" . basename($f));
 }
 @mkdir("$out/uploads/site", 0777, true); // the sample photos the pages reference
 foreach (SAMPLE_PHOTOS as $x) {
     $n = sample_photo_name($x);
-    foreach ([$n, photo_card_name($n)] as $f) copy(SITE_UPLOAD_DIR . "/$f", "$out/uploads/site/$f");
+    foreach ([$n, photo_card_name($n)] as $f) copy_or_die(SITE_UPLOAD_DIR . "/$f", "$out/uploads/site/$f");
 }
 file_put_contents("$out/.nojekyll", '');
 file_put_contents("$out/robots.txt", "User-agent: *\nDisallow: /\n");
