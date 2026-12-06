@@ -110,6 +110,8 @@ Each sweep builds its own fresh sample site on a temporary database (the real `d
 
 One-time setup: on GitHub open the repository's **Settings → Pages**, and under "Build and deployment" set **Source** to **GitHub Actions**. On a free GitHub account the repository must be public for Pages to work. The preview address will be `https://<github-username>.github.io/<repository-name>/`.
 
+The same preview is also on Cloudflare Pages at <https://fcare-hospital.pages.dev>; how it updates, and the steps to put the real site behind Cloudflare once a domain and PHP hosting are bought, are in [docs/deploy/cloudflare.md](docs/deploy/cloudflare.md).
+
 To build it yourself: `php tools/build-preview.php _site`, then open `_site/index.html` (or `_site/si/index.html`). `tests/preview_test.php` builds it and checks that no `.php` link or build-server address is left and that the Sinhala pages stay inside `si/`.
 
 ## How appointment numbers work
