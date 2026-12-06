@@ -229,3 +229,30 @@ The owner chose **"A, B and C combined"**. This is how each one is used:
    - The number flips in from blank once. No JS and print show the plain number.
    - "Add to calendar" is `ics.php` and "My booking" is `check.php`.
 10. **Language switch.** It stays a normal link. Before it navigates, it saves the scroll position as a fraction of the page height in sessionStorage, and the other language's page restores it on load. No in-place swap.
+
+## 12. Addendum (owner, on approving): photos and videos the hospital can add
+
+The owner approved the design and asked that **photos and videos can be added**. Staff should be able to put the hospital's own photos and videos on the site, without a developer.
+
+- **Admin → "Photos & videos"** (main admin and staff), for adding, editing, ordering and deleting items. Each item has:
+  - a kind: photo, an uploaded video, or a video link;
+  - a title and a caption (en; si through the existing Translations page);
+  - an "On the home page" tick;
+  - published on/off.
+- **Photo items** go through the existing `save_photo()` pipeline: resized, with the `_600` variant, under `uploads/site/`.
+- **Video items:**
+  - **Video link** (recommended in the admin help text, best for patients on mobile data): a YouTube or Facebook video URL. It is validated against an allow-list of those hosts and stored as the video id or URL. The public page shows a lightweight poster with a play button (the YouTube thumbnail, or a placeholder for Facebook) and loads the real player only when tapped, from `youtube-nocookie.com`.
+  - **Uploaded video:** MP4 (H.264) or WebM only, checked by MIME and extension, with a size limit of 25 MB or the server's `upload_max_filesize`, whichever is lower; the admin shows the effective limit. A poster photo is required, through `save_photo()`. Files are stored with random names under `uploads/site/`. Uploaded videos play with `preload="none"`, controls and `playsinline`, and never autoplay.
+- **Public "Photos & videos" page** (`gallery.php`, en and si, in the "Hospital" footer column and the menu sheet):
+  - a grid of posters;
+  - a photo opens in an accessible lightbox (Escape and back close it, focus is trapped and returned);
+  - a video plays inline.
+  - Without JS, links go to the full image or to the video page or file.
+- **Home page:** if any item is ticked for the home page, a "Photos & videos" band shows up to 6 of them. It is a horizontal scroll strip on phones and a grid on desktop, and links to the full page. With no items, the band is not shown.
+- **Data:** a new `media` table, created in a new migration that bumps `schema_version` and follows the `db_add_column` / IF NOT EXISTS pattern. Sample data on scratch DBs adds a few items using the existing `assets/sample` photos and one YouTube-style link placeholder, which is never seeded into live databases.
+- **Build and preview:** `tools/build-preview.php` builds the gallery pages and copies the sample media.
+- **Limits:**
+  - the 200 KB image gate applies to posters;
+  - nothing on the home page loads video bytes until tapped;
+  - uploads keep the existing safety checks: CSRF, main/staff role checks, re-encoding of images, and no execution in `uploads/`. The existing `.htaccess` is checked to make sure it covers `.mp4` and `.webm` as static files only.
+- **Non-goal:** no live streaming and no video editing.
