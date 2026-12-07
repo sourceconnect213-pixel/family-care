@@ -1,5 +1,17 @@
 // Care Hospital public site. Everything here is an enhancement: every page works without JavaScript.
 
+// Sticky header (includes/header.php): compact once the sentinel, 48px down the page, has scrolled away above.
+// Without JavaScript or IntersectionObserver the header simply stays sticky at full height.
+document.addEventListener('DOMContentLoaded', function () {
+  var header = document.querySelector('.site-header');
+  var sentinel = document.querySelector('.header-sentinel');
+  if (!header || !sentinel || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (entries) {
+    var e = entries[entries.length - 1];
+    header.classList.toggle('is-compact', !e.isIntersecting && e.boundingClientRect.top < 0);
+  }).observe(sentinel);
+});
+
 // Menu sheet (includes/header.php). Without JavaScript the menu button is a link to #menu and the sheet
 // opens through :target. Here the button becomes a toggle: aria-expanded, focus kept inside the sheet
 // while it is open, Escape or "Close menu" closes it and focus goes back to the button.

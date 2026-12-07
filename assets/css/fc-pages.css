@@ -269,8 +269,9 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-card);
   background: var(--paper);
+  box-shadow: var(--shadow-raise); /* a raised interactive card: the whole card is the link */
   overflow-wrap: anywhere;
 }
 .post-card__media { position: relative; aspect-ratio: 16 / 9; background: var(--wash); }
@@ -463,9 +464,9 @@
 @media (min-width: 64rem) {
   .book-grid { grid-template-columns: minmax(0, 40rem) minmax(0, 24rem); grid-template-areas: "main aside"; column-gap: var(--s8); }
   .book-main { grid-area: main; }
-  .book-summary { grid-area: aside; position: sticky; top: var(--s5); }
+  .book-summary { grid-area: aside; position: sticky; top: calc(var(--header-compact) + var(--s5)); }
   .book-grid--review { grid-template-columns: minmax(0, 40rem) minmax(0, 20rem); grid-template-areas: none; }
-  .book-grid--review .review__actions { position: sticky; top: var(--s5); }
+  .book-grid--review .review__actions { position: sticky; top: calc(var(--header-compact) + var(--s5)); }
 }
 .book-summary { background: var(--wash); border-color: var(--wash); }
 .book-summary__title { margin-bottom: var(--s3); font-size: var(--t-body); }
@@ -804,7 +805,7 @@
 }
 @media (min-width: 64rem) {
   .form-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
-  .form-split__intro { position: sticky; top: var(--s5); }
+  .form-split__intro { position: sticky; top: calc(var(--header-compact) + var(--s5)); }
 }
 
 /* Services: departments as rows (name and description, then the doctor count on the right on wide screens) */
@@ -938,7 +939,7 @@
 .doc-side__call a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 @media (min-width: 64rem) {
   .doc-layout { grid-template-columns: minmax(0, 1fr) 20rem; }
-  .doc-side { position: sticky; top: var(--s5); }
+  .doc-side { position: sticky; top: calc(var(--header-compact) + var(--s5)); }
 }
 .post-date { margin: var(--s2) 0 0; color: var(--muted); }
 .article { max-width: 46rem; margin-inline: auto; overflow-wrap: anywhere; }

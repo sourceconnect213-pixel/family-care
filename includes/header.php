@@ -79,6 +79,7 @@ $fcMore['check'] = ['check.php', t('nav.my_booking')];
     </div>
   </div>
 </header>
+<div class="header-sentinel" aria-hidden="true"></div>
 
 <div class="sheet" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
   <div class="sheet__head">

@@ -1,11 +1,16 @@
 /* Care Hospital: design system, part 2 of 3: components.
    These class names are a contract for the page templates; change them only together with the templates.
-   Borders, not shadows: the board carries the only shadow on the site. */
+   Borders, not shadows: --shadow-raise is kept for raised interactive cards, the compact header and the board. */
 
 /* ---------- Layout ---------- */
 .wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--s4); }
 .section { padding-block: var(--s7); }
-.section--wash { background: var(--wash); }
+.section--mist, .section--wash { background: var(--mist); } /* .section--wash: old name, until its last use goes (v3 Task 6) */
+/* Night: only the two sections about time (the dial hero, the 24-hour OPD band) */
+.section--night { background: var(--night); color: var(--paper); }
+.section--night :is(h1, h2, h3, h4, a:not(.btn)) { color: var(--paper); }
+.section--night :is(.lead, .muted) { color: var(--line); }
+.section--night :focus-visible { outline-color: var(--paper); }
 @media (min-width: 40rem) {
   .wrap { padding-inline: var(--s5); }
 }
@@ -46,7 +51,7 @@
   min-height: var(--tap-md);
   padding: var(--s2) var(--s5);
   border: 2px solid var(--btn-bd);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   background-color: var(--btn-bg);
   color: var(--btn-fg);
   font-size: var(--t-body); font-weight: 700; line-height: max(1.25, var(--lh-min));
@@ -134,7 +139,7 @@
   min-width: var(--tap); min-height: var(--tap);
   padding: var(--s2) var(--s4);
   border: 2px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   background: var(--paper);
   color: var(--ink);
   font-size: var(--t-small); font-weight: 700; line-height: max(1.25, var(--lh-min));
@@ -362,7 +367,7 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-width: var(--tap); min-height: var(--tap);
   padding: var(--s2) var(--s3);
-  border: 2px solid var(--line); border-radius: var(--r-sm);
+  border: 2px solid var(--line); border-radius: var(--r-pill);
   background: var(--paper); color: var(--ink);
   font-weight: 700; text-decoration: none;
 }
@@ -411,8 +416,28 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
      from 80rem (Sinhala 90rem, its words are wider): the six main pages join too, and the menu button
      shows just its icon (it still opens the sheet, which adds the secondary pages).
    The header row may run wider than the page content (up to 90rem), so that the Sinhala row fits at 1440px. */
-.site-header { border-bottom: 1px solid var(--line); background: var(--paper); }
-.site-header__row { display: flex; align-items: center; gap: var(--s3); max-width: 90rem; min-height: 72px; padding-block: var(--s2); }
+.site-header {
+  position: sticky; top: 0; z-index: 60; /* under the menu sheet (100), over the bottom bar (50) */
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line); /* a hairline that takes no height, so the compact header is exactly 64px */
+  transition: box-shadow var(--dur-2) var(--ease-out), margin-bottom var(--dur-2) var(--ease-out);
+}
+.site-header__row {
+  display: flex; align-items: center; gap: var(--s3);
+  max-width: 90rem; min-height: var(--header-h); padding-block: var(--s1);
+  transition: min-height var(--dur-2) var(--ease-out);
+}
+/* Compact (assets/js/site.js: the sentinel below has scrolled away): 64px with a soft shadow. The margin takes up
+   what the header gives back, at the same pace, so the page under it never moves */
+.site-header.is-compact { margin-bottom: calc(var(--header-h) - var(--header-compact)); box-shadow: 0 1px 0 var(--line), var(--shadow-raise); }
+.site-header.is-compact .site-header__row { min-height: var(--header-compact); }
+/* 48px down the page (the initial containing block, not the header): past it the header turns compact */
+/* Under 24rem the name wraps beside the logo and the row would outgrow 64px: compact, the logo stands alone
+   (the name stays in the link for screen readers) */
+@media (max-width: 23.99rem) {
+  .site-header.is-compact .brand__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.header-sentinel { position: absolute; top: 48px; left: 0; width: 1px; height: 1px; pointer-events: none; }
 
 /* Logo and name. The name wraps beside the logo rather than push the controls off a 320px screen */
 .brand { display: inline-flex; align-items: center; gap: var(--s3); min-width: 0; min-height: var(--tap); color: var(--ink); text-decoration: none; }
@@ -443,7 +468,7 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-width: 48px; min-height: 48px;
   padding: var(--s2) var(--s3);
-  border: 2px solid var(--line); border-radius: var(--r-sm);
+  border: 2px solid var(--line); border-radius: var(--r-pill);
   background: var(--paper); color: var(--ink);
   font-weight: 700; line-height: max(1.25, var(--lh-min));
   text-decoration: none; white-space: nowrap;
@@ -466,7 +491,8 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   .menu-button__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 @media (min-width: 64rem) {
-  .site-header__row { min-height: 88px; gap: var(--s4); }
+  :root { --header-h: 88px; }
+  .site-header__row { gap: var(--s4); }
   .site-header__cta { display: inline-flex; }
 }
 @media (min-width: 80rem) {
@@ -491,13 +517,17 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .sheet__emergency-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
 .sheet__emergency-text strong { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ---------- Footer: on wash; the phone numbers are its largest text ---------- */
+/* ---------- Footer: on night; the phone numbers are its largest text ---------- */
 .site-footer {
+  --rule: rgb(216 224 238 / .18);
   padding-block: var(--s7) var(--s5);
-  border-top: 1px solid var(--line);
-  background: var(--wash);
+  background: var(--night);
+  color: var(--paper);
   overflow-wrap: anywhere;
 }
+.site-footer :is(h2, a, .brand__name) { color: var(--paper); }
+.site-footer .brand__town { color: var(--line); }
+.site-footer :focus-visible { outline-color: var(--paper); }
 .site-footer__grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--s6) var(--s5);
@@ -520,15 +550,15 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 
 .phone-list { display: grid; gap: var(--s3); }
 .phone-link { display: inline-flex; flex-direction: column; min-height: var(--tap); color: var(--ink); text-decoration: none; }
-.phone-link__label { color: var(--muted); font-size: var(--t-small); }
+.phone-link__label { color: var(--line); font-size: var(--t-small); }
 .phone-link__number { font-size: 1.375rem; font-weight: 800; line-height: max(1.25, var(--lh-min)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .phone-link:hover .phone-link__number { text-decoration: underline; text-decoration-thickness: 2px; }
-.phone-link--emergency .phone-link__number { color: var(--red); }
+.phone-link--emergency .phone-link__number { color: var(--amber); } /* red on night is under 4.5:1 */
 
 .site-footer__iht {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5);
   padding-block: var(--s5);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .site-footer__iht img { flex: none; border-radius: var(--r-sm); }
 .site-footer__iht p { flex: 1 1 20rem; max-width: var(--measure); margin: 0; }
@@ -537,13 +567,13 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .site-footer__base {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s5);
   padding-top: var(--s3);
-  border-top: 1px solid var(--line);
-  color: var(--muted); font-size: var(--t-small);
+  border-top: 1px solid var(--rule);
+  color: var(--line); font-size: var(--t-small);
 }
 .site-footer__base p { margin: 0; }
 .site-footer__signin { display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
 
-/* With the bottom bar, the footer's wash runs on behind it instead of leaving a white strip under the footer */
+/* With the bottom bar, the footer's night runs on behind it instead of leaving a white strip under the footer */
 .has-bottom-bar .site-footer {
   margin-bottom: calc(-88px - env(safe-area-inset-bottom));
   padding-bottom: calc(var(--s5) + 88px + env(safe-area-inset-bottom));
@@ -555,5 +585,6 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 /* Printing (a booking confirmation, a timetable): keep the hospital's name and logo, drop the controls and the footer */
 @media print {
   .skip-link, .site-nav, .site-header__actions, .sheet, .bottom-bar, .site-footer { display: none !important; }
+  .site-header { position: static; box-shadow: none; margin: 0; }
   .has-bottom-bar { padding-bottom: 0; }
 }

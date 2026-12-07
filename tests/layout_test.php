@@ -66,6 +66,11 @@ test('the header has a red "Channel a doctor" link to doctors.php', function () 
     assert_same('Channel a doctor', xtext($x, '//header//a[@href="doctors.php"][contains(concat(" ", @class, " "), " btn--red ")]'));
 });
 
+test('the sticky header is followed by its compact-state sentinel', function () use ($en) {
+    $x = page_xpath($en->body);
+    assert_xpath($x, '//header[contains(@class, "site-header")]/following-sibling::*[1][contains(concat(" ", @class, " "), " header-sentinel ")][@aria-hidden="true"]');
+});
+
 test('the menu button is a link to #menu and the sheet with id="menu" exists', function () use ($en) {
     $x = page_xpath($en->body);
     assert_xpath($x, '//header//a[@href="#menu"]');

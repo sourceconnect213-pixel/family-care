@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Browser sweep (redesign Task 14): node tools/ui-check.js [--quick] [--no-shots] [--only=public,admin,flows] [--verbose]
+ * Browser sweep (redesign Task 14): node tools/ui-check.js [--quick] [--no-shots] [--only=public,admin,flows,header] [--verbose]
  *
  * Builds a fresh sample site (tools/lib/site.js: new temporary database, seed_sample_data(), FC_I18N_STRICT=1), takes
  * the address list from `php tools/check-pages.php --list`, and in Chromium:
@@ -356,6 +356,56 @@ async function doctorsFlip() {
 }
 
 /**
+ * The sticky header (v3 Task 2): (a) scrolled to 200 px it is .is-compact, 64 px tall or less and position: sticky (Sinhala
+ * at 320 px, English at 390 and 1280 px); (b) at 320 px in Sinhala the language switch and the menu button do not overlap
+ * and sit inside the screen; (c) contact.php#form-contact stops below the header (scroll-padding-top); (d) under reduced
+ * motion the header changes state with no transition. Each step waits for the state, never a fixed time.
+ */
+async function stickyHeader() {
+  const settled = page => page.waitForFunction(() => document.querySelector('.site-header').getAnimations({ subtree: true }).length === 0);
+  const state = page => page.evaluate(() => {
+    const h = document.querySelector('.site-header');
+    return { compact: h.classList.contains('is-compact'), height: h.getBoundingClientRect().height, bottom: h.getBoundingClientRect().bottom, position: getComputedStyle(h).position, anims: h.getAnimations({ subtree: true }).length };
+  });
+  for (const [width, lang, reduce] of [[320, 'si', false], [390, 'en', false], [1280, 'en', false], [390, 'en', true]]) {
+    const where = `header ${lang} ${width}${reduce ? ' reduced motion' : ''}`;
+    const ctx = await context(width, lang, { reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(new URL('index.php', audit.base).href, { waitUntil: 'load' });
+    if (width === 320) {
+      const boxes = await page.evaluate(() => ['.lang-switch', '.menu-button'].map(s => { const r = document.querySelector(`.site-header ${s}`).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+      const [a, b] = boxes;
+      const overlap = a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+      check(!overlap && boxes.every(x => x.l >= 0 && x.r <= width), `${where} controls`, `language switch and menu button overlap or leave the screen: ${JSON.stringify(boxes)}`);
+    }
+    await page.evaluate(() => window.scrollTo(0, 200));
+    const got = await page.waitForSelector('.site-header.is-compact').then(() => true, () => false);
+    if (check(got, where, 'no .is-compact after scrolling to 200 px')) {
+      if (reduce) {
+        const s = await state(page);
+        check(s.anims === 0 && s.height <= 64, where, `the header changed state with a transition: ${JSON.stringify(s)}`);
+      }
+      await settled(page);
+      const s = await state(page);
+      check(s.height <= 64 && s.position === 'sticky', where, `compact header is ${s.height} px tall and ${s.position}`);
+    }
+    await ctx.close();
+  }
+  const ctx = await context(390, 'en');
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(new URL('contact.php#form-contact', audit.base).href, { waitUntil: 'load' });
+  await page.waitForSelector('.site-header.is-compact').catch(() => {});
+  await settled(page);
+  const s = await state(page);
+  const top = await page.evaluate(() => document.getElementById('form-contact').getBoundingClientRect().top);
+  check(top >= s.bottom - 0.5, 'header contact anchor', `#form-contact starts at ${top} px, under the header (bottom ${s.bottom} px)`);
+  await ctx.close();
+  console.log('flow sticky header');
+}
+
+/**
  * Booking taps (signature Task 5) on a phone: (a) a date chip moves the strip's indicator (a transform change) and still
  * goes to that date; (b) "Places and fee" opens with a tap, Enter and Space; (c) Confirm booking turns busy (aria-busy,
  * disabled, the pulse dot) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
@@ -627,6 +677,7 @@ async function jsWeight(list) {
       await sweep(list.portal, AREA_WIDTHS, 'en', { publicPage: false, areaName: 'portal', storageState: await signIn('portal', 'demo') });
     }
     if (ONLY.has('public')) await jsWeight(list);
+    if (ONLY.has('flows') || ONLY.has('header')) try { await stickyHeader(); } catch (e) { fail('sticky header', `stopped: ${e.message.split('\n')[0]}`); }
     if (ONLY.has('flows')) {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
