@@ -47,9 +47,26 @@ test('link parser accepts YouTube and Facebook only', function () {
     assert_same('https://www.facebook.com/watch/?v=123', $fb['url']);
     assert_same('facebook', media_parse_link('https://fb.watch/abcDEF12/')['host'] ?? null);
     assert_same('facebook', media_parse_link('https://www.facebook.com/carehospital/videos/987654321/')['host'] ?? null);
+    // Share → Copy link, and the m. and web. hosts phones hand out, with and without www.
+    foreach (['https://www.facebook.com/share/v/1AbC_d-9xY/' => 'https://www.facebook.com/share/v/1AbC_d-9xY/',
+        'https://facebook.com/share/r/1AbC_d-9xY' => 'https://www.facebook.com/share/r/1AbC_d-9xY/',
+        'https://m.facebook.com/share/v/1AbC_d-9xY/' => 'https://www.facebook.com/share/v/1AbC_d-9xY/',
+        'https://web.facebook.com/share/r/1AbC_d-9xY/?mibextid=abc' => 'https://www.facebook.com/share/r/1AbC_d-9xY/',
+        'https://www.web.facebook.com/share/v/1AbC_d-9xY/' => 'https://www.facebook.com/share/v/1AbC_d-9xY/',
+        'https://m.facebook.com/watch/?v=123' => 'https://www.facebook.com/watch/?v=123',
+        'https://web.facebook.com/carehospital/videos/987654321/' => 'https://www.facebook.com/watch/?v=987654321',
+        'https://www.m.facebook.com/reel/555' => 'https://www.facebook.com/watch/?v=555'] as $u => $clean) {
+        $r = media_parse_link($u);
+        assert_same('facebook', $r['host'] ?? null, $u);
+        assert_same($clean, $r['url'], $u);
+        assert_same($r, media_parse_link($r['url']), "$u: the stored address parses back the same");
+    }
     foreach (['javascript:alert(1)', 'https://evil.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com/watch', 'https://youtube.com/watch?v=short',
         'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ', 'https://evilyoutube.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com@evil.com/watch?v=dQw4w9WgXcQ',
         'ftp://youtube.com/watch?v=dQw4w9WgXcQ', 'https://facebook.com.evil.com/watch/?v=123', 'https://www.facebook.com/somepage', '',
+        'https://evilfacebook.com/share/v/1AbC_d-9xY/', 'https://facebook.com.evil.com/share/v/1AbC_d-9xY/', 'https://m.facebook.com.evil.com/watch/?v=123',
+        'https://evil.web.facebook.com/share/v/1AbC_d-9xY/', 'https://mfacebook.com/watch/?v=123', 'javascript://m.facebook.com/share/v/1AbC_d-9xY/',
+        'https://www.facebook.com/share/x/1AbC_d-9xY/', 'https://www.facebook.com/share/v/a<b>/', 'https://www.facebook.com/share/v/1AbC/extra/',
         'data:text/html,<script>alert(1)</script>', '//youtube.com/watch?v=dQw4w9WgXcQ'] as $u) {
         assert_same(null, media_parse_link($u), $u);
     }

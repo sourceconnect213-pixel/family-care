@@ -7,7 +7,8 @@
 
 const MEDIA_VIDEO_TYPES = ['mp4' => 'video/mp4', 'webm' => 'video/webm'];
 const MEDIA_VIDEO_PATTERN = '/^[a-f0-9]{20}\.(mp4|webm)$/';
-const MEDIA_LINK_HOSTS = ['youtube.com' => 'youtube', 'm.youtube.com' => 'youtube', 'youtu.be' => 'youtube', 'facebook.com' => 'facebook', 'fb.watch' => 'facebook'];
+const MEDIA_LINK_HOSTS = ['youtube.com' => 'youtube', 'm.youtube.com' => 'youtube', 'youtu.be' => 'youtube', 'facebook.com' => 'facebook',
+    'm.facebook.com' => 'facebook', 'web.facebook.com' => 'facebook', 'fb.watch' => 'facebook'];
 
 /**
  * A YouTube or Facebook video address → ['host' => 'youtube'|'facebook', 'id' => ..., 'url' => a clean address
@@ -32,6 +33,10 @@ function media_parse_link(string $url): ?array
             if ($host === 'fb.watch') {
                 $id = trim($path, '/');
                 return preg_match('/^[A-Za-z0-9_-]{4,40}$/', $id) ? ['host' => 'facebook', 'id' => $id, 'url' => "https://fb.watch/$id/"] : null;
+            }
+            // Share → Copy link gives /share/v/TOKEN/ (video) or /share/r/TOKEN/ (reel); kept as that, on www.
+            if (preg_match('#^/share/([vr])/([A-Za-z0-9_-]{4,40})/?$#', $path, $m)) {
+                return ['host' => 'facebook', 'id' => $m[2], 'url' => "https://www.facebook.com/share/$m[1]/$m[2]/"];
             }
             // /watch/?v=ID, /video.php?v=ID, /<page>/videos/ID, /reel/ID: Facebook opens any of them as /watch/?v=ID
             if (in_array(rtrim($path, '/'), ['/watch', '/video.php'], true)) $id = is_string($q['v'] ?? null) ? $q['v'] : '';
