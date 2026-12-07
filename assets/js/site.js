@@ -645,6 +645,7 @@ document.addEventListener('click', function (e) {
 
 // The language switch keeps your place: the scroll position (as a share of the page) is kept for the next load.
 document.addEventListener('click', function (e) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // a new tab or window: this tab stays where it is
   if (e.target.closest && e.target.closest('a[data-keep-scroll]')) {
     try { sessionStorage.fcScroll = scrollY / (document.documentElement.scrollHeight - innerHeight || 1); } catch (x) {}
   }
