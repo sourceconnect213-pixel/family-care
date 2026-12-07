@@ -33,6 +33,22 @@ $fcPages[] = ['contact.php', t('nav.contact')];
 ?>
 </main>
 
+<?php
+$fcUri = (string)($_SERVER['REQUEST_URI'] ?? '');
+$fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)parse_url($fcUri, PHP_URL_QUERY)) !== '' ? '?' . $fcQ : '');
+?>
+<section class="callback-strip" id="callback" aria-labelledby="callback-title">
+  <?php if (!empty($_SESSION['flash'])): ?><div class="wrap"><?= render_flash(true) ?></div><?php endif; ?>
+  <form class="wrap callback-strip__inner" method="post" action="<?= e(base_url('callback.php')) ?>">
+    <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($fcBack) ?>">
+    <p class="callback-strip__text" id="callback-title"><?= e(t_phone('callback.text', setting('phone'))) ?></p>
+    <div class="callback-strip__fields">
+      <label class="callback-strip__field"><span class="sr-only"><?= e(t('callback.phone')) ?></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="<?= e(t('callback.phone')) ?>"></label>
+      <button class="btn" type="submit" data-busy="<?= e(t('form.busy_send')) ?>"><?= icon('phone') ?><?= e(t('callback.send')) ?></button>
+    </div>
+  </form>
+</section>
+
 <footer class="site-footer">
   <div class="wrap">
     <a class="brand" href="<?= e(base_url('index.php')) ?>">

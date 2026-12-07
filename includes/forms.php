@@ -8,6 +8,7 @@ const ENQUIRY_KINDS = [
     'contact'      => 'Contact message',
     'feedback'     => 'Feedback',
     'health_check' => 'Health check request', // old enquiries only: the page is gone
+    'callback'     => 'Call back',
     'job'          => 'Job application',
     'course'       => 'IHT course application',
 ];

@@ -476,6 +476,13 @@ $s = [
     'media.download'        => 'Download the video',
     'media.photo'           => 'Photo',
     'media.close'           => 'Close',
+
+    // Task 11: the call-us / call-me-back strip above the footer (callback.php)
+    'callback.text'         => 'Need help choosing a doctor? Call {phone} or ask us to call you.',
+    'callback.text_nophone' => 'Need help choosing a doctor? Ask us to call you.',
+    'callback.phone'        => 'Your mobile number',
+    'callback.send'         => 'Call me back',
+    'callback.thanks'       => 'Thanks. We will call you on {phone} soon.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
