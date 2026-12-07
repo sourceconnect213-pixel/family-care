@@ -148,7 +148,7 @@ a:hover { text-decoration-thickness: 2px; }
 /* ---------- Motion: the on-duty pulse dot is the only automatic motion; every change is instant when the reader asks
    (each animation runs once, at once, and ends: the pulse ring then sits at its resting opacity 0) ---------- */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 /* Calm motion, only when the reader has not asked for less. Opacity and transform only, so nothing ever shifts layout. */
