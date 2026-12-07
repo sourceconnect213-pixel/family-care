@@ -306,3 +306,85 @@ test('next_open_session skips full sessions and days on leave, like the old walk
         db()->prepare('DELETE FROM leaves WHERE doctor_id = ?')->execute([$id]);
     }
 });
+
+/* ---------- Today's state on the doctor row (signature Task 4) ---------- */
+
+/** Book Nos. 1..count($statuses) on the demo doctor's session on $date (sample bookings set aside); run $fn, then undo */
+function with_demo_bookings(int $demoId, string $date, array $statuses, callable $fn): void
+{
+    $st = db()->prepare('SELECT id FROM schedules WHERE doctor_id = ? AND weekday = ?');
+    $st->execute([$demoId, (int)date('w', strtotime($date))]);
+    $sid = (int)$st->fetchColumn();
+    db()->prepare("UPDATE appointments SET appt_date = '1999-01-01' WHERE schedule_id = ? AND appt_date = ?")->execute([$sid, $date]);
+    $ids = [];
+    try {
+        foreach (array_values($statuses) as $i => $status) {
+            db()->prepare("INSERT INTO appointments (ref, doctor_id, schedule_id, appt_date, number, patient_name, phone, status, created_at) VALUES (?, ?, ?, ?, ?, 'Row Test', '0770000002', ?, ?)")
+                ->execute(['RT' . substr(md5("$date $i " . microtime()), 0, 8), $demoId, $sid, $date, $i + 1, $status, date('Y-m-d H:i:s')]);
+            $ids[] = (int)db()->lastInsertId();
+        }
+        $fn($sid);
+    } finally {
+        db()->exec('DELETE FROM appointments WHERE id IN (' . implode(',', $ids ?: [0]) . ')');
+        db()->prepare("UPDATE appointments SET appt_date = ? WHERE schedule_id = ? AND appt_date = '1999-01-01'")->execute([$date, $sid]);
+    }
+}
+
+test('doctor today state', function () use ($demo) {
+    $id = doctor_named($demo);
+    with_demo_bookings($id, '2026-12-03', ['completed', 'booked'], function () use ($id) {
+        assert_same(['state' => 'starts', 'n' => null, 'time' => '16:00'], doctor_today_state($id, at('2026-12-03 10:00')), 'before the session');
+        assert_same(['state' => 'seen', 'n' => 1, 'time' => '16:00'], doctor_today_state($id, at('2026-12-03 17:00')), 'during it, No. 1 seen');
+        assert_same(null, doctor_today_state($id, at('2026-12-03 19:00')), 'at its end time it is over');
+        assert_same(null, doctor_today_state($id, at('2026-12-03 21:00')), 'after it ends');
+    });
+    with_demo_bookings($id, '2026-12-03', ['booked'], function () use ($id) {
+        assert_same('in_session', doctor_today_state($id, at('2026-12-03 17:00'))['state'], 'running with no desk data: never "seen"');
+    });
+    $max = (int)db()->query("SELECT max_patients FROM schedules WHERE doctor_id = $id LIMIT 1")->fetchColumn();
+    with_demo_bookings($id, '2026-12-03', array_fill(0, $max, 'booked'), function () use ($id) {
+        assert_same('full', doctor_today_state($id, at('2026-12-03 10:00'))['state']);
+    });
+    assert_same(null, doctor_today_state(doctor_named('Dr. Pradeep'), at('2026-12-03 10:00')), 'no session times');
+    assert_same(null, doctor_today_state(doctor_named('Dr. V.P. Gamage'), at('2026-11-30 10:00')), 'OPD walk-in shifts are not clinics');
+});
+
+test('doctor row shows today state text', function () use ($demo, $page) {
+    $d = doctors(null, 'demo doctor')[0];
+    $x = page_xpath(in_lang('en', function () use ($d) {
+        $dcNow = at('2026-12-03 10:00');
+        ob_start();
+        include dirname(__DIR__) . '/includes/doctor_card.php';
+        return ob_get_clean();
+    }));
+    $line = $x->query('//*[' . cls('doc-tile__today') . ']')->item(0);
+    assert_same('Starts 4.00 pm', squash($line));
+    assert_true(str_contains($line->getAttribute('class'), 'today--starts'), 'the state is a class too');
+    assert_same(1, $x->query('.//*[' . cls('today__dot') . '][@aria-hidden="true"]', $line)->length, 'a dot next to the words');
+
+    // The live page agrees with doctor_today_state() for the real clock (no line once today's clinic is over)
+    $state = doctor_today_state((int)$d['id'], time());
+    $row = null;
+    foreach (page_xpath_rows($page('?lang=en')) as $name => $li) if ($name === $demo) $row = $li;
+    $text = squash($row[1]->query('.//*[' . cls('doc-tile__today') . ']', $row[0])->item(0));
+    $want = match ($state['state'] ?? null) {
+        null => '', 'seen' => 'Seen up to No. ' . $state['n'], 'starts' => 'Starts ' . in_lang('en', fn() => fmt_time($state['time'])),
+        'full' => 'Fully booked', 'in_session' => 'In session',
+    };
+    assert_same($want, $text);
+    assert_true($text === '' || preg_match('/^(Starts \d+\.\d\d [ap]m|Seen up to No\. \d+|Fully booked|In session)$/', $text) === 1, $text);
+});
+
+/** Directory rows by doctor name => [li, xpath] */
+function page_xpath_rows(DOMXPath $x): array
+{
+    $out = [];
+    foreach ($x->query('//ul[@id="doctors-list"]/li[' . cls('dir-card') . ']') as $li) $out[squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0))] = [$li, $x];
+    return $out;
+}
+
+test('the directory is a <ul> of rows, not cards', function () use ($page) {
+    $x = $page();
+    assert_true($x->query('//ul[@id="doctors-list"]')->length === 1);
+    assert_same(0, $x->query('//ul[@id="doctors-list"]/li[' . cls('card') . ']')->length, 'no .card on a row');
+});

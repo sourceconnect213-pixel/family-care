@@ -135,6 +135,9 @@ document.addEventListener('DOMContentLoaded', function () {
 // the search text is found in the doctor's name or specialty (ignoring case), a specialty chip keeps one specialty,
 // and "Available today" keeps the cards marked data-today="1". The count is a polite live region, so a screen reader
 // hears "3 doctors" as you type. The address is kept in step, so the page can be shared or reloaded as it is.
+// The rows that stay slide up into their new place (FLIP: transform only) and rows that come back fade in (opacity
+// only), over --dur-2; with reduced motion every change is instant.
+// adapted from 21st.dev: https://21st.dev/@rmahammad/components/animated-list
 document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('doctors-form');
   var list = document.getElementById('doctors-list');
@@ -164,9 +167,16 @@ document.addEventListener('DOMContentLoaded', function () {
     return path + (parts.length ? '?' + parts.join('&') : '');
   }
 
-  function apply() {
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  function apply(animate) {
     var q = state.q.trim().toLowerCase();
     var n = 0;
+    var moving = animate && list.animate && !(still && still.matches);
+    // First: where each visible row is now (a row still sliding is first put back, so it is measured where it rests)
+    var before = moving ? cards.map(function (card) {
+      card.getAnimations().forEach(function (a) { a.cancel(); });
+      return card.hidden ? null : card.getBoundingClientRect().top;
+    }) : null;
     cards.forEach(function (card) {
       var show = (!state.specialty || card.dataset.specialty === state.specialty) &&
         (!state.today || card.dataset.today === '1') &&
@@ -177,6 +187,17 @@ document.addEventListener('DOMContentLoaded', function () {
     var text = (n === 1 ? count.dataset.one : count.dataset.other).replace('{n}', n);
     if (count.textContent !== text) count.textContent = text; // only a change is announced
     empty.hidden = n > 0;
+    if (moving) {
+      // Last, Invert, Play: each row starts where it was and slides to where it is
+      var css = getComputedStyle(document.documentElement);
+      var timing = { duration: parseFloat(css.getPropertyValue('--dur-2')) || 200, easing: css.getPropertyValue('--ease-out').trim() || 'ease-out' };
+      cards.forEach(function (card, i) {
+        if (card.hidden) return;
+        if (before[i] === null) { card.animate([{ opacity: 0 }, { opacity: 1 }], timing); return; }
+        var dy = before[i] - card.getBoundingClientRect().top;
+        if (Math.abs(dy) >= 1) card.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], timing);
+      });
+    }
 
     chips.forEach(function (a) {
       var kind = a.dataset.chip;
@@ -198,7 +219,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.history && history.replaceState) history.replaceState(null, '', url(state.specialty, state.today));
   }
 
-  input.addEventListener('input', function () { state.q = input.value; apply(); });
+  input.addEventListener('input', function () { state.q = input.value; apply(true); });
   form.addEventListener('submit', function (e) { e.preventDefault(); input.blur(); }); // the list is already filtered
   chips.forEach(function (a) {
     a.addEventListener('click', function (e) {
@@ -206,7 +227,7 @@ document.addEventListener('DOMContentLoaded', function () {
       e.preventDefault();
       if (a.dataset.chip === 'today') state.today = !state.today;
       else state.specialty = a.dataset.chip === 'all' ? '' : a.dataset.id;
-      apply();
+      apply(true);
     });
   });
   apply();

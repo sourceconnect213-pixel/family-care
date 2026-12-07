@@ -153,9 +153,9 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Calm motion, only when the reader has not asked for less. Opacity and transform only, so nothing ever shifts layout. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* Cards lift 2px under a real pointer. Never buttons (a transformed button breaks its row cover) and never on press. */
+  /* Cards lift 2px under a real pointer (rows do not). Never buttons (a transformed button breaks its row cover) and never on press. */
   @media (hover: hover) and (pointer: fine) {
-    .doc-tile, .svc-card, .post-card { transition: transform .15s ease-out, border-color .15s; }
-    .doc-tile:hover, .svc-card:hover, .post-card:hover { transform: translateY(-2px); }
+    .post-card { transition: transform .15s ease-out, border-color .15s; }
+    .post-card:hover { transform: translateY(-2px); }
   }
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Doctors directory (spec §6): a search box, specialty chips and "Available today", then a card for every doctor.
+ * Doctors directory (spec §6): a search box, specialty chips and "Available today", then a row for every doctor.
  * The filters are plain links and a GET form, so finding a doctor works without JavaScript; assets/js/site.js
  * filters the cards as you type with the same rules as filter_doctors() and updates the live count.
  * Every doctor's card is on the page; the ones that do not match the filters are hidden.
@@ -66,7 +66,7 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <ul class="home-docs dir-grid" id="doctors-list">
-      <?php foreach ($all as $d) { $dcSpecs = $specsById; $dcToday = $availableToday; $dcHidden = !isset($shown[$d['id']]); include __DIR__ . '/includes/doctor_card.php'; } ?>
+      <?php foreach ($all as $d) { $dcSpecs = $specsById; $dcToday = $availableToday; $dcHidden = !isset($shown[$d['id']]); $dcNow = $now; include __DIR__ . '/includes/doctor_card.php'; } ?>
     </ul>
   </div>
 </section>

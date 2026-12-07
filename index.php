@@ -18,12 +18,10 @@ $aboutSizes = '(min-width: 64rem) 32rem, calc(100vw - 2rem)';
 $aboutPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $aboutSizes)
     ?: photo_img(setting('about_image'), 'site', setting('about_image_alt'), $aboutSizes);
 
-// Specialists: channelling doctors (walk-in OPD doctors are on the board), with their next open session
+// Specialists: channelling doctors (walk-in OPD doctors are on the board), as directory rows (includes/doctor_card.php)
 $specById = array_column(specialties(), null, 'id');
-$specOf = fn(array $d): string => isset($specById[$d['specialty_id']]) ? spec_name($specById[$d['specialty_id']]) : '';
 $doctorsAll = doctors();
 $specialists = array_slice(array_values(array_filter($doctorsAll, fn($d) => $d['booking_mode'] !== 'walkin')), 0, 6);
-$when = 'session_when';
 
 // Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
 $opdId = opd_specialty_id();
@@ -84,23 +82,7 @@ require __DIR__ . '/includes/header.php';
       <a class="home-head__link" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
     </div>
     <ul class="home-docs">
-      <?php foreach ($specialists as $d): $next = next_open_session((int)$d['id']); $spec = $specOf($d); ?>
-        <li class="card doc-tile">
-          <?= shield($d, 'md') ?>
-          <div class="doc-tile__body">
-            <h3 class="doc-tile__name"><a href="<?= e(base_url('doctor.php?id=' . (int)$d['id'])) ?>"><?= e($d['name']) ?></a></h3>
-            <?php if ($spec !== ''): ?><p class="doc-tile__spec"><?= e($spec) ?></p><?php endif; ?>
-            <?php if ($next): ?><p class="doc-tile__next"><?= e(t('home.next', ['when' => $when($next)])) ?></p><?php endif; ?>
-          </div>
-          <?php if ($next): ?>
-            <a class="btn btn--red doc-tile__action" href="<?= e(base_url('book.php?schedule=' . (int)$next['schedule']['id'] . '&date=' . $next['date'])) ?>"
-               aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => $when($next)])) ?>"><?= e(t('home.book')) ?></a>
-          <?php elseif ($phone !== ''): ?>
-            <a class="btn btn--line doc-tile__action" href="<?= e(tel($phone)) ?>"
-               aria-label="<?= e(t('home.call_label', ['doctor' => $d['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>
-          <?php endif; ?>
-        </li>
-      <?php endforeach; ?>
+      <?php $dcSpecs = $specById; $dcToday = doctors_available_today(); foreach ($specialists as $d) include __DIR__ . '/includes/doctor_card.php'; ?>
     </ul>
   </div>
 </section>

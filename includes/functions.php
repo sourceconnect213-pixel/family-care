@@ -866,6 +866,30 @@ function doctors_available_today(?int $now = null): array
 }
 
 /**
+ * Today's state on a doctor row (doctors.php, home specialists): today's first clinic session that has not ended at $now.
+ * Before it starts: 'full' when every number is booked, else 'starts' at 'time' (H:i). While it runs: 'seen' with 'n'
+ * only when the desk has marked someone completed (session_seen_up_to()), else 'full' or 'in_session'. Null when there
+ * is no such session (none today, all ended, on leave, or an OPD walk-in doctor); never 'finished'.
+ * @return array{state: string, n: ?int, time: string}|null
+ */
+function doctor_today_state(int $doctorId, int $now): ?array
+{
+    if (doctor_mode($doctorId) === 'walkin') return null;
+    $date = date('Y-m-d', $now);
+    foreach (doctor_schedules($doctorId) as $s) {
+        if ((int)$s['weekday'] !== weekday_of($date) || session_end_ts($s, $date) <= $now) continue;
+        if (is_on_leave($doctorId, (int)$s['id'], $date)) continue;
+        $time = substr($s['start_time'], 0, 5);
+        $full = booked_count((int)$s['id'], $date) >= (int)$s['max_patients'];
+        $started = strtotime("$date {$s['start_time']}") <= $now;
+        $seen = $started ? session_seen_up_to((int)$s['id'], $date) : null;
+        if ($seen !== null) return ['state' => 'seen', 'n' => $seen, 'time' => $time];
+        return ['state' => $full ? 'full' : ($started ? 'in_session' : 'starts'), 'n' => null, 'time' => $time];
+    }
+    return null;
+}
+
+/**
  * The doctors directory filter (doctors.php; the page's JavaScript applies the same rules to the cards).
  * $q matches the doctor's name or the specialty name in the current language (spec_name()), ignoring case;
  * $specialtyId keeps one specialty; $today keeps doctors who are available today (doctors_available_today()).

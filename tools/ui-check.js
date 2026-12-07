@@ -12,7 +12,8 @@
  *   admin    every admin page (main admin) and doctor-portal page (demo doctor) at 320, 390 and 1440 px: no sideways scrolling,
  *            no axe serious/critical violation, a focus ring on every control; screenshots at 390 and 1440 px.
  *   flows    the menu with JavaScript (aria-expanded, Escape closes, focus kept inside and given back) and without it
- *            (#menu through :target); with JavaScript off, a whole booking and a doctor search.
+ *            (#menu through :target); with JavaScript off, a whole booking and a doctor search; the doctors filter
+ *            (a <ul> of rows at 320 px that slide into place, instantly under reduced motion).
  * Exit code 1 on any failure, one line per failure. --quick checks one page of each address shape.
  *
  * The browser, page and flow helpers are shared with tools/interaction-audit.js (ruling R21), which this file requires.
@@ -315,6 +316,44 @@ async function tokenBoard() {
   console.log('flow token board');
 }
 
+/**
+ * The doctors filter (signature Task 4) at 320 px: the list is a <ul> of rows (no .card) with no sideways scroll; typing
+ * the last row's name moves that row up, and it slides there with a transform animation when motion is allowed and
+ * with no animation at all under reduced motion.
+ */
+async function doctorsFlip() {
+  for (const reduce of [false, true]) {
+    const where = `doctors filter${reduce ? ' reduced motion' : ''}`;
+    const ctx = await audit.browser.newContext({ ...viewport(320), reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    const page = await ctx.newPage();
+    await page.goto(new URL('doctors.php', audit.base).href, { waitUntil: 'load' });
+    const shape = await page.evaluate(() => {
+      const ul = document.getElementById('doctors-list');
+      return { tag: ul && ul.tagName, rows: ul ? ul.children.length : 0, nonLi: ul ? [...ul.children].filter(c => c.tagName !== 'LI').length : 0, cards: ul ? ul.querySelectorAll(':scope > .card').length : 0 };
+    });
+    check(shape.tag === 'UL' && shape.rows > 1 && shape.nonLi === 0 && shape.cards === 0, where, `the list is not a <ul> of rows: ${JSON.stringify(shape)}`);
+    const o = await overflow(page);
+    check(o.over <= 1, where, `scrolls sideways by ${o.over}px at 320: ${o.culprits.join(', ')}`);
+    const last = page.locator('#doctors-list > li:visible').last();
+    const name = (await last.getAttribute('data-name')) || '';
+    const top0 = (await last.boundingBox()).y;
+    await page.locator('#dir-q').fill(name);
+    const got = await page.evaluate(n => {
+      const row = [...document.querySelectorAll('#doctors-list > li')].find(li => li.dataset.name === n);
+      const anims = row.getAnimations().map(a => a.effect.getKeyframes().map(k => k.transform || '').join(' '));
+      const all = [...document.querySelectorAll('#doctors-list > li')].reduce((t, li) => t + li.getAnimations().length, 0);
+      return { anims, all };
+    }, name);
+    await sleep(400); // past --dur-2
+    const top1 = (await last.boundingBox()).y;
+    check(top1 < top0 - 1, where, `typing "${name}" did not move its row up (${top0} -> ${top1})`);
+    if (reduce) check(got.all === 0, where, `${got.all} row animations under reduced motion`);
+    else check(got.anims.some(k => /translateY/.test(k)), where, `the row moved without a transform animation: ${JSON.stringify(got.anims)}`);
+    await ctx.close();
+  }
+  console.log('flow doctors filter');
+}
+
 /** Admin Today view: the menu works after loading with #admin-menu, and the check-in buttons are 44px tall without sideways scroll */
 async function adminToday(state, urls) {
   for (const width of [390, 320]) {
@@ -407,6 +446,7 @@ async function flowGiveBack() {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
       try { await tokenBoard(); } catch (e) { fail('token board', `stopped: ${e.message.split('\n')[0]}`); }
+      try { await doctorsFlip(); } catch (e) { fail('doctors filter', `stopped: ${e.message.split('\n')[0]}`); }
       try { await flowGiveBack(); } catch (e) { fail('busy button given back', `stopped: ${e.message.split('\n')[0]}`); }
     }
     // A floor: a sweep that silently checked nothing (no pages listed, a site that would not load) must fail
