@@ -304,8 +304,8 @@ async function visit(page, w, c, key, discovered) {
     check(u.searchParams.get('lang') === other, where, `language switch goes to lang=${u.searchParams.get('lang')}`);
     check(pageKey(sw.abs) === key, where, `language switch goes to ${pageKey(sw.abs)}, not this page`);
   }
-  // Motion: only the on-duty pulse runs by itself. Allowed: CSSTransition (hover/press shades, the card lift). Nothing fades in on scroll.
-  for (const a of snap.animations) check(a === 'fc-pulse' || a === 'CSSTransition', where, `unexpected running animation ${a}`);
+  // Motion: only the on-duty pulse runs by itself. Allowed: CSSTransition (hover/press shades, the card lift). Scroll arrival (fc-arrive, grouped items only, scroll-driven) is allowed.
+  for (const a of snap.animations) check(a === 'fc-pulse' || a === 'fc-arrive' || a === 'CSSTransition', where, `unexpected running animation ${a}`);
   return snap;
 }
 

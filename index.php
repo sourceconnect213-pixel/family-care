@@ -18,10 +18,14 @@ $aboutSizes = '(min-width: 64rem) 32rem, calc(100vw - 2rem)';
 $aboutPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $aboutSizes)
     ?: photo_img(setting('about_image'), 'site', setting('about_image_alt'), $aboutSizes);
 
-// Specialists: channelling doctors (walk-in OPD doctors are on the board), as directory rows (includes/doctor_card.php)
+// Specialists: channelling doctors (walk-in OPD doctors are on the board), as carousel cards (includes/doctor_card.php)
 $specById = array_column(specialties(), null, 'id');
 $doctorsAll = doctors();
-$specialists = array_slice(array_values(array_filter($doctorsAll, fn($d) => $d['booking_mode'] !== 'walkin')), 0, 6);
+$specialists = array_slice(array_values(array_filter($doctorsAll, fn($d) => $d['booking_mode'] !== 'walkin')), 0, 12);
+$board = today_board();
+// The OPD band names the doctor on duty now: the board's first "now" row
+$opdNow = null;
+foreach ($board['rows'] as $r) if ($r['kind'] === 'now') { $opdNow = $r['schedule']; break; }
 
 // Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
 $opdId = opd_specialty_id();
@@ -60,7 +64,7 @@ require __DIR__ . '/includes/header.php';
 
 <div class="home-today">
   <div class="wrap home-today__grid">
-    <?= board_html(today_board()) ?>
+    <?= board_html($board) ?>
 
     <div class="home-actions">
       <a class="home-action home-action--channel" href="<?= e(base_url('doctors.php')) ?>">
@@ -81,50 +85,71 @@ require __DIR__ . '/includes/header.php';
   </div>
 </div>
 
-<?php if ($specialists): ?>
-<section class="section" aria-labelledby="specialists-title">
+<?php if ($specialtiesInUse): ?>
+<section class="section" aria-labelledby="specialties-title">
   <div class="wrap">
-    <div class="home-head">
-      <h2 id="specialists-title"><?= e(t('home.specialists')) ?></h2>
-      <a class="home-head__link" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
-    </div>
-    <ul class="home-docs">
-      <?php $dcSpecs = $specById; $dcToday = doctors_available_today(); foreach ($specialists as $d) include __DIR__ . '/includes/doctor_card.php'; ?>
+    <div class="home-head"><h2 id="specialties-title"><?= e(t('home.by_specialty')) ?></h2></div>
+    <ul class="spec-grid">
+      <?php foreach ($specialtiesInUse as $s): ?>
+        <li class="arrive">
+          <a class="spec-tile" href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>">
+            <span class="spec-tile__badge"><?= icon(specialty_icon($s)) ?></span>
+            <span class="spec-tile__name"><?= e(spec_name($s)) ?></span>
+            <span class="spec-tile__count"><?= e(tn('home.tile_doctors', (int)$s['doctor_count'])) ?></span>
+          </a>
+        </li>
+      <?php endforeach; ?>
     </ul>
   </div>
 </section>
 <?php endif; ?>
 
-<section class="section section--wash" aria-labelledby="services-title">
+<?php if ($specialists): ?>
+<section class="section section--mist" aria-labelledby="specialists-title">
+  <div class="wrap">
+    <div class="home-head">
+      <h2 id="specialists-title"><?= e(t('home.our_doctors')) ?></h2>
+      <a class="home-head__link" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('home.all_doctors')) ?></a>
+    </div>
+    <div class="carousel" data-carousel>
+      <ul class="carousel__track" id="doctor-track">
+        <?php $dcSpecs = $specById; $dcToday = doctors_available_today(); $dcCard = true; foreach ($specialists as $d) include __DIR__ . '/includes/doctor_card.php'; ?>
+      </ul>
+      <div class="carousel__nav">
+        <button class="btn btn--line carousel__prev" type="button" aria-controls="doctor-track" aria-label="<?= e(t('home.prev_doctors')) ?>" disabled><?= icon('chevron') ?></button>
+        <button class="btn btn--line carousel__next" type="button" aria-controls="doctor-track" aria-label="<?= e(t('home.next_doctors')) ?>"><?= icon('chevron') ?></button>
+      </div>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<section class="section section--night opd-band" aria-labelledby="opd-band-title">
+  <div class="wrap opd-band__grid">
+    <h2 id="opd-band-title"><?= e(t('home.opd_title')) ?></h2>
+    <?php if ($opdNow): ?>
+      <p class="opd-band__duty"><span class="pulse" aria-hidden="true"></span><?= e(t('home.opd_on_duty', ['doctor' => $opdNow['doctor_name']])) ?></p>
+    <?php endif; ?>
+    <p class="lead"><?= e(t('home.opd_walkin')) ?></p>
+    <a class="btn" href="<?= e(base_url('opd.php')) ?>"><?= e(t('home.opd_link')) ?></a>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="services-title">
   <div class="wrap">
     <div class="home-head">
       <h2 id="services-title"><?= e(t('home.services')) ?></h2>
       <a class="home-head__link" href="<?= e(base_url('services.php')) ?>"><?= e(t('home.services_all')) ?></a>
     </div>
-    <div class="home-services">
-      <?php if ($specialtiesInUse): ?>
-        <div class="home-services__group">
-          <h3><?= e(t('home.services_medical')) ?></h3>
-          <ul class="home-links">
-            <?php foreach ($specialtiesInUse as $s): ?>
-              <li><a href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>"><?= e(spec_name($s)) ?><?= icon('chevron') ?></a></li>
-            <?php endforeach; ?>
-          </ul>
-        </div>
-      <?php endif; ?>
-      <div class="home-services__group home-services__group--wide">
-        <h3><?= e(t('home.services_general')) ?></h3>
-        <ul class="home-links home-links--columns">
-          <?php foreach (services() as $s): ?>
-            <li><a href="<?= e(base_url('services.php#service-' . (int)$s['id'])) ?>"><?= e($s['name']) ?><?= icon('chevron') ?></a></li>
-          <?php endforeach; ?>
-        </ul>
-      </div>
-    </div>
+    <ul class="home-links home-links--columns">
+      <?php foreach (services() as $s): ?>
+        <li class="arrive"><a href="<?= e(base_url('services.php#service-' . (int)$s['id'])) ?>"><?= e($s['name']) ?><?= icon('chevron') ?></a></li>
+      <?php endforeach; ?>
+    </ul>
   </div>
 </section>
 
-<div class="section">
+<div class="section section--mist">
   <div class="wrap">
     <section class="home-iht" aria-labelledby="iht-title">
       <img class="home-iht__logo" src="<?= e(base_url('assets/img/iht-logo.jpg')) ?>" alt="" width="148" height="72" loading="lazy" decoding="async">
@@ -163,7 +188,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <?php if ($media): ?>
-<section class="section" aria-labelledby="media-title">
+<section class="section section--mist" aria-labelledby="media-title">
   <div class="wrap">
     <div class="home-head">
       <h2 id="media-title"><?= e(t('media.title')) ?></h2>
@@ -178,20 +203,20 @@ require __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($tips): ?>
-<section class="section section--wash" aria-labelledby="tips-title">
+<section class="section" aria-labelledby="tips-title">
   <div class="wrap">
     <div class="home-head">
       <h2 id="tips-title"><?= e(t('nav.health_tips')) ?></h2>
       <a class="home-head__link" href="<?= e(base_url('news.php')) ?>"><?= e(t('home.tips_all')) ?></a>
     </div>
     <div class="post-grid">
-      <?php foreach ($tips as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
+      <?php $pcArrive = true; foreach ($tips as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
     </div>
   </div>
 </section>
 <?php endif; ?>
 
-<section class="section" aria-labelledby="find-title">
+<section class="section section--mist" aria-labelledby="find-title">
   <div class="wrap home-find<?= $mapOk ? ' home-find--map' : '' ?>">
     <div class="home-find__text">
       <h2 id="find-title"><?= e(t('home.find_title')) ?></h2>

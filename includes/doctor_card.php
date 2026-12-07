@@ -3,7 +3,8 @@
  * One doctor in the directory (doctors.php; spec §6). Expects $d, a doctors() row. Optional, to avoid repeat queries:
  * $dcSpecs (specialties by id) and $dcToday (ids of the doctors available today, from doctors_available_today()), $dcHidden (true: the card is
  * on the page but hidden because it does not match the filters), $dcNow (the clock for today's state; default time()),
- * $dcNextSession (the next open session, for tests; default next_open_session()).
+ * $dcNextSession (the next open session, for tests; default next_open_session()), $dcCard (true: the home carousel card, a large
+ * avatar over the text, not a directory row).
  * A row, not a card: shield, name and specialty, today's state (a dot plus words, doctor_today_state()), the action.
  * The card carries data-name, data-spec, data-specialty and data-today for the page's JavaScript filter, which applies the
  * same rules as filter_doctors(). Channelling: next session and a red Book link, or "Call to book" when there is none.
@@ -13,6 +14,7 @@
 $dcSpecs ??= array_column(specialties(), null, 'id');
 $dcToday ??= doctors_available_today();
 $dcHidden ??= false;
+$dcCard ??= false;
 $dcNow ??= time();
 $dcId = (int)$d['id'];
 $dcSpec = isset($dcSpecs[$d['specialty_id']]) ? spec_name($dcSpecs[$d['specialty_id']]) : '';
@@ -31,12 +33,12 @@ $dcStateText = match ($dcState['state'] ?? null) {
 $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['date'] === date('Y-m-d', $dcNow)
     && substr($dcNext['schedule']['start_time'], 0, 5) === $dcState['time'];
 ?>
-<li class="doc-tile dir-card" data-name="<?= e($d['name']) ?>" data-spec="<?= e($dcSpec) ?>" data-specialty="<?= (int)$d['specialty_id'] ?>" data-today="<?= isset($dcToday[$dcId]) ? '1' : '0' ?>"<?= $dcHidden ? ' hidden' : '' ?>>
-  <?= shield($d, 'md') ?>
+<li class="doc-tile <?= $dcCard ? 'doc-tile--card' : 'dir-card' ?>" data-name="<?= e($d['name']) ?>" data-spec="<?= e($dcSpec) ?>" data-specialty="<?= (int)$d['specialty_id'] ?>" data-today="<?= isset($dcToday[$dcId]) ? '1' : '0' ?>"<?= $dcHidden ? ' hidden' : '' ?>>
+  <?= shield($d, $dcCard ? 'lg' : 'md') ?>
   <div class="doc-tile__body">
     <h3 class="doc-tile__name"><a href="<?= e($dcProfile) ?>"><?= e($d['name']) ?></a></h3>
     <?php if ($dcSpec !== ''): ?><p class="doc-tile__spec"><?= e($dcSpec) ?></p><?php endif; ?>
-    <?php if (trim((string)$d['qualifications']) !== ''): ?><p class="dir-card__qual"><?= e($d['qualifications']) ?></p><?php endif; ?>
+    <?php if (!$dcCard && trim((string)$d['qualifications']) !== ''): ?><p class="dir-card__qual"><?= e($d['qualifications']) ?></p><?php endif; ?>
     <?php if ($dcStateText !== ''): ?><p class="doc-tile__today today today--<?= e($dcState['state']) ?>"><span class="today__dot" aria-hidden="true"></span><?= e($dcStateText) ?></p><?php endif; ?>
     <?php if ($dcWalkIn): ?>
       <p class="doc-tile__next"><?= e(t('doctors.walk_in')) ?></p>

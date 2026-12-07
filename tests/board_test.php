@@ -534,10 +534,10 @@ test('home: Our specialists lists channelling doctors with a shield; Book goes t
     assert_same(0, $x->query('.//a[contains(@href, "book.php")]', $cards['Dr. Pradeep'])->length);
 });
 
-test('home: services are two plain lists, specialties (to their department page) and general services', function () use ($home) {
+test('home: specialties are tiles to their department page; services are one plain list of general services', function () use ($home) {
     $x = $home();
     $section = '//section[@aria-labelledby="services-title"]';
-    assert_same('Dental Surgeon', text_at($x, "$section//a[@href=\"specialty.php?id=8\"]"));
+    assert_same('Dental Surgeon 2 doctors', text_at($x, '//a[' . has_class('spec-tile') . '][@href="specialty.php?id=8"]'));
     assert_same(10, $x->query("$section//a[starts-with(@href, \"services.php#service-\")]")->length);
     assert_same(0, $x->query("$section//*[@role=\"tab\" or @role=\"tablist\"]")->length, 'no A-Z tabs');
 });

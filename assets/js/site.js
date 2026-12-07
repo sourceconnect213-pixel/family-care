@@ -723,3 +723,39 @@ document.addEventListener('click', function (e) {
     addEventListener('popstate', function () { if (box2.open) box2.close(); });
   }
 });
+
+// Doctor carousel (index.php, [data-carousel]): the buttons scroll the snap track by one card, and are disabled at either end.
+// With every card in view (one doctor, or a wide screen) both are hidden. Without JavaScript the track just scrolls or swipes.
+document.addEventListener('DOMContentLoaded', function () {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-carousel]'), function (box) {
+    var track = box.querySelector('.carousel__track');
+    var prev = box.querySelector('.carousel__prev');
+    var next = box.querySelector('.carousel__next');
+    if (!track || !prev || !next) return;
+    function update() {
+      var max = track.scrollWidth - track.clientWidth;
+      var fits = max <= 1;
+      var atStart = track.scrollLeft <= 1;
+      var atEnd = track.scrollLeft >= max - 1;
+      var focused = document.activeElement;
+      prev.hidden = next.hidden = fits;
+      prev.disabled = fits || atStart;
+      next.disabled = fits || atEnd;
+      // a button that just went disabled would drop focus: hand it to the other one
+      if (focused === prev && prev.disabled && !next.disabled) next.focus();
+      if (focused === next && next.disabled && !prev.disabled) prev.focus();
+    }
+    function step(dir) {
+      var card = track.firstElementChild;
+      if (!card) return;
+      var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: dir * (card.getBoundingClientRect().width + gap), behavior: still ? 'auto' : 'smooth' });
+    }
+    prev.addEventListener('click', function () { step(-1); });
+    next.addEventListener('click', function () { step(1); });
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+});

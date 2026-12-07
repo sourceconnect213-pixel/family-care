@@ -26,13 +26,12 @@ test('page_now() honours FC_NOW only for a database under the system temp direct
     }
 });
 
-test('the home "medical services" list leaves out the OPD specialty (it has its own link)', function () use ($base) {
+test('the home specialty tiles leave out the OPD specialty (it has its own band)', function () use ($base) {
     $opd = opd_specialty_id();
     assert_true($opd !== null, 'the sample data has an OPD specialty');
     $body = (new Client($base))->get('index.php')->body;
-    assert_true((bool)preg_match('~<h3>' . preg_quote(e(t('home.services_medical')), '~') . '</h3>\s*<ul class="home-links">(.*?)</ul>~s', $body, $m), 'medical services list');
-    assert_not_contains($m[1], 'specialty.php?id=' . $opd . '"');
-    assert_contains($m[1], 'specialty.php?id=');
+    assert_not_contains($body, 'class="spec-tile" href="specialty.php?id=' . $opd . '"');
+    assert_contains($body, 'class="spec-tile" href="specialty.php?id=');
 });
 
 test('the phone bottom bar is a navigation landmark with a translated name', function () use ($base) {

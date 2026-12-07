@@ -223,6 +223,75 @@
   .doc-tile__action { justify-self: end; }
 }
 
+/* ---------- Specialty tiles (home): a round icon badge, the name, "N doctors". A card, so it may lift (never .btn). Hover and
+   keyboard focus fill it with ink; the badge turns white and its icon stays ink; a press sinks it. ---------- */
+.spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.spec-grid > li { display: flex; min-width: 0; }
+.spec-tile {
+  display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--s2);
+  min-width: 0; padding: var(--s5) var(--s3);
+  border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper); color: var(--ink); box-shadow: var(--shadow-raise);
+  text-align: center; text-decoration: none; overflow-wrap: anywhere;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.spec-tile__badge {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%;
+  background: var(--mist); color: var(--ink);
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.spec-tile__name { font-weight: 700; line-height: max(1.25, var(--lh-min)); }
+.spec-tile__count { font-size: var(--t-small); color: var(--muted); transition: color var(--dur-2) var(--ease-out); }
+@media (hover: hover) {
+  .spec-tile:hover { background: var(--ink); color: var(--paper); transform: translateY(-2px); }
+  .spec-tile:hover .spec-tile__badge { background: var(--paper); }
+  .spec-tile:hover .spec-tile__count { color: var(--line); }
+}
+.spec-tile:focus-visible { background: var(--ink); color: var(--paper); transform: translateY(-2px); }
+.spec-tile:focus-visible .spec-tile__badge { background: var(--paper); }
+.spec-tile:focus-visible .spec-tile__count { color: var(--line); }
+.spec-tile:active { transform: none; box-shadow: inset 0 3px 8px rgb(15 37 87 / .3); }
+@media (min-width: 40rem) { .spec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .spec-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); } }
+
+/* ---------- Doctor carousel (home): a scroll-snap strip of cards; the buttons (desktop) scroll one card, phones swipe.
+   Each card is a doctor_card.php with $dcCard: the same name cover link and Book action as a directory row. ---------- */
+.carousel__track {
+  display: flex; gap: var(--s4); margin: 0; padding: var(--s2) var(--s2) var(--s4); list-style: none;
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scroll-padding-inline: var(--s2);
+  scrollbar-width: thin;
+}
+.doc-tile--card {
+  flex: 0 0 min(80%, 17rem); scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2);
+  padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper); box-shadow: var(--shadow-raise);
+}
+.doc-tile--card > .shield { margin-bottom: var(--s2); transition: transform var(--dur-2) var(--ease-out); }
+.doc-tile--card .doc-tile__action { align-self: stretch; margin-top: auto; }
+.doc-tile--card .doc-tile__body { width: 100%; }
+.doc-tile--card .doc-tile__body + .doc-tile__action { margin-top: var(--s3); }
+.doc-tile--card:hover > .shield, .doc-tile--card:has(.doc-tile__name a:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); } /* the avatar wrapper, never .btn */
+.carousel__nav { display: none; justify-content: flex-end; gap: var(--s2); }
+.carousel__nav [hidden] { display: none; }
+.carousel__prev, .carousel__next { width: var(--tap-md); padding-inline: 0; }
+.carousel__prev .icon { transform: scaleX(-1); }
+@media (min-width: 48rem) { .carousel__nav { display: flex; } }
+
+/* ---------- The 24-hour OPD band (night) ---------- */
+.opd-band__grid { display: grid; gap: var(--s4); justify-items: start; }
+.opd-band h2 { margin: 0; font-size: var(--t-h2); }
+.opd-band .lead { margin: 0; }
+.opd-band__duty { display: flex; align-items: center; gap: var(--s3); margin: 0; font-size: var(--t-lead); font-weight: 700; }
+
+/* ---------- Scroll arrival: only items in groups (tiles, service rows, post cards); headings and text never. Opacity and a 16px
+   rise as the item enters, driven by scroll where supported; elsewhere, without JS and in print, everything just shows. ---------- */
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: fc-arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+} }
+@keyframes fc-arrive { from { opacity: .001; transform: translateY(16px); } }
+@media print { .arrive { animation: none; } }
+
 /* ---------- Services: two plain lists of links (no A–Z tabs) ---------- */
 .home-services { display: grid; gap: var(--s6) var(--s7); }
 .home-services__group { min-width: 0; }

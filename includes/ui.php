@@ -19,7 +19,41 @@ const UI_ICONS = [
     'alert'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
     'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
     'play'     => '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    // Specialty icons (home tiles): simple outlines, one idea each
+    'cross'       => '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    'stethoscope' => '<path d="M6 3.5v6a4 4 0 0 0 8 0v-6M5 3.5h2M13 3.5h2M10 13.5v1.5a4.5 4.5 0 0 0 9 0v-2"/><circle cx="19" cy="11" r="2"/>',
+    'heart'       => '<path d="M12 20s-7.5-4.5-7.5-10.3A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.5C19.5 15.5 12 20 12 20z"/>',
+    'stomach'     => '<path d="M9 3.5v4.5c0 2.5-3 3.5-3 7.5a5.5 5.5 0 0 0 5.5 5c4.5 0 7.5-3 7.5-6.5 0-2.5-1.5-3.5-3.5-3.5-1.7 0-2.5-1-2.5-2.5V3.5M13 3.5h-4"/>',
+    'brain'       => '<path d="M12 5.5a3 3 0 0 0-5.5 1.5A3.2 3.2 0 0 0 5 12.5a3.2 3.2 0 0 0 2 5A3 3 0 0 0 12 18.5zM12 5.5a3 3 0 0 1 5.5 1.5A3.2 3.2 0 0 1 19 12.5a3.2 3.2 0 0 1-2 5 3 3 0 0 1-5 1M12 5.5v13"/>',
+    'kidney'      => '<path d="M15 4.5C10 3.5 5.5 6.5 5.5 11.5S9 20 13 20c3.2 0 4-2.5 2.8-4.2-1-1.4-1.8-2-1.8-3.8s1-2.5 1.8-3.8C16.8 6.5 16.5 4.8 15 4.5z"/>',
+    'bone'        => '<path d="M7.5 10.5 10.5 7.5l6 6-3 3zM7.5 10.5a2.3 2.3 0 1 1-3.2-3.2 2.3 2.3 0 1 1 3.2-1M16.5 13.5a2.3 2.3 0 1 1 3.2 3.2 2.3 2.3 0 1 1-3.2 1M5 6.5l-1.5-1M19 17.5l1.5 1"/>',
+    'baby'        => '<circle cx="12" cy="9" r="5.5"/><path d="M9.5 8.5h.01M14.5 8.5h.01M10 11.5c1 1 3 1 4 0M12 3.5c.5-1 1.5-1.5 2.5-1M7 20.5c0-2.5 2-4 5-4s5 1.5 5 4"/>',
+    'eye'         => '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    'ear'         => '<path d="M7 9.5a5 5 0 0 1 10 0c0 3-2.5 3.8-3 6a3 3 0 0 1-5.5 1M10 9.5a2 2 0 0 1 4 0c0 1.2-1 1.5-1.5 2.5"/>',
+    'skin'        => '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M10.5 10.5h.01M13.5 13.5h.01M10.5 13.5h.01M13.5 10.5h.01"/>',
+    'lungs'       => '<path d="M12 4v8M12 12c-1 1-2.5 1.5-3.5 1.5M12 12c1 1 2.5 1.5 3.5 1.5M9 8.5C6 9 4 15 4 18c0 1.5 1 2 2.5 2C8.5 20 9.5 19 9.5 17V9M15 8.5c3 .5 5 6.5 5 9.5 0 1.5-1 2-2.5 2-2 0-3-1-3-3V9"/>',
+    'tooth'       => '<path d="M8 4c-2.5 0-4 1.8-4 4.5 0 2.5 1.5 3.5 2 6 .4 2.5.8 5 2 5 1.7 0 1.5-4 3-4s1.3 4 3 4c1.2 0 1.6-2.5 2-5 .5-2.5 2-3.5 2-6C20 5.8 18.5 4 16 4c-1.5 0-2.5.8-4 .8S9.5 4 8 4z"/>',
+    'female'      => '<circle cx="12" cy="8.5" r="5"/><path d="M12 13.5v7M9 17.5h6"/>',
+    'child'       => '<circle cx="12" cy="6" r="3"/><path d="M12 9.5v6.5M7 11.5l5-2 5 2M9.5 21l2.5-5 2.5 5"/>',
+    'scan'        => '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/>',
 ];
+
+/** Name of the icon() for a specialty, from its (English) name; 'cross' when nothing fits */
+function specialty_icon(array $specialty): string
+{
+    $n = strtolower((string)($specialty['name'] ?? ''));
+    foreach ([
+        'tooth' => 'dent|tooth|oral',        'eye' => '\\beyes?\\b|ophthal|optic',  'ear' => '\\bent\\b|\\bears?\\b|otolaryn',
+        'heart' => 'cardi|heart',          'skin' => 'dermat|skin',                 'female' => 'obstet|gynae|gynec|\\bvog\\b|women|maternity',
+        'baby' => 'neonat|newborn|\\bbab',  'child' => '\\bpaed|\\bpedi|child',            'scan' => 'scan|ultrasound|radiolog|imaging|x-?ray',
+        'brain' => 'neuro|brain',          'kidney' => 'nephro|kidney|urolog|renal', 'bone' => 'ortho|bone|joint|rheumat|spine',
+        'lungs' => 'pulmon|chest|respir|lung', 'stomach' => 'gastro|stomach|liver|digest|hepat',
+        'stethoscope' => 'physician|general|medic|\\bopd\\b|family',
+    ] as $icon => $re) {
+        if (preg_match("/$re/", $n)) return $icon;
+    }
+    return 'cross';
+}
 
 /**
  * Inline SVG icon. Decorative (hidden from screen readers) unless $label is given; then it is an image

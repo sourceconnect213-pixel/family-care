@@ -275,6 +275,124 @@ async function motion() {
 }
 
 /**
+ * Home sections (v3 Task 4): (a) the next button scrolls the track by one card (+-8 px), with the mouse and with Enter;
+ * (b) prev is disabled at the start, next at the end; (c) when every card fits (one doctor), both buttons are hidden and
+ * nothing throws; (d) Tab from the section heading reaches every card's action link, in order; (e) with reduced motion, and in
+ * print, every .arrive item is fully visible at load, and with motion it settles at opacity 1 once scrolled in; (f) no heading
+ * is .arrive; (g) a specialty tile fills with ink on hover and on keyboard focus, lifts 2 px, and the badge turns white.
+ */
+async function homeSections() {
+  const url = new URL('index.php', audit.base).href;
+  const open = async (extra, width = 900) => {
+    const ctx = await audit.newContext({ lang: 'en', vp: 'desktop', js: true }, extra);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(url, { waitUntil: 'load' });
+    return { ctx, page, errors };
+  };
+  const settle = async page => { // the track has stopped moving
+    await page.waitForFunction(() => {
+      const t = document.querySelector('.carousel__track');
+      const now = t.scrollLeft, last = window.__sl;
+      window.__sl = now;
+      return last === now;
+    }, null, { polling: 120 });
+    return page.evaluate(() => { window.__sl = undefined; return document.querySelector('.carousel__track').scrollLeft; });
+  };
+
+  let { ctx, page, errors } = await open({});
+  const info = await page.evaluate(() => {
+    const t = document.querySelector('.carousel__track');
+    const li = t.children;
+    return { n: li.length, step: li.length > 1 ? li[1].offsetLeft - li[0].offsetLeft : 0, over: t.scrollWidth > t.clientWidth + 1 };
+  });
+  if (check(info.n > 1 && info.over, 'carousel', `needs overflowing cards at 900 px: ${JSON.stringify(info)}`)) {
+    const prev = page.locator('.carousel__prev'), next = page.locator('.carousel__next');
+    check(await prev.isDisabled() && await next.isEnabled(), 'carousel ends', 'at the start prev should be disabled and next enabled');
+    await next.click();
+    let left = await settle(page);
+    check(Math.abs(left - info.step) <= 8, 'carousel step', `next moved ${left}px, one card is ${info.step}px`);
+    check(await prev.isEnabled(), 'carousel ends', 'prev stays disabled after moving on');
+    await prev.focus();
+    await page.keyboard.press('Enter');
+    left = await settle(page);
+    check(Math.abs(left) <= 8, 'carousel step', `prev with Enter left the track at ${left}px`);
+    for (let i = 0; i < info.n + 1 && await next.isEnabled(); i++) { await next.click(); await settle(page); }
+    check(await next.isDisabled() && await prev.isEnabled(), 'carousel ends', 'at the end next should be disabled and prev enabled');
+    check(await page.evaluate(() => { const t = document.querySelector('.carousel__track'); return t.scrollLeft >= t.scrollWidth - t.clientWidth - 2; }), 'carousel ends', 'next went disabled before the last card');
+    await page.evaluate(() => document.querySelector('.carousel__track').scrollTo(0, 0));
+    await settle(page);
+
+    // (d) Tab from the heading
+    const want = await page.$$eval('.carousel__track .doc-tile__action', a => a.map(x => x.getAttribute('href')));
+    await page.evaluate(() => { const h = document.getElementById('specialists-title'); h.tabIndex = -1; h.focus(); });
+    const seen = [];
+    for (let i = 0; i < want.length * 2 + 4; i++) {
+      await page.keyboard.press('Tab');
+      const a = await page.evaluate(() => document.activeElement.classList.contains('doc-tile__action') ? document.activeElement.getAttribute('href') : null);
+      if (a) seen.push(a);
+    }
+    check(JSON.stringify(seen.slice(0, want.length)) === JSON.stringify(want), 'carousel tab', `Tab reached ${JSON.stringify(seen)}, wanted ${JSON.stringify(want)}`);
+  }
+
+  // (c) a single doctor: every card fits, both buttons go
+  await page.evaluate(() => { const t = document.querySelector('.carousel__track'); while (t.children.length > 1) t.lastElementChild.remove(); window.dispatchEvent(new Event('resize')); });
+  await page.waitForFunction(() => [...document.querySelectorAll('.carousel__prev, .carousel__next')].every(b => b.hidden && getComputedStyle(b).display === 'none'));
+  check(errors.length === 0, 'carousel single', `script errors: ${errors.join('; ')}`);
+  await ctx.close();
+
+  // (g) the tile inverts
+  ({ ctx, page } = await open({}));
+  const tile = page.locator('.spec-tile').first();
+  await tile.scrollIntoViewIfNeeded();
+  const colours = await page.evaluate(() => { const p = document.createElement('i'); document.body.append(p); const c = v => { p.style.color = `var(${v})`; return getComputedStyle(p).color; }; const r = { ink: c('--ink'), paper: c('--paper') }; p.remove(); return r; });
+  const read = () => tile.evaluate(t => ({ bg: getComputedStyle(t).backgroundColor, fg: getComputedStyle(t).color, badge: getComputedStyle(t.querySelector('.spec-tile__badge')).backgroundColor,
+    icon: getComputedStyle(t.querySelector('.spec-tile__badge')).color, ty: new DOMMatrix(getComputedStyle(t).transform).m42 }));
+  await tile.hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.spec-tile')).transform.endsWith(', -2)') || getComputedStyle(document.querySelector('.spec-tile')).transform === 'matrix(1, 0, 0, 1, 0, -2)');
+  await page.waitForTimeout(350);
+  let r = await read();
+  check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper && r.icon === colours.ink && Math.abs(r.ty + 2) < 0.1, 'spec tile hover', `${JSON.stringify(r)} vs ${JSON.stringify(colours)}`);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(350);
+  await page.evaluate(() => document.querySelector('.spec-tile').focus());
+  await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); // a keyboard focus, so :focus-visible matches
+  await page.waitForTimeout(350);
+  r = await read();
+  check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper, 'spec tile focus', `${JSON.stringify(r)}`);
+  await ctx.close();
+
+  // (e)(f) arrival
+  ({ ctx, page } = await open({ reducedMotion: 'reduce' }, 390));
+  let arr = await page.evaluate(() => ({ n: document.querySelectorAll('.arrive').length, dim: [...document.querySelectorAll('.arrive')].filter(e => getComputedStyle(e).opacity !== '1').length,
+    heads: document.querySelectorAll('h1.arrive, h2.arrive, h3.arrive, .arrive h1, .arrive h2').length }));
+  check(arr.n > 0 && arr.dim === 0, 'arrive reduced', `${arr.dim} of ${arr.n} not fully visible with reduced motion`);
+  check(arr.heads === 0, 'arrive headings', 'a heading is or sits inside an .arrive item');
+  await ctx.close();
+
+  ({ ctx, page } = await open({}, 390));
+  await page.emulateMedia({ media: 'print' });
+  arr = await page.evaluate(() => ({ n: document.querySelectorAll('.arrive').length, dim: [...document.querySelectorAll('.arrive')].filter(e => getComputedStyle(e).opacity !== '1').length }));
+  check(arr.n > 0 && arr.dim === 0, 'arrive print', `${arr.dim} of ${arr.n} not fully visible in print`);
+  await page.emulateMedia({ media: 'screen' });
+  await ctx.close();
+
+  ({ ctx, page } = await open({}, 390));
+  const supported = await page.evaluate(() => CSS.supports('animation-timeline', 'view()'));
+  if (supported) {
+    const card = page.locator('.post-card.arrive').first();
+    await card.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 300);
+    await page.waitForFunction(() => [...document.querySelectorAll('.arrive')].filter(e => { const b = e.getBoundingClientRect(); return b.top < innerHeight * .5 && b.bottom > 0; }).every(e => getComputedStyle(e).opacity === '1'), null, { timeout: 5000 });
+    check(true, 'arrive motion', '');
+  }
+  await ctx.close();
+  console.log('flow home sections');
+}
+
+/**
  * The live token board (signature Task 3): (a) it is the first section in <main> on the home page; (b) on the static
  * preview (tools/build-preview.php, no board_feed.php) the numbers roll in and land on their data-to with no console
  * error after 2 s; (c) with reduced motion every number shows its final value at once, with no rolling layer.
@@ -725,6 +843,7 @@ async function jsWeight(list) {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
       try { await dialIntro(); } catch (e) { fail('dial', `stopped: ${e.message.split('\n')[0]}`); }
+      try { await homeSections(); } catch (e) { fail('home sections', `stopped: ${e.message.split('\n')[0]}`); }
       try { await tokenBoard(); } catch (e) { fail('token board', `stopped: ${e.message.split('\n')[0]}`); }
       try { await doctorsFlip(); } catch (e) { fail('doctors filter', `stopped: ${e.message.split('\n')[0]}`); }
       try { await bookingTaps(); } catch (e) { fail('booking taps', `stopped: ${e.message.split('\n')[0]}`); }

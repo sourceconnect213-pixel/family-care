@@ -10,7 +10,7 @@ $pcPhoto = site_image_url($p['image'], true);
 $pcVideo = youtube_id($p['youtube_url']);
 $pcThumb = $pcPhoto ?: ($pcVideo ? "https://i.ytimg.com/vi/$pcVideo/hqdefault.jpg" : null);
 ?>
-<article class="post-card">
+<article class="post-card<?= !empty($pcArrive) ? ' arrive' : '' ?>">
   <div class="post-card__media<?= $pcThumb ? '' : ' post-card__media--plain' ?>">
     <?php if ($pcThumb): ?>
       <img src="<?= e($pcThumb) ?>" alt="" loading="lazy" decoding="async">
