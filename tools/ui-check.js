@@ -431,7 +431,23 @@ async function bookingTaps() {
   // (d) and (e) on step 2
   await Promise.all([page.waitForURL(/book\.php\?schedule=/), slot.locator('.slot__book').click()]);
   await page.waitForLoadState('load');
-  const runs = await page.evaluate(() => window.__bar);
+  // The slide at page load can be missed on a slow runner (the first style pass can come before the transition is
+  // watched for), so the bar is also hidden and shown again, the way it comes back after typing: that starts the
+  // @starting-style transition on demand, and its transitionrun is awaited (up to 3 s) instead of sampled afterwards.
+  const runs = (await page.evaluate(() => window.__bar)).concat(await page.evaluate(() => new Promise(done => {
+    const bar = document.querySelector('.bottom-bar--summary');
+    if (!bar) return done([]);
+    const got = [];
+    const timer = setTimeout(() => done(got), 3000);
+    bar.addEventListener('transitionrun', e => {
+      got.push(e.propertyName + ' ' + bar.getAnimations().map(a => a.effect.getKeyframes().map(k => k.transform).join(' > ')).join(' | '));
+      clearTimeout(timer);
+      done(got);
+    });
+    bar.style.display = 'none';
+    void bar.offsetHeight; // the hidden state is computed before it shows again
+    bar.style.display = '';
+  })));
   check(runs.some(r => /^transform /.test(r) && /translateY|matrix/.test(r)), where, `the summary bar does not slide in with translateY: ${JSON.stringify(runs)}`);
   await page.locator('#f-patient_name').focus();
   await page.locator('#f-phone').focus();
