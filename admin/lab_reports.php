@@ -6,16 +6,24 @@ $pdo = db();
 $errors = [];
 $form = ['patient_name' => '', 'phone' => '', 'test_name' => ''];
 
-if (is_post()) {
+$tooBig = 'The file is too large. The server accepts up to ' . ini_get('upload_max_filesize') . ' per file.';
+// a POST bigger than post_max_size arrives empty, so say so instead of failing the CSRF check
+if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    $errors[] = $tooBig;
+} elseif (is_post()) {
     verify_csrf();
     $action = input_str($_POST, 'action');
     if ($action === 'delete') {
         $st = $pdo->prepare('SELECT file FROM lab_reports WHERE id = ?');
         $st->execute([(int)($_POST['id'] ?? 0)]);
         if ($file = $st->fetchColumn()) {
-            @unlink(PRIVATE_UPLOAD_DIR . '/' . basename($file));
-            $pdo->prepare('DELETE FROM lab_reports WHERE id = ?')->execute([(int)$_POST['id']]);
-            flash('success', 'Lab report deleted.');
+            $path = PRIVATE_UPLOAD_DIR . '/' . basename($file);
+            if (is_file($path) && !@unlink($path)) {
+                flash('error', 'The file could not be deleted, so the report was kept. Check the folder permissions.');
+            } else {
+                $pdo->prepare('DELETE FROM lab_reports WHERE id = ?')->execute([(int)$_POST['id']]);
+                flash('success', 'Lab report deleted.');
+            }
         }
         redirect('lab_reports.php');
     }
@@ -26,7 +34,8 @@ if (is_post()) {
         if ($form['patient_name'] === '') $errors[] = 'Enter the patient\'s name.';
         if ($form['test_name'] === '') $errors[] = 'Enter the test name.';
         if (!valid_phone($phone)) $errors[] = 'Enter the patient\'s mobile number, for example 077 123 4567.';
-        if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) $errors[] = 'Choose the report PDF to upload.';
+        if (in_array($f['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) $errors[] = $tooBig;
+        elseif (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) $errors[] = 'Choose the report PDF to upload.';
         elseif ($f['size'] > 10 * 1024 * 1024) $errors[] = 'The PDF is larger than 10 MB.';
         elseif ((new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) !== 'application/pdf' || file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') $errors[] = 'That file is not a PDF.';
         if (!$errors) {
@@ -43,8 +52,8 @@ if (is_post()) {
                     try {
                         $ins->execute([$ref, $form['patient_name'], $phone, $form['test_name'], $name, time()]);
                         break;
-                    } catch (PDOException $e) { // the ref is taken: draw another
-                        if ($try >= 9) { @unlink(PRIVATE_UPLOAD_DIR . '/' . $name); throw $e; }
+                    } catch (PDOException $e) { // only a taken ref (UNIQUE) is retried
+                        if ($e->getCode() !== '23000' || $try >= 9) { @unlink(PRIVATE_UPLOAD_DIR . '/' . $name); throw $e; }
                     }
                 }
                 flash('success', "Report uploaded. Report number: $ref. Write it on the patient's receipt.");

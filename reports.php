@@ -5,13 +5,16 @@
  */
 require __DIR__ . '/includes/functions.php';
 
-$ref = strtoupper(trim(input_str($_POST, 'ref')));
+$ref = substr(strtoupper(trim(input_str($_POST, 'ref'))), 0, 12);
 $phoneIn = input_str($_POST, 'phone');
 $error = '';
 
 if (is_post()) {
     verify_csrf();
-    if (login_blocked()) {
+    // own counters: 5 misses per IP, 10 per report number; sign-ins keep theirs apart
+    $ipKey = 'r:' . client_ip();
+    $refKey = 'ref:' . $ref;
+    if (login_blocked($ipKey) || ($ref !== '' && login_blocked($refKey, 10))) {
         $error = t_phone('reports.too_many', setting('phone'));
     } else {
         $st = db()->prepare('SELECT ref, phone, file FROM lab_reports WHERE ref = ?');
@@ -27,7 +30,8 @@ if (is_post()) {
             readfile($path);
             exit;
         }
-        login_failed();
+        login_failed($ipKey);
+        if ($ref !== '') login_failed($refKey, false);
         $error = t('reports.not_found');
     }
 }

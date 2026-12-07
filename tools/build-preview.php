@@ -209,6 +209,9 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     $html = preg_replace('/ data-feed="[^"]*"/', '', $html); // board_feed.php is not built: the board keeps its build-time numbers and never polls
     $html = preg_replace('/<form(?![^>]*novalidate)/', '<form novalidate', $html); // let the preview handle every button
     $html = str_replace($base, 'https://your-website/', $html); // full addresses (e.g. the doctor portal link) shouldn't show the build server
+    if ($target === 'reports.html') { // a lab report cannot be downloaded from a static preview
+        $html = preg_replace('#</h1>#', '</h1><p class="alert alert--info" role="note">' . htmlspecialchars(in_lang($lang, fn() => t('preview.reports'))) . '</p>', $html, 1);
+    }
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);
     $html = str_replace('</head>', '<meta name="robots" content="noindex, nofollow">' . "\n</head>", $html);
     $note = in_lang($lang, fn() => [t('preview.label'), t('preview.note'), t('preview.website'), t('preview.admin'), t('preview.portal'), t('preview.alert')]);

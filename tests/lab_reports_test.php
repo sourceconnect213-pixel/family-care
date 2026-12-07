@@ -58,7 +58,7 @@ test('a PNG renamed .pdf is refused and stores nothing', function () use ($admin
 
 $row = db()->query('SELECT * FROM lab_reports')->fetch() ?: [];
 $ask = fn(Client $c, string $ref, string $phone) => $c->post('reports.php', ['csrf' => $c->get('reports.php')->csrf(), 'ref' => $ref, 'phone' => $phone]);
-$attempts = fn() => (int)db()->query('SELECT COUNT(*) FROM login_attempts')->fetchColumn();
+$attempts = fn(string $key = 'r:127.0.0.1') => (int)db()->query('SELECT COUNT(*) FROM login_attempts WHERE ip = ' . db()->quote($key))->fetchColumn();
 
 test('the right report number and phone stream the PDF as an attachment; lower-case ref works', function () use ($base, $row, $ask, $PDF) {
     foreach ([$row['ref'], strtolower($row['ref'])] as $ref) {
@@ -81,10 +81,38 @@ test('a wrong phone gives one generic message and records a failed attempt; 5 fa
     assert_contains($ask($c, 'NOSUCHREF', '0771234567')->body, 'We could not find a report with that number and phone.');
     for ($i = 0; $i < 3; $i++) $ask($c, $row['ref'], '0779999999');
     assert_same(5, $attempts());
+    assert_same(4, $attempts('ref:' . $row['ref']));
     $r = $ask($c, $row['ref'], '0771234567');
     assert_true(($r->headers['content-type'][0] ?? '') !== 'application/pdf', 'blocked');
     assert_contains($r->body, 'Too many attempts');
     db()->exec('DELETE FROM login_attempts');
+});
+
+test('report misses and staff sign-ins keep separate counters', function () use ($base, $row, $ask, $attempts, $seed) {
+    db()->exec('DELETE FROM login_attempts');
+    $c = new Client($base);
+    for ($i = 0; $i < 5; $i++) $ask($c, $row['ref'], '0779999999');
+    $a = new Client($base);
+    $r = $a->post('admin/login.php', ['csrf' => $a->get('admin/login.php')->csrf(), 'username' => $seed['admin'][0], 'password' => $seed['admin'][1]]);
+    assert_same(302, $r->code, 'admin can sign in while report guesses are blocked');
+    assert_same(5, $attempts(), 'a staff sign-in does not reset report misses');
+    db()->exec('DELETE FROM login_attempts');
+});
+
+test('10 misses on one report number refuse it even with the right phone, with the blocked message', function () use ($base, $row, $ask) {
+    db()->exec('DELETE FROM login_attempts');
+    $ins = db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)');
+    for ($i = 0; $i < 10; $i++) $ins->execute(['ref:' . $row['ref'], time()]);
+    $r = $ask(new Client($base), $row['ref'], '0771234567');
+    assert_true(($r->headers['content-type'][0] ?? '') !== 'application/pdf');
+    assert_contains($r->body, 'Too many attempts');
+    db()->exec('DELETE FROM login_attempts');
+});
+
+test('a file over the server limit gets a too-large message', function () use ($admin, $PDF) {
+    if (ini_get('upload_max_filesize') !== '2M') return; // only checkable with the default limit
+    $r = lab_upload($admin, tmp_file($PDF . str_repeat(' ', 3 * 1024 * 1024)));
+    assert_contains($r->body, 'too large');
 });
 
 test('admin delete removes the row and the file', function () use ($admin, $row) {

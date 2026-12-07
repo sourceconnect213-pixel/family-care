@@ -448,6 +448,7 @@ $s = [
     'preview.website'       => 'Website',
     'preview.admin'         => 'Admin panel',
     'preview.portal'        => 'Doctor portal',
+    'preview.reports'       => 'Report downloads work on the hospital\'s own website, not on this preview.',
     'preview.alert'         => 'This is a preview, so nothing is saved. On the live site this button works.',
     'media.title'           => 'Photos & videos',
     'media.lead'            => 'Our hospital, our team and the care we give, in pictures.',

@@ -687,18 +687,19 @@ function require_doctor(): array
 }
 
 /** 5 failed sign-ins per IP per 15 minutes, shared by staff and doctor logins */
-function login_blocked(): bool
+function login_blocked(string $key = '', int $limit = 5): bool
 {
     db()->prepare('DELETE FROM login_attempts WHERE attempted_at < ?')->execute([time() - 900]);
     $st = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
-    $st->execute([client_ip()]);
-    return (int)$st->fetchColumn() >= 5;
+    $st->execute([$key !== '' ? $key : client_ip()]);
+    return (int)$st->fetchColumn() >= $limit;
 }
 
-function login_failed(): void
+/** $key: another counter in the same table (reports.php uses 'r:' + IP and 'ref:' + report number); max 45 characters */
+function login_failed(string $key = '', bool $slow = true): void
 {
-    db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)')->execute([client_ip(), time()]);
-    usleep(400000);
+    db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)')->execute([$key !== '' ? $key : client_ip(), time()]);
+    if ($slow) usleep(400000);
 }
 
 function login_succeeded(): void
