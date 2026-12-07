@@ -457,10 +457,6 @@
 .date-chips.is-sliding .date-chip { position: relative; background: transparent; }
 .date-chips.is-sliding .date-chip[aria-current="date"] { border-color: var(--ink); }
 
-/* Confirm booking while it is on its way: a small ring turns inside the button (the ring turns, never the button) */
-.spinner { flex: none; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: fc-spin calc(2 * var(--dur-3)) linear infinite; }
-@keyframes fc-spin { to { transform: rotate(1turn); } }
-
 /* Steps 2 and 3: the main column and the summary card (above the form on phones, beside it from 64rem) */
 .book-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .book-main { min-width: 0; max-width: 40rem; }

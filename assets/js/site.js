@@ -431,11 +431,11 @@ document.addEventListener('DOMContentLoaded', function () {
       button.style.minWidth = button.offsetWidth + 'px'; // the shorter word does not make the button jump
       button.textContent = button.getAttribute('data-busy');
     }
-    if (form.hasAttribute('data-progress')) { // a small turning ring before the busy words (the ring turns, never the button)
-      var ring = document.createElement('span');
-      ring.className = 'spinner';
-      ring.setAttribute('aria-hidden', 'true');
-      button.insertBefore(ring, button.firstChild);
+    if (form.hasAttribute('data-progress')) { // the site's pulse dot before the busy words (the only looping motion allowed)
+      var dot = document.createElement('span');
+      dot.className = 'pulse';
+      dot.setAttribute('aria-hidden', 'true');
+      button.insertBefore(dot, button.firstChild);
     }
   });
 

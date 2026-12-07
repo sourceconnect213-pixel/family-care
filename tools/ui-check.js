@@ -358,7 +358,7 @@ async function doctorsFlip() {
 /**
  * Booking taps (signature Task 5) on a phone: (a) a date chip moves the strip's indicator (a transform change) and still
  * goes to that date; (b) "Places and fee" opens with a tap, Enter and Space; (c) Confirm booking turns busy (aria-busy,
- * disabled, a spinner) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
+ * disabled, the pulse dot) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
  * motion; (e) leaving the name empty shows the server's own message under it.
  */
 async function bookingTaps() {
@@ -422,7 +422,7 @@ async function bookingTaps() {
   const err = await page.evaluate(() => { const e = document.getElementById('e-patient_name'); const f = document.getElementById('f-patient_name'); return { text: e && e.textContent, want: f.dataset.errorRequired, invalid: f.getAttribute('aria-invalid'), by: f.getAttribute('aria-describedby') }; });
   check(err.text === "Enter the patient's name." && err.text === err.want && err.invalid === 'true' && /e-patient_name/.test(err.by || ''), where, `leaving the name empty: ${JSON.stringify(err)}`);
 
-  // (c) review, then Confirm booking: busy with a spinner, one post
+  // (c) review, then Confirm booking: busy with the pulse dot, one post
   await page.locator('#f-patient_name').fill('Tap Patient');
   await page.locator('#f-phone').fill('07' + String(Date.now()).slice(-8));
   await page.locator('#f-agree').check();
@@ -433,13 +433,13 @@ async function bookingTaps() {
   await page.evaluate(() => window.addEventListener('submit', e => {
     const b = e.submitter;
     setTimeout(() => {
-      sessionStorage.setItem('confirm-busy', JSON.stringify({ busy: b.getAttribute('aria-busy'), disabled: b.disabled, spinner: !!b.querySelector('.spinner') }));
+      sessionStorage.setItem('confirm-busy', JSON.stringify({ busy: b.getAttribute('aria-busy'), disabled: b.disabled, pulse: !!b.querySelector('span.pulse[aria-hidden="true"]') }));
       b.click(); // a second press sends nothing
     }, 0);
   }));
   await Promise.all([page.waitForURL(/booking\.php\?ref=/), page.locator('button[value="confirm"]').click()]);
   const busy = JSON.parse(await page.evaluate(() => sessionStorage.getItem('confirm-busy')) || 'null');
-  check(busy && busy.busy === 'true' && busy.disabled && busy.spinner, where, `Confirm booking while sending: ${JSON.stringify(busy)}`);
+  check(busy && busy.busy === 'true' && busy.disabled && busy.pulse, where, `Confirm booking while sending: ${JSON.stringify(busy)}`);
   check(posts === 1, where, `${posts} posts for one Confirm booking`);
   await ctx.close();
 
