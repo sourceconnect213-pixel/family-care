@@ -208,7 +208,7 @@ test('a different mobile number on the new booking is refused and nothing change
     assert_same('booked', status_of($ref));
 });
 
-test('replace that this browser never looked up is refused, even with the right phone', function () use ($base, $demo, $err) {
+test('replace that this browser never looked up is refused, even with the right phone', function () use ($base, $demo) {
     $d = day(15);
     $ref = book($base, (int)sched($demo, $d)['id'], $d, '0701110005');
     $before = all_appointments();
@@ -216,9 +216,9 @@ test('replace that this browser never looked up is refused, even with the right 
     $new = day(16);
     $sid = (int)sched($demo, $new)['id'];
     $r = review($c, $sid, $new, patient('0701110005'), $ref);
-    assert_contains($r->body, $err($ref));
+    assert_contains($r->body, e(t('book.err_replace_expired'))); // no binding reads as a timed-out one
     $forged = $c->post('book.php', ['csrf' => $r->csrf(), 'schedule' => (string)$sid, 'date' => $new, 'action' => 'confirm', 'replace' => $ref, 'token' => 'x'] + patient('0701110005'));
-    assert_contains($forged->body, $err($ref));
+    assert_contains($forged->body, e(t('book.err_replace_expired')));
     assert_same($before, all_appointments());
     assert_same('booked', status_of($ref));
 });
@@ -278,4 +278,99 @@ test('a session that filled up meanwhile refuses the move and the old booking st
     assert_contains($r->body, e(t('book.err_full')));
     assert_same($before, all_appointments());
     assert_same('booked', status_of($ref));
+});
+
+function session_file(Client $c): string
+{
+    $jar = (new ReflectionProperty($c, 'jar'))->getValue($c);
+    assert_true((bool)preg_match('/fcsess\t(\w+)/', (string)file_get_contents($jar), $m), 'a session cookie');
+    $dir = ini_get('session.save_path') ?: sys_get_temp_dir();
+    return rtrim(preg_replace('/^\d+;(\d+;)?/', '', $dir), '/') . '/sess_' . $m[1];
+}
+
+/** Age this client's change-date binding in its session file, as booking_test.php ages a draft */
+function age_binding(Client $c, int $seconds): void
+{
+    $file = session_file($c);
+    $aged = preg_replace('/(book_replace\|a:1:\{.*?s:2:"at";i:)\d+;/s', '${1}' . (time() - $seconds) . ';', (string)file_get_contents($file), 1, $n);
+    assert_same(1, $n, 'binding found in the session');
+    file_put_contents($file, $aged);
+}
+
+test('if cancelling the old booking fails after the new one is inserted, the whole move rolls back', function () use ($base, $demo) {
+    $d = day(21);
+    $new = day(22);
+    $newSid = (int)sched($demo, $new)['id'];
+    $p = ['name' => 'Move Patient', 'phone' => '0701110010', 'nic' => '', 'age' => '', 'gender' => '', 'notes' => ''];
+    // ABORT: the cancel UPDATE throws. IGNORE: it changes no row, which must count as a failure too.
+    foreach (["ABORT, 'blocked'", 'IGNORE'] as $raise) {
+        $ref = book($base, (int)sched($demo, $d)['id'], $d, '0701110010');
+        rows("CREATE TRIGGER t10_block BEFORE UPDATE OF status ON appointments WHEN NEW.status = 'cancelled' AND OLD.ref = '$ref' BEGIN SELECT RAISE($raise); END");
+        $before = all_appointments();
+        try {
+            $res = book_appointment($newSid, $new, $p, 'online', $ref);
+        } finally {
+            rows('DROP TRIGGER t10_block');
+        }
+        assert_same(false, $res['ok'], "RAISE($raise)");
+        assert_same($before, all_appointments(), "RAISE($raise): the new booking is rolled back");
+        assert_same(0, count(rows("SELECT id FROM appointments WHERE appt_date = ? AND phone = '0701110010'", [$new])), "RAISE($raise)");
+        assert_same('booked', status_of($ref), "RAISE($raise): the old booking stands");
+    }
+});
+
+test('a booking checked in (arrived) cannot be moved, even with a change already started', function () use ($base, $demo, $err) {
+    $d = day(23);
+    $ref = book($base, (int)sched($demo, $d)['id'], $d, '0701110011');
+    $c = new Client($base);
+    assert_same(302, start_change($c, $ref, '0701110011')->code);
+    $new = day(24);
+    $three = review($c, (int)sched($demo, $new)['id'], $new, patient('0701110011'), $ref);
+    rows("UPDATE appointments SET status = 'arrived' WHERE ref = ?", [$ref]); // the front desk checks the patient in
+    $before = all_appointments();
+    $r = confirm($c, $three->body);
+    assert_same(200, $r->code);
+    assert_contains($r->body, $err($ref));
+    assert_same($before, all_appointments());
+    assert_same('arrived', status_of($ref));
+    // My booking no longer offers it either
+    $again = start_change(new Client($base), $ref, '0701110011');
+    assert_same(200, $again->code);
+    assert_not_contains($again->body, 'Change date');
+});
+
+test('a change-date binding older than 10 minutes is timed out and removed', function () use ($base, $demo) {
+    $d = day(25);
+    $ref = book($base, (int)sched($demo, $d)['id'], $d, '0701110012');
+    $c = new Client($base);
+    start_change($c, $ref, '0701110012');
+    age_binding($c, 601);
+    $new = day(26);
+    $sid = (int)sched($demo, $new)['id'];
+    $two = $c->get("book.php?schedule=$sid&date=$new&replace=$ref");
+    assert_contains($two->body, e(t('book.err_replace_expired')));
+    assert_not_contains($two->body, '0701110012'); // no prefill once timed out
+    assert_not_contains((string)file_get_contents(session_file($c)), "\"$ref\""); // and the entry is gone
+    $si = in_lang('si', fn() => t('book.err_replace_expired'));
+    assert_true($si !== t('book.err_replace_expired') && !str_contains($si, 'i18n'), 'a Sinhala message');
+    $before = all_appointments();
+    $three = review($c, $sid, $new, patient('0701110012'), $ref);
+    assert_contains($three->body, e(t('book.err_replace_expired')));
+    assert_same([], hidden_fields($three->body, 'confirm'), 'no step 3');
+    assert_same($before, all_appointments());
+    assert_same('booked', status_of($ref));
+});
+
+test('a plain cancel still works for any status the caller read, and not over a status changed meanwhile', function () use ($base, $demo) {
+    $d = day(27);
+    $sid = (int)sched($demo, $d)['id'];
+    $ref = book($base, $sid, $d, '0701110013');
+    rows("UPDATE appointments SET status = 'arrived' WHERE ref = ?", [$ref]);
+    assert_true(cancel_appointment(get_appointment_by_ref($ref), 'hospital'), 'the front desk cancels an arrived booking');
+    assert_same('cancelled', status_of($ref));
+    $ref2 = book($base, $sid, $d, '0701110014');
+    $stale = get_appointment_by_ref($ref2);
+    rows("UPDATE appointments SET status = 'arrived' WHERE ref = ?", [$ref2]);
+    assert_same(false, cancel_appointment($stale, 'patient'));
+    assert_same('arrived', status_of($ref2));
 });

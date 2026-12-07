@@ -58,8 +58,9 @@ if ($isPost) {
 $scheduleId = (int)($isPost && $in('schedule') !== '' ? $in('schedule') : $get('schedule'));
 $date = $isPost && $in('date') !== '' ? $in('date') : $get('date');
 $replace = strtoupper(trim($isPost && $in('replace') !== '' ? $in('replace') : $get('replace')));
-$rep = $replace !== '' ? ($_SESSION['book_replace'][$replace] ?? null) : null; // set by check.php after the ref + phone check
-if (!is_array($rep) || $rep['at'] < time() - BOOK_TOKEN_TTL) $rep = null;
+// Set by check.php after the ref + phone check; kept as briefly as a draft (shared devices) and pruned on each read
+$_SESSION['book_replace'] = array_filter((array)($_SESSION['book_replace'] ?? []), fn($r) => is_array($r) && $r['at'] >= time() - BOOK_DRAFT_TTL);
+$rep = $replace !== '' ? ($_SESSION['book_replace'][$replace] ?? null) : null;
 $rq = $replace !== '' ? '&replace=' . urlencode($replace) : '';
 $replacing = $rep ? '<div class="alert alert--info" role="status">' . icon('info') . ' <span>' . e(t('book.replacing', ['ref' => $replace])) . '</span></div>' : '';
 
@@ -228,7 +229,7 @@ if ($isPost) {
         $state = session_state($sch, $date);
     }
 }
-if ($alert === '' && $badReplace) $alert = t('book.err_replace', ['ref' => $replace]);
+if ($alert === '' && $badReplace) $alert = t('book.err_replace_expired'); // an honest visitor only lacks the binding once it timed out
 if ($alert === '' && $state['state'] !== 'open') {
     // A patient who had the form open hears that it "just filled up"; a visitor arriving from a link, that it is full
     $alert = $isPost ? booking_state_error($state['state'])

@@ -481,6 +481,7 @@ $s = [
     'book.replacing'        => 'You are changing booking {ref}. It stays booked until you confirm the new time.',
     'book.err_replace'      => 'Booking {ref} can no longer be changed here: it is cancelled, has started, or the mobile number is different. Nothing was booked or cancelled. Look it up again in My booking.',
     'confirm.moved'         => 'Your booking is moved. Old number {old} is cancelled.',
+    'book.err_replace_expired' => 'This change has timed out. Find your booking again to change it.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

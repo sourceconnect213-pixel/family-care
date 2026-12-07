@@ -593,7 +593,9 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $patient['age'] !== '' ? (int)$patient['age'] : null, $patient['gender'] ?: null,
             $patient['notes'] ?: null, 'booked', $source, client_ip(), date('Y-m-d H:i:s'),
         ]);
-        if ($old) cancel_appointment($old, 'patient', "changed to $ref");
+        if ($old && !cancel_appointment($old, 'patient', "changed to $ref")) {
+            throw new RuntimeException("Booking {$old['ref']} changed before it could be cancelled"); // the catch rolls the new one back
+        }
         $pdo->exec('COMMIT');
         $appt = get_appointment_by_ref($ref);
         after_response(fn() => notify_booking($appt));
@@ -663,11 +665,18 @@ function after_response(callable $fn): void
     });
 }
 
-/** Cancel an appointment and tell the patient and the hospital ($note goes in the hospital's message after who cancelled) */
-function cancel_appointment(array $a, string $by, string $note = ''): void
+/**
+ * Cancel an appointment and tell the patient and the hospital ($note goes in the hospital's message after who cancelled).
+ * Only while it still has the status the caller read ($a['status']), so a check-in saved meanwhile is not overwritten:
+ * returns false, and tells no one, when no row changed.
+ */
+function cancel_appointment(array $a, string $by, string $note = ''): bool
 {
-    db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?")->execute([$a['id']]);
+    $st = db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ? AND status = ?");
+    $st->execute([$a['id'], $a['status']]);
+    if ($st->rowCount() !== 1) return false;
     after_response(fn() => notify_cancellation($a, $note !== '' ? "$by ($note)" : $by));
+    return true;
 }
 
 require_once __DIR__ . '/sms.php';
