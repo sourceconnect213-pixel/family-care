@@ -635,6 +635,21 @@ document.addEventListener('DOMContentLoaded', function () {
     .onfinish = function () { layer.remove(); el.classList.remove('is-flipping'); };
 });
 
+// The home dial (includes/dial.php) draws itself in once per page load: CSS draws the arcs (.is-intro, 900 ms), the hand
+// sweeps from 0 to its angle over 1200 ms. The markup is already the final state; with reduced motion or no Web
+// Animations nothing is added, so the dial just shows.
+document.addEventListener('DOMContentLoaded', function () {
+  var dial = document.querySelector('.dial');
+  var hand = dial && dial.querySelector('.dial__hand');
+  if (!hand || !hand.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var angle = (/rotate\(([\d.]+)/.exec(hand.getAttribute('transform')) || [])[1];
+  if (!angle) return;
+  var done = function () { dial.classList.remove('is-intro'); };
+  dial.classList.add('is-intro');
+  var run = hand.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + angle + 'deg)' }], { duration: 1200, easing: 'cubic-bezier(.2,.8,.2,1)' }); // --ease-out
+  run.onfinish = run.oncancel = done;
+});
+
 // Accordions (details.acc): the height eases open and shut over --dur-2; the native <details> is untouched without JS,
 // and with reduced motion the click is left alone, so it is instant. Clicks during the move are ignored.
 document.addEventListener('click', function (e) {

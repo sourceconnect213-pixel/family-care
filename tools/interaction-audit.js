@@ -168,6 +168,7 @@ const PHP_ERROR = /<b>(Warning|Notice|Deprecated|Fatal error|Parse error)<\/b>:|
 
 /** What the page holds, read in the browser */
 async function snapshot(page) {
+  await page.waitForFunction(() => !document.querySelector('.dial.is-intro')); // the home dial's one-off intro (v3) ends by itself
   return page.evaluate(() => {
     const vis = el => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
     const name = el => {

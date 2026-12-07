@@ -406,6 +406,49 @@ async function stickyHeader() {
 }
 
 /**
+ * The home dial (v3 Task 3): (a) without JavaScript the arcs, OPD ring and hand are in the markup, the hand at the angle of the
+ * time its own readout shows; (b) under reduced motion no animation runs on .dial and is-intro is never added; (c) with motion
+ * the intro adds is-intro, then removes it once the hand has finished; (d) the aria-label is not empty in en and si.
+ */
+async function dialIntro() {
+  const url = new URL('index.php', audit.base).href;
+  const state = page => page.evaluate(() => {
+    const d = document.querySelector('.dial');
+    const hand = d.querySelector('.dial__hand');
+    return { intro: d.classList.contains('is-intro'), anims: d.getAnimations({ subtree: true }).length, opd: !!d.querySelector('.dial__opd'),
+      hand: hand ? hand.getAttribute('transform') : null, arcs: d.querySelectorAll('.dial__arc').length, label: d.querySelector('svg').getAttribute('aria-label') };
+  });
+  for (const lang of ['en', 'si']) {
+    let ctx = await audit.newContext({ lang, vp: 'phone', js: false });
+    let page = await ctx.newPage();
+    await page.goto(url, { waitUntil: 'load' });
+    let s = await state(page);
+    check(s.opd && s.arcs > 0 && /^rotate\([\d.]+ 160 160\)$/.test(s.hand), `dial no JS ${lang}`, `final state missing: ${JSON.stringify(s)}`);
+    check(s.label.trim() !== '', `dial label ${lang}`, 'empty aria-label');
+    check(s.anims === 0 && !s.intro, `dial no JS ${lang}`, 'something runs without JavaScript');
+    await ctx.close();
+
+    ctx = await audit.newContext({ lang, vp: 'phone', js: true }, { reducedMotion: 'reduce' });
+    page = await ctx.newPage();
+    await page.addInitScript(() => { window.__intro = false; new MutationObserver(() => { if (document.querySelector('.dial.is-intro')) window.__intro = true; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+    await page.goto(url, { waitUntil: 'load' });
+    s = await state(page);
+    check(s.anims === 0 && !s.intro && !(await page.evaluate(() => window.__intro)), `dial reduced motion ${lang}`, `animation on the dial with reduced motion: ${JSON.stringify(s)}`);
+    await ctx.close();
+  }
+  const ctx = await audit.newContext({ lang: 'en', vp: 'phone', js: true });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { window.__intro = false; new MutationObserver(() => { if (document.querySelector('.dial.is-intro')) window.__intro = true; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForFunction(() => !document.querySelector('.dial.is-intro') && document.querySelector('.dial').getAnimations({ subtree: true }).length === 0);
+  check(await page.evaluate(() => window.__intro), 'dial intro', 'is-intro was never added with motion allowed');
+  const s = await state(page);
+  check(/^rotate\([\d.]+ 160 160\)$/.test(s.hand), 'dial intro', `the hand ends at ${s.hand}`);
+  await ctx.close();
+  console.log('flow dial');
+}
+
+/**
  * Booking taps (signature Task 5) on a phone: (a) a date chip moves the strip's indicator (a transform change) and still
  * goes to that date; (b) "Places and fee" opens with a tap, Enter and Space; (c) Confirm booking turns busy (aria-busy,
  * disabled, the pulse dot) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
@@ -681,6 +724,7 @@ async function jsWeight(list) {
     if (ONLY.has('flows')) {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
+      try { await dialIntro(); } catch (e) { fail('dial', `stopped: ${e.message.split('\n')[0]}`); }
       try { await tokenBoard(); } catch (e) { fail('token board', `stopped: ${e.message.split('\n')[0]}`); }
       try { await doctorsFlip(); } catch (e) { fail('doctors filter', `stopped: ${e.message.split('\n')[0]}`); }
       try { await bookingTaps(); } catch (e) { fail('booking taps', `stopped: ${e.message.split('\n')[0]}`); }

@@ -782,6 +782,7 @@ require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/forms.php';
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/ui.php';
+require_once __DIR__ . '/dial.php';
 
 /** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */
 function breadcrumbs(array $items): string

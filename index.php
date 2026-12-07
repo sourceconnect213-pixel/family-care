@@ -40,7 +40,7 @@ $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $ma
 $active = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="home-hero">
+<div class="home-hero section--night">
   <div class="wrap home-hero__grid">
     <div class="home-hero__intro">
       <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
@@ -54,6 +54,12 @@ require __DIR__ . '/includes/header.php';
       </form>
     </div>
 
+    <div class="dial home-hero__dial"><?= dial_svg(dial_data(time())) ?></div>
+  </div>
+</div>
+
+<div class="home-today">
+  <div class="wrap home-today__grid">
     <?= board_html(today_board()) ?>
 
     <div class="home-actions">

@@ -13,18 +13,17 @@
 /* ---------- Hero ---------- */
 .home-hero {
   padding-block: var(--s4) var(--s5);
-  background: var(--wash);
+  border-radius: 0 0 var(--r-panel) var(--r-panel); /* the night panel; colours come from .section--night */
 }
 .home-hero__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "intro" "board" "actions";
+  grid-template-areas: "intro" "dial";
   gap: var(--s5);
 }
 .home-hero__intro { grid-area: intro; min-width: 0; }
 .home-hero__intro .home-search { margin-bottom: 0; }
-.home-hero__grid > .home-actions { grid-area: actions; }
-.home-hero__grid > .board { grid-area: board; } /* a grid item, so the board (a size container) has a definite width */
+.home-hero__dial { grid-area: dial; justify-self: center; width: 100%; max-width: 320px; }
 .home-hero h1 { margin-bottom: var(--s2); }
 .home-hero__lead { margin-bottom: var(--s4); font-size: var(--t-body); } /* on phones the board must reach the first screen */
 
@@ -108,12 +107,42 @@
   .home-hero { padding-block: var(--s7) var(--s6); }
   .home-hero__grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "intro board" "actions board";
+    grid-template-areas: "intro dial";
     column-gap: var(--s7);
-    align-items: start;
+    align-items: center;
   }
+  .home-hero__dial { max-width: 26rem; }
 }
+
+/* ---------- Under the hero: the board, then the three patient jobs ---------- */
+.home-today { padding-block: var(--s5); }
+.home-today__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.home-today__grid > .board { min-width: 0; } /* a grid item, so the board (a size container) has a definite width */
+@media (min-width: 64rem) {
+  .home-today { padding-block: var(--s6); }
+  .home-today__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: var(--s7); }
+}
+
+/* ---------- The 24-hour dial (includes/dial.php). The markup is the final state; assets/js/site.js adds
+   .is-intro only when motion is allowed, so reduced motion, no JS and print show it at once. ---------- */
+.dial__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dial__ring { fill: none; stroke: var(--line); stroke-opacity: .35; stroke-width: 1; }
+.dial__tick { stroke: var(--line); stroke-opacity: .55; stroke-width: 1; }
+.dial__tick--major { stroke-opacity: 1; stroke-width: 2; }
+.dial__hour { fill: var(--line); font: 600 9px/1 var(--font); font-variant-numeric: tabular-nums; }
+.dial__opd { fill: none; stroke: var(--green); stroke-width: 8; }
+.dial__track { fill: none; stroke: var(--paper); stroke-opacity: .12; stroke-width: 12; }
+.dial__arc { fill: none; stroke: var(--amber); stroke-width: 12; stroke-linecap: butt; }
+.dial__hand { stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
+.dial__hand circle { fill: var(--paper); stroke: none; }
+.dial__time { fill: var(--paper); font: 800 30px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: var(--track-head); }
+.dial__time:lang(si) { font-size: 24px; }
+.dial__count { fill: var(--line); font: 600 11px/1 var(--font); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .dial.is-intro .dial__hand { transform-box: view-box; transform-origin: 160px 160px; } /* only while it sweeps: the markup's own rotate(a 160 160) is the final state */
+  .dial.is-intro .dial__arc { animation: dial-draw 900ms var(--ease-out) calc(var(--i) * 80ms) backwards; } /* 900 + 3 x 80 stays under the 1200 ms intro */
+}
+@keyframes dial-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 
 /* ---------- The board on the home page (the board itself is in fc-components.css) ----------
    Signature spec §4, §7.1: a night panel, a large Bricolage time column, hairlines between rows, amber only for numbers. */

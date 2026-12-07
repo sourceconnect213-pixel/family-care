@@ -410,9 +410,9 @@ test('home: the headline, the lead, and a search form that sends ?q= to doctors.
     assert_same('Search', text_at($x, './/button[@type="submit"]', $form));
 });
 
-test('home: the hero actions are Channel a doctor, My booking and Emergency', function () use ($home) {
+test('home: the actions under the hero are Channel a doctor, My booking and Emergency', function () use ($home) {
     $x = $home();
-    $hero = '//main//*[' . has_class('home-hero') . ']';
+    $hero = '//main//*[' . has_class('home-today') . ']';
     assert_contains(text_at($x, "$hero//a[@href=\"doctors.php\"][" . has_class('home-action--channel') . ']'), 'Channel a doctor');
     assert_contains(text_at($x, "$hero//a[@href=\"check.php\"]"), 'My booking');
     $sos = text_at($x, "$hero//a[starts-with(@href, \"tel:\")][" . has_class('home-action--emergency') . ']');
