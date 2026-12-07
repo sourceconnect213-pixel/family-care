@@ -483,6 +483,8 @@ $s = [
     'callback.phone'        => 'Your mobile number',
     'callback.send'         => 'Call me back',
     'callback.thanks'       => 'Thanks. We will call you on {phone} soon.',
+    'callback.err_rate'     => 'Too many callback requests from this device in the last 15 minutes. Please call us instead.',
+    'callback.err_rate_nophone' => 'Too many callback requests from this device in the last 15 minutes. Please try again later.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

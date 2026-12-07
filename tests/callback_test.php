@@ -57,10 +57,15 @@ test('the sixth request in 15 minutes is blocked, and the inbox shows the first'
     $before = count($rows());
     for ($i = 0; $i < 6; $i++) $send($c, ['phone' => '0712345678']);
     assert_same($before + 5, count($rows()));
+    assert_contains($c->get('doctors.php')->body, '15 minutes'); // the blocked submit's flash names the real window
     $admin = new Client($base);
     $login = $admin->get('admin/login.php');
     $admin->post('admin/login.php', ['csrf' => $login->csrf(), 'username' => $seed['admin'][0], 'password' => $seed['admin'][1]]);
     $inbox = $admin->get('admin/inbox.php?kind=callback')->body;
     assert_contains($inbox, 'Call back');
     assert_contains($inbox, '0712345678');
+});
+
+test('the strip is absent where the page has its own phone field', function () use ($base) {
+    foreach (['book.php', 'check.php', 'booking.php'] as $p) assert_not_contains((new Client($base))->get($p)->body, 'callback-strip');
 });

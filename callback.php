@@ -3,7 +3,7 @@ require __DIR__ . '/includes/functions.php';
 
 // Only a plain page of this site ("doctors.php?lang=si"): anything with a scheme, a slash or a backslash at the start goes home
 $back = input_str($_POST, 'back');
-if (!preg_match('/^[a-z0-9_-]+\.php(\?[A-Za-z0-9_=&%.-]*)?$/i', $back)) $back = 'index.php';
+if (!preg_match('/^[a-z0-9_-]+\.php(\?[A-Za-z0-9_=&%.-]*)?$/iD', $back)) $back = 'index.php';
 if (!is_post()) redirect($back);
 verify_csrf();
 
@@ -11,7 +11,7 @@ $key = 'cb:' . client_ip();
 $phone = normalize_phone(input_str($_POST, 'phone'));
 $name = trim(mb_substr(input_str($_POST, 'name'), 0, 120));
 if (login_blocked($key)) {
-    flash('error', t_phone('form.err_rate', setting('phone')));
+    flash('error', t_phone('callback.err_rate', setting('phone')));
 } else {
     login_failed($key, false); // counts every submit, good or bad
     if (!valid_phone($phone)) {

@@ -37,6 +37,7 @@ $fcPages[] = ['contact.php', t('nav.contact')];
 $fcUri = (string)($_SERVER['REQUEST_URI'] ?? '');
 $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)parse_url($fcUri, PHP_URL_QUERY)) !== '' ? '?' . $fcQ : '');
 ?>
+<?php if (!in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['book.php', 'booking.php', 'check.php'], true)): // these pages have their own phone field ?>
 <section class="callback-strip" id="callback" aria-labelledby="callback-title">
   <?php if (!empty($_SESSION['flash'])): ?><div class="wrap"><?= render_flash(true) ?></div><?php endif; ?>
   <form class="wrap callback-strip__inner" method="post" action="<?= e(base_url('callback.php')) ?>">
@@ -48,6 +49,7 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
     </div>
   </form>
 </section>
+<?php endif; ?>
 
 <footer class="site-footer">
   <div class="wrap">
