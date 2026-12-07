@@ -532,9 +532,12 @@ function valid_nic(string $nic): bool
 
 /**
  * Book an appointment. Locks the session so two people can never get the same number.
+ * $replace (Change date from My booking): the reference of a booking this one takes the place of. Under the same lock it
+ * must still be booked, in the future and on the same mobile number; it is cancelled in the same transaction, so the
+ * patient never ends up with two bookings or none.
  * @return array ['ok' => bool, 'error' => string, 'appointment' => array]
  */
-function book_appointment(int $scheduleId, string $date, array $patient, string $source = 'online'): array
+function book_appointment(int $scheduleId, string $date, array $patient, string $source = 'online', ?string $replace = null): array
 {
     $pdo = db();
     $sch = get_schedule($scheduleId);
@@ -546,6 +549,13 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
         if (!db_is_sqlite()) {
             // serialise bookings for this session
             $pdo->prepare('SELECT id FROM schedules WHERE id = ? FOR UPDATE')->execute([$scheduleId]);
+        }
+
+        $old = $replace !== null ? get_appointment_by_ref($replace) : null;
+        if ($replace !== null && (!$old || !hash_equals($old['phone'], (string)$patient['phone']) || $old['status'] !== 'booked'
+                || strtotime($old['appt_date'] . ' ' . $old['start_time']) <= time())) {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => t('book.err_replace', ['ref' => strtoupper(trim($replace))])];
         }
 
         $state = session_state($sch, $date);
@@ -583,6 +593,7 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $patient['age'] !== '' ? (int)$patient['age'] : null, $patient['gender'] ?: null,
             $patient['notes'] ?: null, 'booked', $source, client_ip(), date('Y-m-d H:i:s'),
         ]);
+        if ($old) cancel_appointment($old, 'patient', "changed to $ref");
         $pdo->exec('COMMIT');
         $appt = get_appointment_by_ref($ref);
         after_response(fn() => notify_booking($appt));
@@ -652,11 +663,11 @@ function after_response(callable $fn): void
     });
 }
 
-/** Cancel an appointment and tell the patient and the hospital */
-function cancel_appointment(array $a, string $by): void
+/** Cancel an appointment and tell the patient and the hospital ($note goes in the hospital's message after who cancelled) */
+function cancel_appointment(array $a, string $by, string $note = ''): void
 {
     db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?")->execute([$a['id']]);
-    after_response(fn() => notify_cancellation($a, $by));
+    after_response(fn() => notify_cancellation($a, $note !== '' ? "$by ($note)" : $by));
 }
 
 require_once __DIR__ . '/sms.php';

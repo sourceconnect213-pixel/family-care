@@ -22,6 +22,10 @@
  *
  * When the session fills or closes between review and confirm (Review Focus 2), step 2 says so with the details kept
  * and a link back to step 1; the name and phone are also kept for the next details form only (BOOK_DRAFT_TTL), so it starts filled in.
+ *
+ * Change date (from My booking): check.php sends the patient to step 1 with replace=<ref>, which every link and form
+ * here carries on. Only a reference this browser looked up in check.php counts (its name and phone fill in step 2);
+ * on confirm, book_appointment() checks the old booking again and cancels it in the same transaction as the new one.
  */
 require __DIR__ . '/includes/functions.php';
 
@@ -53,6 +57,11 @@ if ($isPost) {
 // The hidden fields win over the address on a POST; the old one-step form posted to book.php?schedule=&date= without them
 $scheduleId = (int)($isPost && $in('schedule') !== '' ? $in('schedule') : $get('schedule'));
 $date = $isPost && $in('date') !== '' ? $in('date') : $get('date');
+$replace = strtoupper(trim($isPost && $in('replace') !== '' ? $in('replace') : $get('replace')));
+$rep = $replace !== '' ? ($_SESSION['book_replace'][$replace] ?? null) : null; // set by check.php after the ref + phone check
+if (!is_array($rep) || $rep['at'] < time() - BOOK_TOKEN_TTL) $rep = null;
+$rq = $replace !== '' ? '&replace=' . urlencode($replace) : '';
+$replacing = $rep ? '<div class="alert alert--info" role="status">' . icon('info') . ' <span>' . e(t('book.replacing', ['ref' => $replace])) . '</span></div>' : '';
 
 /* ======================= Step 1: choose a time ======================= */
 if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
@@ -85,6 +94,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
       <p class="book-doc__text"><strong class="book-doc__name"><?= e($doc['name']) ?></strong><?php if ($specialty): ?> <span class="book-doc__spec"><?= e(spec_name($specialty)) ?></span><?php endif; ?></p>
     </div>
     <h1><?= e(t('book.h1_1')) ?></h1>
+    <?= $replacing ?>
 
     <?php if ($walkin): ?>
       <div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e(t('book.err_walkin')) ?></span></div>
@@ -100,11 +110,11 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
             $top = $d === date('Y-m-d') ? t('status.today') : ($d === date('Y-m-d', strtotime('tomorrow')) ? t('status.tomorrow') : fmt_date($d, 'D'));
             $open = count(array_filter($days[$d], fn($r) => $r['state'] === 'open'));
             $sub = $open > 1 ? tn('doctor.sessions', $open) : fmt_time(array_values(array_filter($days[$d], fn($r) => $r['state'] === 'open'))[0]['schedule']['start_time']); ?>
-          <li><a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $d . ($more ? '&more=1' : ''))) ?>#sessions"<?= $d === $chosen ? ' aria-current="date"' : '' ?>><span class="date-chip__top"><?= e($top) ?></span> <span class="date-chip__day"><?= e(fmt_date($d, 'j M')) ?></span> <span class="date-chip__sub"><?= e($sub) ?></span></a></li>
+          <li><a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $d . ($more ? '&more=1' : '') . $rq)) ?>#sessions"<?= $d === $chosen ? ' aria-current="date"' : '' ?>><span class="date-chip__top"><?= e($top) ?></span> <span class="date-chip__day"><?= e(fmt_date($d, 'j M')) ?></span> <span class="date-chip__sub"><?= e($sub) ?></span></a></li>
         <?php endforeach; ?>
       </ul>
       <?php if ($hasMore): ?>
-        <a class="btn btn--line book-more" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $chosen . '&more=1')) ?>#dates"><?= e(t('doctor.more')) ?></a>
+        <a class="btn btn--line book-more" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $chosen . '&more=1' . $rq)) ?>#dates"><?= e(t('doctor.more')) ?></a>
       <?php endif; ?>
 
       <h2 class="book-sub" id="sessions"><?= e(t('book.sessions_on', ['date' => fmt_date($chosen, 'l j F')])) ?></h2>
@@ -115,7 +125,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
             <p class="slot__time"><strong><?= e(session_range($s)) ?></strong><?php if (trim((string)$s['room']) !== ''): ?> <span><?= e($s['room']) ?></span><?php endif; ?></p>
             <?php if ($r['state'] === 'open'): ?>
               <p class="slot__next"><?= e(t('book.next', ['n' => (int)$r['next']])) ?> <span><?= e(t('book.about', ['time' => fmt_time(estimated_time($s, (int)$r['next']))])) ?></span></p>
-              <a class="btn btn--red slot__book" href="<?= e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $chosen)) ?>"
+              <a class="btn btn--red slot__book" href="<?= e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $chosen . $rq)) ?>"
                  aria-label="<?= e(t('book.session_label', ['n' => (int)$r['next'], 'date' => fmt_date($chosen, 'l j F'), 'time' => fmt_time($s['start_time'])])) ?>"><?= e(t('board.book', ['n' => (int)$r['next']])) ?></a>
               <?php // Shown without JavaScript; site.js reveals the toggle and folds the details away ?>
               <button class="slot__toggle" type="button" aria-expanded="false" aria-controls="slot-more-<?= (int)$s['id'] ?>" hidden><?= e(t('book.slot_details')) ?></button>
@@ -144,7 +154,7 @@ if (!$sch || !$doc || !valid_ymd($date)) $notFound();
 
 $state = session_state($sch, $date);
 $specialty = $doc['specialty_id'] ? get_specialty((int)$doc['specialty_id']) : null;
-$step1 = 'book.php?doctor=' . (int)$doc['id'] . '&date=' . $date;
+$step1 = 'book.php?doctor=' . (int)$doc['id'] . '&date=' . $date . $rq;
 $blank = ['name' => '', 'phone' => '', 'nic' => '', 'age' => '', 'gender' => '', 'notes' => ''];
 $action = $isPost ? $in('action') : 'show';
 if ($isPost && !in_array($action, ['review', 'edit', 'confirm'], true)) $action = 'review'; // the old one-step form sent none
@@ -158,7 +168,8 @@ $keep = function (array $p): void {
     $_SESSION['book_draft'] = ['p' => ['name' => (string)$p['name'], 'phone' => (string)$p['phone']], 'at' => time()];
 };
 
-$p = $isPost ? $blank : array_merge($blank, $draft['p'] ?? []);
+$p = $isPost ? $blank : array_merge($blank, $draft['p'] ?? [], $rep ? ['name' => (string)$rep['name'], 'phone' => (string)$rep['phone']] : []);
+$badReplace = $replace !== '' && !$rep; // never booked as a plain booking: that would leave the old one standing too
 $agree = false;
 $errors = [];
 $alert = ''; // why this time can't be booked, or why the booking is not made yet
@@ -185,6 +196,8 @@ if ($isPost) {
         redirect('booking.php?ref=' . urlencode($done['ref']) . '&new=1'); // already booked from this browser
     } elseif ($action === 'review' && $sameName) {
         redirect('booking.php?ref=' . urlencode($done['ref']) . '&new=1'); // the review page sent again after booking
+    } elseif ($badReplace) {
+        // step 2 with the error below
     } elseif ($state['state'] !== 'open') {
         if ($action === 'confirm') $keep($p);
     } elseif ($action === 'review') {
@@ -197,9 +210,13 @@ if ($isPost) {
         $alert = t('book.err_token');
     } else {
         unset($_SESSION['book_tokens'][$key]); // used up before booking: a second confirm finds no live token
-        $res = book_appointment($scheduleId, $date, $p, 'online');
+        $res = book_appointment($scheduleId, $date, $p, 'online', $replace !== '' ? $replace : null);
         if ($res['ok']) {
             $ref = $res['appointment']['ref'];
+            if ($replace !== '') {
+                unset($_SESSION['book_replace'][$replace]);
+                $_SESSION['moved'][$ref] = $replace; // booking.php says the old one is cancelled
+            }
             $_SESSION['my_refs'][] = $ref;
             $_SESSION['book_done'] = array_slice([$key => ['ref' => $ref, 'name' => $p['name']]] + (array)($_SESSION['book_done'] ?? []), 0, 20, true);
             unset($_SESSION['book_draft']);
@@ -211,6 +228,7 @@ if ($isPost) {
         $state = session_state($sch, $date);
     }
 }
+if ($alert === '' && $badReplace) $alert = t('book.err_replace', ['ref' => $replace]);
 if ($alert === '' && $state['state'] !== 'open') {
     // A patient who had the form open hears that it "just filled up"; a visitor arriving from a link, that it is full
     $alert = $isPost ? booking_state_error($state['state'])
@@ -224,7 +242,7 @@ $number = $open ? (int)$state['next'] : 0;
 $est = $open ? fmt_time(estimated_time($sch, $number)) : '';
 $range = session_range($sch) . (trim((string)$sch['room']) !== '' ? ', ' . $sch['room'] : '');
 $longDate = fmt_date($date, 'l j F Y');
-$formAction = base_url('book.php?schedule=' . $scheduleId . '&date=' . $date); // keeps the address for the language switch
+$formAction = base_url('book.php?schedule=' . $scheduleId . '&date=' . $date . $rq); // keeps the address for the language switch
 
 // Phones: the summary bar takes the place of the usual bottom bar while a number is on offer
 if ($open) {
@@ -255,6 +273,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.doctors'), 'doctors.php'], [$doc['name'], 'doctor.php?id=' . (int)$doc['id']], [t('book.crumb')]]) ?>
     <?= step_indicator($step) ?>
     <h1><?= e(t($step === 3 ? 'book.h1_3' : 'book.h1_2')) ?></h1>
+    <?= $replacing ?>
 
 <?php if ($step === 3): ?>
     <p class="lead book-lead"><?= e(t('book.confirm_lead')) ?></p>
@@ -292,6 +311,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
         <input type="hidden" name="notes" value="<?= e($p['notes']) ?>">
         <input type="hidden" name="agree" value="1">
         <input type="hidden" name="token" value="<?= e($token) ?>">
+        <?php if ($replace !== ''): ?><input type="hidden" name="replace" value="<?= e($replace) ?>"><?php endif; ?>
         <button class="btn btn--red btn--lg btn--block" type="submit" name="action" value="confirm" data-busy="<?= e(t('book.busy_confirm')) ?>"><?= icon('check') ?><?= e(t('book.confirm')) ?></button>
         <button class="btn btn--line btn--block" type="submit" name="action" value="edit" data-busy="<?= e(t('form.busy')) ?>"><?= e(t('book.edit')) ?></button>
       </form>
@@ -349,6 +369,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <?= csrf_field() ?>
           <input type="hidden" name="schedule" value="<?= (int)$scheduleId ?>">
           <input type="hidden" name="date" value="<?= e($date) ?>">
+          <?php if ($replace !== ''): ?><input type="hidden" name="replace" value="<?= e($replace) ?>"><?php endif; ?>
           <div class="hp" aria-hidden="true"><label><?= e(t('form.website')) ?> <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
           <?php $field('patient_name', t('book.name'), 'autocomplete="name" autocapitalize="words" spellcheck="false" required minlength="2" maxlength="120" data-error-required="' . e(t('book.err_name')) . '" data-error-length="' . e(t('book.err_name')) . '"'); ?>

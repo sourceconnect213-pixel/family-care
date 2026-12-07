@@ -476,6 +476,11 @@ $s = [
     'media.download'        => 'Download the video',
     'media.photo'           => 'Photo',
     'media.close'           => 'Close',
+    // Change date from My booking (task 10)
+    'check.change'          => 'Change date',
+    'book.replacing'        => 'You are changing booking {ref}. It stays booked until you confirm the new time.',
+    'book.err_replace'      => 'Booking {ref} can no longer be changed here: it is cancelled, has started, or the mobile number is different. Nothing was booked or cancelled. Look it up again in My booking.',
+    'confirm.moved'         => 'Your booking is moved. Old number {old} is cancelled.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

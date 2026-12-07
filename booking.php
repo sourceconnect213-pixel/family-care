@@ -17,6 +17,7 @@ if (!$a) redirect('check.php');
 $new = !empty($_GET['new']);
 $flip = ($_SESSION['ticket_flip'] ?? null) === $ref; // set by book.php just before its redirect; a reload shows the number at once
 unset($_SESSION['ticket_flip']);
+$movedFrom = (string)($_SESSION['moved'][$ref] ?? ''); // set by book.php when this booking took the place of another (Change date)
 $phone = setting('phone');
 // "To cancel, use {link} … or call {phone}.": the placeholders become a link to My booking and a tap-to-call number
 $cancelNote = preg_replace_callback('/\{(link|phone)\}|[^{]+|\{/u', fn($m) => match ($m[1] ?? '') {
@@ -37,6 +38,7 @@ require __DIR__ . '/includes/header.php';
         <h1><?= e(t('confirm.title')) ?></h1>
       </div>
       <p class="lead"><?= e(t('confirm.lead')) ?></p>
+      <?php if ($movedFrom !== ''): ?><div class="alert alert--success" role="status"><?= icon('check') ?> <span><?= e(t('confirm.moved', ['old' => $movedFrom])) ?></span></div><?php endif; ?>
     <?php else: ?>
       <h1><?= e(t('confirm.your_booking')) ?></h1>
     <?php endif; ?>
