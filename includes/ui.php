@@ -189,9 +189,9 @@ function board_tag(array $r, int $now): string
     $started = session_start_ts($s, $r['date']) <= $now;
     $seen = $started && $r['state'] === 'closed' ? session_seen_up_to((int)$s['id'], $r['date']) : null;
     return match ($r['state']) {
-        'open' => '<a class="board__tag board__tag--book" data-tag href="' . e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $r['date'])) . '"'
-            . ' aria-label="' . e(t('board.book_label', ['n' => (int)$r['next'], 'doctor' => $s['doctor_name'], 'time' => fmt_time($s['start_time'])])) . '">'
-            . token_text('board.book', (int)$r['next']) . '</a>',
+        'open' => '<a class="board__tag board__tag--book" data-tag href="' . e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $r['date'])) . '">'
+            // the name starts with the visible words (WCAG 2.5.3); the doctor and time follow for screen readers only
+            . token_text('board.book', (int)$r['next']) . ' <span class="sr-only">' . e(t('board.book_label', ['doctor' => $s['doctor_name'], 'time' => fmt_time($s['start_time'])])) . '</span></a>',
         'full' => $tag('full', e(t('status.full'))),
         'leave' => $tag('off', e(t('board.not_in'))),
         default => $seen !== null ? str_replace('data-tag>', 'data-tag title="' . e(t('board.seen_label')) . '">', $tag('seen', token_text('board.seen_up_to', $seen)))

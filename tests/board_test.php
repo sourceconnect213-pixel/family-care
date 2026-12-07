@@ -252,13 +252,23 @@ function has_class(string $c): string
     return 'contains(concat(" ", normalize-space(@class), " "), " ' . $c . ' ")';
 }
 
+/** text_at() without the visually hidden (.sr-only) parts */
+function visible_text(DOMXPath $x, string $query, ?DOMNode $ctx = null): string
+{
+    $n = $x->query($query, $ctx)->item(0);
+    if (!$n) return '';
+    $n = $n->cloneNode(true);
+    foreach (iterator_to_array((new DOMXPath($n->ownerDocument))->query('.//*[' . has_class('sr-only') . ']', $n)) as $h) $h->parentNode->removeChild($h);
+    return trim(preg_replace('/\s+/u', ' ', $n->textContent));
+}
+
 /** Each board row as [time cell, doctor, line under the name, tag] */
 function row_texts(DOMXPath $x): array
 {
     $out = [];
     foreach ($x->query('//li[' . has_class('board__row') . ']') as $li) {
         $out[] = [text_at($x, './/*[' . has_class('board__time') . ']', $li), text_at($x, './/*[' . has_class('board__name') . ']', $li),
-            text_at($x, './/*[' . has_class('board__what') . ']', $li), text_at($x, './/*[' . has_class('board__tag') . ']', $li)];
+            text_at($x, './/*[' . has_class('board__what') . ']', $li), visible_text($x, './/*[' . has_class('board__tag') . ']', $li)];
     }
     return $out;
 }
@@ -298,7 +308,9 @@ test('an open clinic has a white "Book No. 4" button to book.php?schedule=&date=
     $a = $x->query('//a[' . has_class('board__tag--book') . ']')->item(0);
     assert_true($a !== null, 'Book link');
     assert_true(str_ends_with($a->getAttribute('href'), 'book.php?schedule=7&date=2026-11-30'), 'href: ' . $a->getAttribute('href'));
-    assert_same('Book No. 4 with Dr. Test, 4.00 pm', $a->getAttribute('aria-label'));
+    assert_same('', $a->getAttribute('aria-label'), 'no aria-label: the name is the link text');
+    assert_same('Book No. 4 with Dr. Test, 4.00 pm', text_at($x, '.', $a), 'the visible words first, then the doctor and time');
+    assert_same('with Dr. Test, 4.00 pm', text_at($x, './/*[' . has_class('sr-only') . ']', $a));
 });
 
 test('a clinic on tomorrow\'s board books tomorrow\'s date', function () use ($monday10) {
