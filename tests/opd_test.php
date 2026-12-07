@@ -175,7 +175,12 @@ test('a channelling department lists its doctors with the next session and a Boo
     $demoCard = null;
     foreach ($cards as $c) if (str_contains(squash($c), $demo)) $demoCard = $c;
     assert_true($demoCard !== null, 'the demo doctor is listed');
-    assert_contains(squash($demoCard), 'Next:');
+    // "Next:" unless the today line already says "Starts" at that same session (doctors_test pins both at a fixed clock)
+    $demoId = (int)db()->query('SELECT id FROM doctors WHERE name = ' . db()->quote($demo))->fetchColumn();
+    $next = next_open_session($demoId);
+    $state = doctor_today_state($demoId, time());
+    $said = ($state['state'] ?? null) === 'starts' && $next['date'] === date('Y-m-d') && substr($next['schedule']['start_time'], 0, 5) === $state['time'];
+    assert_same($said ? '' : 'Next: ' . session_when($next), squash($x->query('.//*[' . cls('doc-tile__next') . ']', $demoCard)->item(0)));
     $book = $x->query('.//a[' . cls('btn--red') . ']', $demoCard);
     assert_same(1, $book->length);
     assert_true(str_starts_with($book->item(0)->getAttribute('href'), 'book.php?schedule='));
