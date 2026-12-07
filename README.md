@@ -83,6 +83,8 @@ The public site was redesigned in phase 1: a white and royal-blue look, red used
 
 **Photos.** There is no stock photography in the code. Add real photos through the admin panel: the home page and About photos in Admin → Website → Home page (with alternative text), a doctor's photo in Admin → Doctors (or by the doctor in the portal profile). Uploads are checked as real images and kept in `uploads/` (not in git). Until a photo is added the site shows a clean placeholder.
 
+**Photos & videos.** Admin → Photos & videos lets staff add three kinds of item, which appear on the Photos & videos page (and the home page when ticked "show on home"): a photo, a video file, or a YouTube or Facebook link. Links are accepted only from youtube.com, youtu.be, m.youtube.com, facebook.com and fb.watch. A video file is limited to the lower of 25 MB and the server's `upload_max_filesize` (the form shows the actual limit), and needs a poster picture. A YouTube tile's thumbnail image loads from `i.ytimg.com` when the page opens; the YouTube player itself loads only when someone taps the tile. Photos and posters are kept in `uploads/site/` (not in git).
+
 ## Checks
 
 Every push runs these in GitHub Actions (job `checks` in `.github/workflows/preview.yml`); the preview is only published when they all pass. To run them yourself (PHP 8.1+ with pdo_sqlite, gd, curl and mbstring):

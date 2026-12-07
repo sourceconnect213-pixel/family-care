@@ -29,7 +29,7 @@ Buy a domain and a PHP hosting plan first. The earlier budget was 2 GB cPanel ho
 
 1. **Upload the site** to the hosting, following README → "Put it online (cPanel)".
    - Do **not** upload `tests/`, `tools/`, `docs/` or `.github/`.
-   - Make `data/`, `uploads/doctors/`, `uploads/site/` and `uploads/private/` writable.
+   - Make `data/`, `uploads/doctors/`, `uploads/site/` (photos, videos and posters) and `uploads/private/` writable. Video uploads are limited to the lower of 25 MB and PHP's `upload_max_filesize`; raise `upload_max_filesize` and `post_max_size` in cPanel's MultiPHP INI Editor if you want the full 25 MB.
    - Open `https://your-domain/admin/` once to create the main admin account.
 2. **Add the domain to Cloudflare** (Free plan): Cloudflare dashboard → Add a domain. Cloudflare reads the existing DNS records; check that the `A` record for the domain and the `www` `CNAME` point to the hosting server's IP. That IP is in cPanel, under "Shared IP Address".
    - Turn the orange cloud (Proxied) **on** for the website records.

@@ -573,6 +573,23 @@ async function flowGiveBack() {
   console.log(`flow ${where}`);
 }
 
+/** Public JS weight: site.js plus the inline scripts of the home and book pages, gzipped, under 25 KB */
+async function jsWeight(list) {
+  const zlib = require('zlib');
+  const get = async u => (await fetch(new URL(u, audit.base))).text();
+  const gz = t => zlib.gzipSync(t, { level: 9 }).length;
+  const js = await get('assets/js/site.js');
+  let inline = 0;
+  for (const u of ['index.php', list.public.find(k => /^\/?book\.php/.test(k))]) {
+    if (!u) { fail('weight js', 'no book.php page listed'); continue; }
+    const html = await get(u.replace(/^\//, ''));
+    inline = Math.max(inline, gz([...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n')));
+  }
+  const total = gz(js) + inline;
+  check(total < 25 * 1024, 'weight js', `${total} bytes gzip (site.js ${gz(js)} + inline ${inline}), limit ${25 * 1024}`);
+  console.log(`weight js ${(total / 1024).toFixed(1)} KB gzip`);
+}
+
 /* ------------------------------------------------------------------ main ------------------------------------------------------------------ */
 (async () => {
   const started = Date.now();
@@ -595,6 +612,7 @@ async function flowGiveBack() {
       await sweep(QUICK ? sample(list.admin) : list.admin, AREA_WIDTHS, 'en', { publicPage: false, areaName: 'admin', storageState: await signIn('admin', 'admin') });
       await sweep(list.portal, AREA_WIDTHS, 'en', { publicPage: false, areaName: 'portal', storageState: await signIn('portal', 'demo') });
     }
+    if (ONLY.has('public')) await jsWeight(list);
     if (ONLY.has('flows')) {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
