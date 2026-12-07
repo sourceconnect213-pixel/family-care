@@ -82,6 +82,15 @@ test('Monday 10:00: the card says Dr. K.K.W. Perera is on duty now, and nobody i
     assert_not_contains($card, 'No OPD doctor on duty right now');
 });
 
+test('a walk-in doctor with a chosen avatar shows that cartoon on the OPD page', function () use ($opdPath) {
+    db()->exec("UPDATE doctors SET avatar = 'female' WHERE name = 'Dr. K.K.W. Perera'");
+    try {
+        assert_contains(server_at('2026-11-30 10:00')->get($opdPath)->body, 'avatars/doctor-female.webp');
+    } finally {
+        db()->exec("UPDATE doctors SET avatar = 'coat' WHERE name = 'Dr. K.K.W. Perera'");
+    }
+});
+
 test('Monday 00:30: Sunday evening\'s night doctor, Dr. Chinthaka Vipulanga, is on duty now (Review Focus 4)', function () use ($opdPath) {
     $card = duty_card(xp(server_at('2026-11-30 00:30'), $opdPath));
     assert_contains($card, 'Dr. Chinthaka Vipulanga');

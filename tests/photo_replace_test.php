@@ -161,6 +161,9 @@ test('admin and portal: a valid avatar is stored, an unknown one is refused with
     assert_same(200, $r->code);
     assert_contains($r->body, 'Choose one of the pictures');
     assert_same('female', avatar_of($demo));
+    $r = admin_save($c, $demo, ['avatar' => ['x']], []);
+    assert_contains($r->body, 'Choose one of the pictures');
+    assert_not_contains($r->body, 'Array to string');
     $p = login($base, 'portal', $seed['doctor']);
     $page = $p->get('portal/profile.php');
     assert_same(302, $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'MBBS', 'bio' => 'Bio', 'avatar' => 'male'], [])->code);

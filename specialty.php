@@ -58,7 +58,7 @@ require __DIR__ . '/includes/header.php';
         <ul class="duty-card__list">
           <?php foreach ($onDuty as $r): $s = $r['schedule']; ?>
             <li class="duty-card__doc">
-              <?= shield(['name' => $s['doctor_name'], 'photo' => $walkinById[$s['doctor_id']]['photo'] ?? null], 'sm') ?>
+              <?= shield(['name' => $s['doctor_name'], 'photo' => $walkinById[$s['doctor_id']]['photo'] ?? null, 'avatar' => $walkinById[$s['doctor_id']]['avatar'] ?? null], 'sm') ?>
               <span class="duty-card__who">
                 <a class="duty-card__name" href="<?= e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) ?>"><?= e($s['doctor_name']) ?></a>
                 <span class="duty-card__until"><?= e(t(is_overnight($s) ? 'opd.night_until' : 'opd.until', ['time' => fmt_time($s['end_time'])])) ?></span>

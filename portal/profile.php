@@ -6,7 +6,7 @@ $errors = [];
 if (is_post()) {
     verify_csrf();
     // The old photo is deleted only once the profile is saved with the new one (or without one)
-    $avatar = (string)($_POST['avatar'] ?? $doc['avatar']);
+    $avatar = is_string($_POST['avatar'] ?? null) ? $_POST['avatar'] : (isset($_POST['avatar']) ? '' : $doc['avatar']);
     if (!in_array($avatar, DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
     $oldPhoto = $doc['photo'];
     [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);

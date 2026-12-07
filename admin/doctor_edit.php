@@ -23,7 +23,7 @@ if (is_post()) {
             'fee'            => (float)($_POST['fee'] ?? 0),
             'active'         => empty($_POST['active']) ? 0 : 1,
             'booking_mode'   => ($_POST['booking_mode'] ?? '') === 'walkin' ? 'walkin' : 'channel',
-            'avatar'         => (string)($_POST['avatar'] ?? $doc['avatar'] ?? 'coat'),
+            'avatar'         => is_string($_POST['avatar'] ?? null) ? $_POST['avatar'] : (isset($_POST['avatar']) ? '' : ($doc['avatar'] ?? 'coat')),
         ];
         if (!in_array($data['avatar'], DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
@@ -147,7 +147,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
     <label class="span-2">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" placeholder="MBBS (Colombo), MD"></label>
     <label class="span-4">About the doctor <textarea name="bio" rows="3"><?= e($doc['bio'] ?? '') ?></textarea></label>
     <div class="span-2 photo-field">
-      <?php if (!empty($doc['photo'])): ?><?= doctor_avatar($doc) ?><?php endif; ?>
+      <?php if ($doc): ?><?= doctor_avatar($doc) ?><?php endif; ?>
       <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
       <?php if (!empty($doc['photo'])): ?><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label><?php endif; ?>
     </div>
