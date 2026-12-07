@@ -349,12 +349,12 @@ async function homeSections() {
   await tile.scrollIntoViewIfNeeded();
   const colours = await page.evaluate(() => { const p = document.createElement('i'); document.body.append(p); const c = v => { p.style.color = `var(${v})`; return getComputedStyle(p).color; }; const r = { ink: c('--ink'), paper: c('--paper') }; p.remove(); return r; });
   const read = () => tile.evaluate(t => ({ bg: getComputedStyle(t).backgroundColor, fg: getComputedStyle(t).color, badge: getComputedStyle(t.querySelector('.spec-tile__badge')).backgroundColor,
-    icon: getComputedStyle(t.querySelector('.spec-tile__badge')).color, ty: new DOMMatrix(getComputedStyle(t).transform).m42 }));
+    icon: getComputedStyle(t.querySelector('.spec-tile__badge')).color, size: (b => `${b.width}x${b.height}`)(t.querySelector('.spec-tile__badge .icon').getBoundingClientRect()), ty: new DOMMatrix(getComputedStyle(t).transform).m42 }));
   await tile.hover();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.spec-tile')).transform.endsWith(', -2)') || getComputedStyle(document.querySelector('.spec-tile')).transform === 'matrix(1, 0, 0, 1, 0, -2)');
   await page.waitForTimeout(350);
   let r = await read();
-  check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper && r.icon === colours.ink && Math.abs(r.ty + 2) < 0.1, 'spec tile hover', `${JSON.stringify(r)} vs ${JSON.stringify(colours)}`);
+  check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper && r.icon === colours.ink && r.size === '24x24' && Math.abs(r.ty + 2) < 0.1, 'spec tile hover', `${JSON.stringify(r)} vs ${JSON.stringify(colours)}`);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(350);
   await page.evaluate(() => document.querySelector('.spec-tile').focus());
@@ -362,6 +362,23 @@ async function homeSections() {
   await page.waitForTimeout(350);
   r = await read();
   check(r.bg === colours.ink && r.fg === colours.paper && r.badge === colours.paper, 'spec tile focus', `${JSON.stringify(r)}`);
+
+  // the avatar tilts on keyboard focus of the Book link too
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.locator('.carousel__track .doc-tile__action').first().scrollIntoViewIfNeeded();
+  await page.keyboard.press('Tab'); // from the page start, tab until a Book link has focus
+  for (let i = 0; i < 80 && !(await page.evaluate(() => document.activeElement.classList.contains('doc-tile__action'))); i++) await page.keyboard.press('Tab');
+  await page.waitForTimeout(350);
+  const tilt = await page.evaluate(() => getComputedStyle(document.activeElement.closest('.doc-tile').querySelector('.shield')).transform);
+  check(tilt !== 'none', 'carousel focus tilt', `the avatar does not tilt when the Book link has focus (${tilt})`);
+  await ctx.close();
+
+  // without JavaScript the carousel buttons are not shown (they would do nothing)
+  ctx = await audit.newContext({ lang: 'en', vp: 'desktop', js: false });
+  page = await ctx.newPage();
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto(url, { waitUntil: 'load' });
+  check(await page.locator('.carousel__prev, .carousel__next').evaluateAll(b => b.every(x => x.getClientRects().length === 0)), 'carousel no JS', 'prev/next are visible without JavaScript');
   await ctx.close();
 
   // (e)(f) arrival

@@ -754,6 +754,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var prev = box.querySelector('.carousel__prev');
     var next = box.querySelector('.carousel__next');
     if (!track || !prev || !next) return;
+    box.setAttribute('data-ready', '');
     function update() {
       var max = track.scrollWidth - track.clientWidth;
       var fits = max <= 1;

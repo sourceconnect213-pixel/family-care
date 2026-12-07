@@ -26,7 +26,9 @@ function freePort() {
 async function startSite() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fc-site-'));
   const db = path.join(dir, 'site.sqlite');
-  const env = { ...process.env, FC_DB_PATH: db, FC_I18N_STRICT: '1' };
+  // Several workers: a one-thread `php -S` stalls every request behind a connection the browser opened early and left idle (preconnect),
+  // which showed up as random waitForURL timeouts. SQLite runs in WAL with a busy timeout, so parallel requests are safe.
+  const env = { ...process.env, FC_DB_PATH: db, FC_I18N_STRICT: '1', PHP_CLI_SERVER_WORKERS: process.env.PHP_CLI_SERVER_WORKERS || '4' };
   const seed = spawnSync('php', ['-r', 'require "includes/functions.php"; require "tools/lib/sample_data.php"; seed_sample_data(db());'], { cwd: ROOT, env, encoding: 'utf8' });
   if (seed.status !== 0) throw new Error(`Seeding the sample site failed:\n${seed.stdout}${seed.stderr}`);
   const port = await freePort();

@@ -238,6 +238,7 @@
   text-align: center; text-decoration: none; overflow-wrap: anywhere;
   transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
+.spec-tile__badge .icon { width: 24px; height: 24px; } /* the owner's 24px line icon, whatever the font size */
 .spec-tile__badge {
   display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%;
   background: var(--mist); color: var(--ink);
@@ -254,6 +255,7 @@
 .spec-tile:focus-visible .spec-tile__badge { background: var(--paper); }
 .spec-tile:focus-visible .spec-tile__count { color: var(--line); }
 .spec-tile:active { transform: none; box-shadow: inset 0 3px 8px rgb(15 37 87 / .3); }
+.spec-tile:is(:hover, :focus-visible):active { background: color-mix(in srgb, var(--ink) 70%, #000); box-shadow: inset 0 3px 8px rgb(0 0 0 / .5); } /* on the ink fill a shade darker, so the press still shows */
 @media (min-width: 40rem) { .spec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .spec-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); } }
 
@@ -274,12 +276,13 @@
 .doc-tile--card .doc-tile__action { align-self: stretch; margin-top: auto; }
 .doc-tile--card .doc-tile__body { width: 100%; }
 .doc-tile--card .doc-tile__body + .doc-tile__action { margin-top: var(--s3); }
-.doc-tile--card:hover > .shield, .doc-tile--card:has(.doc-tile__name a:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); } /* the avatar wrapper, never .btn */
+@media (hover: hover) { .doc-tile--card:hover > .shield { transform: translateY(-2px) rotate(4deg); } } /* the avatar wrapper, never .btn */
+.doc-tile--card:has(:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); }
 .carousel__nav { display: none; justify-content: flex-end; gap: var(--s2); }
 .carousel__nav [hidden] { display: none; }
 .carousel__prev, .carousel__next { width: var(--tap-md); padding-inline: 0; }
 .carousel__prev .icon { transform: scaleX(-1); }
-@media (min-width: 48rem) { .carousel__nav { display: flex; } }
+@media (min-width: 48rem) { .carousel[data-ready] .carousel__nav { display: flex; } } /* site.js sets data-ready: without it the buttons would do nothing */
 
 /* ---------- The 24-hour OPD band (night) ---------- */
 .opd-band__grid { display: grid; gap: var(--s4); justify-items: start; }
@@ -296,9 +299,6 @@
 @media print { .arrive { animation: none; } }
 
 /* ---------- Services: two plain lists of links (no A–Z tabs) ---------- */
-.home-services { display: grid; gap: var(--s6) var(--s7); }
-.home-services__group { min-width: 0; }
-.home-services h3 { margin-bottom: var(--s2); }
 .home-links { margin: 0; padding: 0; list-style: none; }
 .home-links li { break-inside: avoid; }
 .home-links a {
@@ -315,10 +315,6 @@
 @media (min-width: 40rem) {
   .home-links--columns { columns: 2; column-gap: var(--s6); }
 }
-@media (min-width: 64rem) {
-  .home-services { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-}
-
 /* ---------- The IHT Academy band ---------- */
 .home-iht { min-width: 0; padding: var(--s5); border-radius: var(--r-lg); overflow-wrap: anywhere; }
 .home-iht > :last-child { margin-bottom: 0; }

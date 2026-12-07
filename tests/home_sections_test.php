@@ -36,7 +36,7 @@ test('every specialty in the database gets an icon that exists', function () {
     $map = ['Cardiologist' => 'heart', 'Paediatrician' => 'child', 'Dental Surgeon' => 'tooth', 'ENT Surgeon' => 'ear', 'Eye Surgeon' => 'eye',
         'Dermatologist' => 'skin', 'Obstetrician & Gynaecologist' => 'female', 'Ultrasound Scan' => 'scan', 'Neurologist' => 'brain',
         'Nephrologist' => 'kidney', 'Orthopaedic Surgeon' => 'bone', 'Chest Physician' => 'lungs', 'Gastroenterologist' => 'stomach',
-        'Neonatologist' => 'baby', 'General Physician' => 'stethoscope', 'Something Unheard Of' => 'cross'];
+        'Neonatologist' => 'baby', 'Resident Surgeon' => 'cross', 'Behavioural Clinic' => 'cross', 'General Physician' => 'stethoscope', 'Something Unheard Of' => 'cross'];
     foreach ($map as $name => $icon) assert_same($icon, specialty_icon(['name' => $name]), $name);
     foreach (['heart', 'stomach', 'brain', 'kidney', 'bone', 'baby', 'eye', 'ear', 'skin', 'lungs', 'tooth', 'female', 'child', 'scan', 'stethoscope', 'cross'] as $i) {
         assert_true(isset(UI_ICONS[$i]), "icon $i");
@@ -145,7 +145,7 @@ test('CSS: arrival only inside @supports animation-timeline and no-preference; t
     assert_not_contains($css, '.btn:hover { transform');
 });
 
-test('a single doctor: the carousel still renders; the buttons are inert (disabled) until JS decides', function () use ($base) {
+test('carousel markup: the buttons start disabled and site.js wires [data-carousel] (behaviour is in ui-check)', function () use ($base) {
     $src = file_get_contents(dirname(__DIR__) . '/index.php');
     assert_contains($src, 'carousel__prev');
     assert_true((bool)preg_match('~carousel__prev[^\n]* disabled>~', $src), 'prev starts disabled');

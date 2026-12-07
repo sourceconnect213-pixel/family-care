@@ -50,7 +50,7 @@ function specialty_icon(array $specialty): string
         'lungs' => 'pulmon|chest|respir|lung', 'stomach' => 'gastro|stomach|liver|digest|hepat',
         'stethoscope' => 'physician|general|medic|\\bopd\\b|family',
     ] as $icon => $re) {
-        if (preg_match("/$re/", $n)) return $icon;
+        if (preg_match('/\\b(?:' . $re . ')/', $n)) return $icon;
     }
     return 'cross';
 }
