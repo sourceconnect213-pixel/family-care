@@ -135,6 +135,7 @@ test('the home page shows its home photo (in About) with a description, and ever
         }
     }
     assert_true(!is_dir("$site/assets/sample"), 'assets/sample is source only');
+    assert_true(is_file("$site/assets/img/avatars/doctor-coat.webp"), 'image sub-folders are copied');
 });
 
 test('department, academy and article pages show their sample banner', function () use ($site) {

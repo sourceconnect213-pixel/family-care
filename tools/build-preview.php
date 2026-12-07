@@ -319,9 +319,14 @@ function copy_or_die(string $from, string $to): void
 {
     if (!copy($from, $to)) { fwrite(STDERR, "build-preview: could not copy $from to $to\n"); exit(1); }
 }
+/** Copy a folder with its sub-folders (assets/img/avatars) */
+function copy_tree(string $from, string $to): void
+{
+    @mkdir($to, 0777, true);
+    foreach (glob("$from/*") as $f) is_dir($f) ? copy_tree($f, "$to/" . basename($f)) : copy_or_die($f, "$to/" . basename($f));
+}
 foreach (['assets/css', 'assets/js', 'assets/img', 'assets/fonts'] as $d) { // fonts: the self-hosted digits (fc-base.css)
-    @mkdir("$out/$d", 0777, true);
-    foreach (glob("$root/$d/*") as $f) copy_or_die($f, "$out/$d/" . basename($f));
+    copy_tree("$root/$d", "$out/$d");
 }
 @mkdir("$out/uploads/site", 0777, true); // the sample photos the pages reference
 foreach (SAMPLE_PHOTOS as $x) {
