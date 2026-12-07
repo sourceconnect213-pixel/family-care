@@ -245,3 +245,8 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .checkin__who { overflow-wrap: anywhere; }
 .table td.queue-no { font-weight: 800; font-size: 2.25rem; line-height: 1.1; }
 @media (max-width: 47.49rem) { .table--stack td.queue-no { font-size: 2.75rem; } }
+
+.avatar-picker { display: flex; flex-wrap: wrap; gap: 12px; border: 1px solid var(--line, #d8dee9); border-radius: 12px; padding: 8px 12px 12px; }
+.avatar-picker__opt { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.avatar-picker__opt img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.avatar-picker__opt input:focus-visible + img { outline: 3px solid currentColor; outline-offset: 2px; }

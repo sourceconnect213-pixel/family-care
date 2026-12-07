@@ -23,7 +23,9 @@ if (is_post()) {
             'fee'            => (float)($_POST['fee'] ?? 0),
             'active'         => empty($_POST['active']) ? 0 : 1,
             'booking_mode'   => ($_POST['booking_mode'] ?? '') === 'walkin' ? 'walkin' : 'channel',
+            'avatar'         => (string)($_POST['avatar'] ?? $doc['avatar'] ?? 'coat'),
         ];
+        if (!in_array($data['avatar'], DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
 
@@ -38,12 +40,12 @@ if (is_post()) {
 
         if (!$errors) {
             if ($doc) {
-                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=? WHERE id=?')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $id]);
+                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=? WHERE id=?')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $id]);
                 flash('success', 'Doctor details saved.');
             } else {
-                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode) VALUES (?,?,?,?,?,?,?,?,?)')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode']]);
+                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar) VALUES (?,?,?,?,?,?,?,?,?,?)')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode'], $data['avatar']]);
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
@@ -148,6 +150,9 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
       <?php if (!empty($doc['photo'])): ?><?= doctor_avatar($doc) ?><?php endif; ?>
       <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
       <?php if (!empty($doc['photo'])): ?><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label><?php endif; ?>
+    </div>
+    <div class="span-4">
+<?php $current = $doc['avatar'] ?? 'coat'; require dirname(__DIR__) . '/includes/avatar_picker.php'; ?>
     </div>
     <label class="check span-2"><input type="checkbox" name="active" value="1"<?= ($doc['active'] ?? 1) ? ' checked' : '' ?>> Show on website and take bookings</label>
     <div class="span-4"><button class="btn btn--red" type="submit"><?= $id ? 'Save changes' : 'Add doctor' ?></button></div>

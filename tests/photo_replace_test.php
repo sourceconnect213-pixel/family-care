@@ -146,3 +146,27 @@ test('the portal turns the admin-only "uploads folder" message into one for doct
     assert_same('Photo must be smaller than 3 MB.', photo_error_for_doctor('Photo must be smaller than 3 MB.'));
     assert_contains(file_get_contents(dirname(__DIR__) . '/portal/profile.php'), 'photo_error_for_doctor(');
 });
+
+function avatar_of(int $id): string
+{
+    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    return (string)$pdo->query("SELECT avatar FROM doctors WHERE id = $id")->fetchColumn();
+}
+
+test('admin and portal: a valid avatar is stored, an unknown one is refused with an error and stores nothing', function () use ($base, $seed, $demo) {
+    $c = login($base, 'admin', $seed['admin']);
+    assert_same(302, admin_save($c, $demo, ['avatar' => 'female'], [])->code);
+    assert_same('female', avatar_of($demo));
+    $r = admin_save($c, $demo, ['avatar' => 'robot'], []);
+    assert_same(200, $r->code);
+    assert_contains($r->body, 'Choose one of the pictures');
+    assert_same('female', avatar_of($demo));
+    $p = login($base, 'portal', $seed['doctor']);
+    $page = $p->get('portal/profile.php');
+    assert_same(302, $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'MBBS', 'bio' => 'Bio', 'avatar' => 'male'], [])->code);
+    assert_same('male', avatar_of($demo));
+    $r = $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'MBBS', 'bio' => 'Bio', 'avatar' => 'robot'], []);
+    assert_same(200, $r->code);
+    assert_contains($r->body, 'Choose one of the pictures');
+    assert_same('male', avatar_of($demo));
+});

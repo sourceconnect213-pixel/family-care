@@ -6,6 +6,8 @@ $errors = [];
 if (is_post()) {
     verify_csrf();
     // The old photo is deleted only once the profile is saved with the new one (or without one)
+    $avatar = (string)($_POST['avatar'] ?? $doc['avatar']);
+    if (!in_array($avatar, DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
     $oldPhoto = $doc['photo'];
     [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
     if ($photoErr) $errors[] = photo_error_for_doctor($photoErr);
@@ -13,8 +15,8 @@ if (is_post()) {
     $photo = $remove ? null : ($newPhoto ?? $oldPhoto);
     if ($newPhoto && ($errors || $remove)) delete_photo($newPhoto, 'doctors');
     if (!$errors) {
-        db()->prepare('UPDATE doctors SET qualifications = ?, bio = ?, photo = ? WHERE id = ?')->execute([
-            trim(mb_substr((string)($_POST['qualifications'] ?? ''), 0, 200)), trim(mb_substr((string)($_POST['bio'] ?? ''), 0, 3000)), $photo, $doc['id'],
+        db()->prepare('UPDATE doctors SET qualifications = ?, bio = ?, photo = ?, avatar = ? WHERE id = ?')->execute([
+            trim(mb_substr((string)($_POST['qualifications'] ?? ''), 0, 200)), trim(mb_substr((string)($_POST['bio'] ?? ''), 0, 3000)), $photo, $avatar, $doc['id'],
         ]);
         if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
         flash('success', 'Profile saved. Patients now see the new details on your page.');
@@ -41,6 +43,9 @@ portal_header('My profile', 'profile');
     <div class="span-4 photo-field">
       <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
       <?php if ($doc['photo']): ?><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove my photo</label><?php endif; ?>
+    </div>
+    <div class="span-4">
+<?php $current = $doc['avatar']; require dirname(__DIR__) . '/includes/avatar_picker.php'; ?>
     </div>
     <div class="span-4"><button class="btn btn--red" type="submit">Save profile</button></div>
   </form>

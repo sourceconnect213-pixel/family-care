@@ -73,6 +73,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 8) db_migrate_v8($pdo);
     if ($version < 9) db_migrate_v9($pdo);
     if ($version < 10) db_migrate_v10($pdo);
+    if ($version < 11) db_migrate_v11($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -636,6 +637,13 @@ function db_migrate_v10(PDO $pdo): void
         created_at VARCHAR(19)
     )$engine");
     $pdo->exec("UPDATE settings SET svalue = '10' WHERE skey = 'schema_version'");
+}
+
+/** Version 11: the cartoon picture a doctor without a photo shows (male, female or coat; no gender is guessed) */
+function db_migrate_v11(PDO $pdo): void
+{
+    db_add_column($pdo, 'doctors', 'avatar', "VARCHAR(8) NOT NULL DEFAULT 'coat'");
+    $pdo->exec("UPDATE settings SET svalue = '11' WHERE skey = 'schema_version'");
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

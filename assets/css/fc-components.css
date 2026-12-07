@@ -164,10 +164,9 @@
 .shield--sm { --s: 40px; }
 .shield--md { --s: 64px; }
 .shield--lg { --s: 128px; }
-.shield--initials {
-  padding-bottom: calc(var(--s) * .14); /* optical centre: the point at the bottom pulls the eye down */
-  font-size: max(var(--t-small), calc(var(--s) * .34)); font-weight: 800; line-height: max(1, var(--lh-min)); letter-spacing: 0;
-}
+/* The cartoon doctor (no photo): the picture fills the shield on a paper-white ground */
+.shield--cartoon { background: var(--mist, var(--paper)); }
+.shield--cartoon img { width: 100%; height: 100%; object-fit: cover; }
 /* A photo sits inside a thin ink rim, so the shape holds even on a pale photo */
 .shield--photo img { width: 100%; height: 100%; object-fit: cover; clip-path: var(--shield-shape); transform: scale(.9); }
 

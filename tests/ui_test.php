@@ -58,17 +58,15 @@ test('an unknown icon name throws InvalidArgumentException', function () {
     assert_true($thrown instanceof InvalidArgumentException, 'expected InvalidArgumentException, got ' . ($thrown ? get_class($thrown) : 'nothing'));
 });
 
-test('shield without a photo shows the initials, hidden from screen readers', function () {
-    $html = shield(['name' => 'Dr. Asha Fernando', 'photo' => null]);
-    assert_contains($html, '>AF<');
-    assert_contains($html, 'aria-hidden="true"');
-    assert_contains($html, 'class="shield shield--md');
-    assert_not_contains($html, '<img');
-});
-
-test('shield initials are escaped and a missing photo key is fine', function () {
-    assert_contains(shield(['name' => '<b>x</b> Zed']), 'aria-hidden="true">');
-    assert_not_contains(shield(['name' => '<b>x</b> Zed']), '<b>');
+test('shield: photo wins, else the chosen cartoon, unknown falls back to coat', function () {
+    $f = shield(['name' => 'Dr. Asha Fernando', 'avatar' => 'female']);
+    assert_true((bool)preg_match('#<img src="[^"]*avatars/doctor-female\.webp" alt=""#', $f), 'female cartoon');
+    assert_contains($f, 'shield--cartoon');
+    assert_contains($f, 'class="shield shield--md');
+    assert_contains(shield(['name' => 'x', 'avatar' => 'robot']), 'avatars/doctor-coat.webp');
+    assert_contains(shield(['name' => 'x']), 'avatars/doctor-coat.webp');
+    assert_not_contains($f, 'shield--initials');
+    assert_not_contains($f, '>AF<');
 });
 
 test('shield sizes give shield--sm, shield--md, shield--lg; an unknown size throws', function () {
@@ -101,10 +99,10 @@ test('shield with a photo shows the 600 px card file with empty alt', function (
     assert_not_contains($html, '>AF<');
 });
 
-test('shield falls back to initials when the photo file is missing', function () {
+test('shield falls back to the cartoon when the photo file is missing', function () {
     $html = shield(['name' => 'Dr. Asha Fernando', 'photo' => str_repeat('ab', 10) . '.jpg']);
-    assert_contains($html, '>AF<');
-    assert_not_contains($html, '<img');
+    assert_contains($html, 'shield--cartoon');
+    assert_not_contains($html, 'shield--photo');
 });
 
 test('doctor_avatar is a thin alias of shield', function () {

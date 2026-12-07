@@ -37,8 +37,22 @@ function icon(string $name, string $label = ''): string
         . UI_ICONS[$name] . '</svg>';
 }
 
+/** The cartoon pictures (assets/img/avatars/doctor-<name>.webp) staff can choose for a doctor without a photo */
+const DOCTOR_AVATARS = ['male', 'female', 'coat'];
+
+const AVATAR_ERROR = 'Choose one of the pictures: male doctor, female doctor or white coat.';
+
+/** The photo URL, else the chosen cartoon; an unknown or missing avatar value falls back to 'coat' */
+function doctor_avatar_url(array $doctor): string
+{
+    $url = photo_url($doctor['photo'] ?? null, 'doctors', true);
+    if ($url !== null) return $url;
+    $a = $doctor['avatar'] ?? '';
+    return base_url('assets/img/avatars/doctor-' . (in_array($a, DOCTOR_AVATARS, true) ? $a : 'coat') . '.webp');
+}
+
 /**
- * Doctor avatar in the logo's shield shape: the 600 px photo when there is one, otherwise initials.
+ * Doctor avatar in the logo's shield shape: the 600 px photo when there is one, otherwise the chosen cartoon.
  * Both are decorative (the doctor's name is always shown next to it).
  * @param string $size 'sm' | 'md' | 'lg' (class shield--sm|md|lg)
  * @throws InvalidArgumentException for another size
@@ -50,10 +64,9 @@ function shield(array $doctor, string $size = 'md'): string
     }
     $class = 'shield shield--' . $size;
     $url = photo_url($doctor['photo'] ?? null, 'doctors', true);
-    if ($url !== null) {
-        return '<span class="' . $class . ' shield--photo"><img src="' . e($url) . '" alt="" loading="lazy" decoding="async"></span>';
-    }
-    return '<span class="' . $class . ' shield--initials" aria-hidden="true">' . e(initials((string)($doctor['name'] ?? ''))) . '</span>';
+    $px = $url !== null ? 600 : 480;
+    return '<span class="' . $class . ($url !== null ? ' shield--photo' : ' shield--cartoon') . '"><img src="' . e($url ?? doctor_avatar_url($doctor))
+        . '" alt="" width="' . $px . '" height="' . $px . '" loading="lazy" decoding="async"></span>';
 }
 
 /**
