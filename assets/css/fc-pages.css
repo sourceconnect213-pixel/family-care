@@ -438,6 +438,29 @@
   .slot__book { min-height: var(--tap-md); }
 }
 
+/* Places left and the fee: shown without JavaScript; site.js folds them under "Places and fee" (the toggle sits above
+   the row's cover, so tapping it opens the details instead of step 2) */
+.slot__toggle {
+  position: relative; z-index: 1; justify-self: start; grid-column: 1;
+  min-height: var(--tap); padding: 0; border: 0; background: none;
+  color: var(--ink); font: inherit; font-size: var(--t-small); font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.slot__toggle::after { content: " +" / ""; } /* aria-expanded says open or closed; the sign is not read out */
+.slot__toggle[aria-expanded="true"]::after { content: " \2212" / ""; }
+.slot__more { grid-column: 1 / -1; color: var(--muted); font-size: var(--t-small); }
+@media print { .slot__more[hidden] { display: block !important; } }
+
+/* Step 1's date strip with JavaScript: one ink block (.date-chips__indicator) sits behind the chosen chip and slides to
+   the chip you tap (transform only; its size is set at once). Without JavaScript the chosen chip is ink itself. */
+.date-chips[data-indicator] { position: relative; }
+.date-chips__indicator { position: absolute; top: 0; left: 0; border-radius: var(--r-md); background: var(--ink); pointer-events: none; transition: transform var(--dur-2) var(--ease-out); }
+.date-chips.is-sliding .date-chip { position: relative; background: transparent; }
+.date-chips.is-sliding .date-chip[aria-current="date"] { border-color: var(--ink); }
+
+/* Confirm booking while it is on its way: a small ring turns inside the button (the ring turns, never the button) */
+.spinner { flex: none; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: fc-spin calc(2 * var(--dur-3)) linear infinite; }
+@keyframes fc-spin { to { transform: rotate(1turn); } }
+
 /* Steps 2 and 3: the main column and the summary card (above the form on phones, beside it from 64rem) */
 .book-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .book-main { min-width: 0; max-width: 40rem; }
@@ -522,6 +545,10 @@
 .bottom-bar--summary > * { flex: none; min-width: 0; }
 .bottom-bar__doc { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .bottom-bar__when { font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+/* It slides up into place when the page opens and when it comes back after typing (a transition from @starting-style,
+   transform only; instant with reduced motion) */
+.bottom-bar--summary { transition: transform var(--dur-3) var(--ease-out); }
+@starting-style { .bottom-bar--summary { transform: translateY(100%); } }
 @media (max-width: 63.99rem) {
   .is-typing .bottom-bar--summary { display: none; }
   body:has(.book-form :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .bottom-bar--summary { display: none; }

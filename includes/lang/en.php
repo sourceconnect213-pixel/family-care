@@ -421,6 +421,9 @@ $s = [
     'form.busy_search' => 'Searching…',
     'book.busy_review' => 'Checking your details…',
     'book.busy_confirm' => 'Booking…',
+    'book.slot_details'      => 'Places and fee',
+    'book.places_left_one'   => '{n} place left',
+    'book.places_left_other' => '{n} places left',
     'check.busy_find' => 'Finding your booking…',
     'check.busy_cancel' => 'Cancelling…',
     // "Copy reference" beside the booking reference (includes/appointment_ticket.php)

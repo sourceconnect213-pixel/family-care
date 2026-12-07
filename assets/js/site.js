@@ -253,6 +253,99 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 
+// Step 1 of booking (book.php). (1) The date strip: an ink block sits behind the chosen date and slides to the date you
+// tap, then the link goes on as usual. (2) Each open session's places left and fee fold under a "Places and fee" toggle;
+// the height opens and closes over --dur-2. (3) Step 2: the name and phone are checked when you leave them, with the
+// server's own messages (data-error-*), which the server still checks again. With reduced motion every change is instant.
+// 21st.dev Booking Calendar (id 47780) was out of quota: built from the plan's description, no code ported.
+document.addEventListener('DOMContentLoaded', function () {
+  var css = getComputedStyle(document.documentElement);
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  var timing = { duration: parseFloat(css.getPropertyValue('--dur-2')) || 200, easing: css.getPropertyValue('--ease-out').trim() || 'ease-out' };
+
+  Array.prototype.forEach.call(document.querySelectorAll('.date-chips[data-indicator]'), function (strip) {
+    var block = document.createElement('li');
+    block.className = 'date-chips__indicator';
+    block.setAttribute('aria-hidden', 'true');
+    function place(chip, slide) {
+      if (!chip) return;
+      block.style.transition = slide ? '' : 'none';
+      block.style.width = chip.offsetWidth + 'px';
+      block.style.height = chip.offsetHeight + 'px';
+      block.style.transform = 'translate(' + chip.offsetLeft + 'px, ' + chip.offsetTop + 'px)';
+    }
+    var current = function () { return strip.querySelector('.date-chip[aria-current="date"]'); };
+    if (!current()) return;
+    strip.insertBefore(block, strip.firstChild);
+    strip.classList.add('is-sliding');
+    place(current(), false);
+    window.addEventListener('load', function () { place(current(), false); }); // fonts may have moved the chips
+    window.addEventListener('resize', function () { place(current(), false); });
+    strip.addEventListener('click', function (e) {
+      var chip = e.target.closest('a.date-chip');
+      if (!chip || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab keeps this page as it is
+      var was = current();
+      if (was) was.removeAttribute('aria-current');
+      chip.setAttribute('aria-current', 'date');
+      place(chip, true);
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.slot[data-expand]'), function (slot) {
+    var button = slot.querySelector('.slot__toggle');
+    var more = button && document.getElementById(button.getAttribute('aria-controls'));
+    if (!more) return;
+    button.hidden = false;
+    more.hidden = true;
+    button.addEventListener('click', function () {
+      var open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!more.animate || (still && still.matches)) { more.hidden = !open; return; }
+      more.getAnimations().forEach(function (a) { a.cancel(); });
+      more.hidden = false;
+      var h = more.offsetHeight + 'px';
+      more.style.overflow = 'hidden';
+      more.animate({ height: open ? ['0px', h] : [h, '0px'] }, timing).onfinish = function () {
+        more.hidden = !open;
+        more.style.overflow = '';
+      };
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-error-required]'), function (input) {
+    // The phone the way normalize_phone() and valid_phone() in includes/functions.php read it
+    function phoneOk(v) {
+      var d = v.replace(/\D+/g, '');
+      if (d.length === 11 && d.indexOf('94') === 0) d = '0' + d.slice(2);
+      return /^0\d{9}$/.test(d);
+    }
+    input.addEventListener('blur', function () {
+      var v = input.value.trim();
+      var why = !v ? input.getAttribute('data-error-required')
+        : input.hasAttribute('data-error-length') && v.length < input.minLength ? input.getAttribute('data-error-length')
+        : input.hasAttribute('data-error-pattern') && !phoneOk(v) ? input.getAttribute('data-error-pattern') : '';
+      var id = 'e-' + input.name;
+      var shown = document.getElementById(id);
+      var ids = (input.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== id; });
+      if (why) {
+        if (!shown) {
+          shown = document.createElement('p');
+          shown.className = 'field__error';
+          shown.id = id;
+          input.insertAdjacentElement('afterend', shown);
+        }
+        shown.textContent = why;
+        ids.push(id);
+        input.setAttribute('aria-invalid', 'true');
+      } else {
+        if (shown) shown.remove();
+        input.removeAttribute('aria-invalid');
+      }
+      if (ids.length) input.setAttribute('aria-describedby', ids.join(' ')); else input.removeAttribute('aria-describedby');
+    });
+  });
+});
+
 // What the page has to say after you sent something (the list of problems on a form, "This session just filled up",
 // "Cancel this booking?", "Booking cancelled", "Message sent") is marked data-focus by the server. It takes focus, so a
 // screen reader reads it and the next Tab goes on from there. Without JavaScript the form's address (#form-…) or the
@@ -337,6 +430,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (button.getAttribute('data-busy')) {
       button.style.minWidth = button.offsetWidth + 'px'; // the shorter word does not make the button jump
       button.textContent = button.getAttribute('data-busy');
+    }
+    if (form.hasAttribute('data-progress')) { // a small turning ring before the busy words (the ring turns, never the button)
+      var ring = document.createElement('span');
+      ring.className = 'spinner';
+      ring.setAttribute('aria-hidden', 'true');
+      button.insertBefore(ring, button.firstChild);
     }
   });
 

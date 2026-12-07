@@ -13,7 +13,8 @@
  *            no axe serious/critical violation, a focus ring on every control; screenshots at 390 and 1440 px.
  *   flows    the menu with JavaScript (aria-expanded, Escape closes, focus kept inside and given back) and without it
  *            (#menu through :target); with JavaScript off, a whole booking and a doctor search; the doctors filter
- *            (a <ul> of rows at 320 px that slide into place, instantly under reduced motion).
+ *            (a <ul> of rows at 320 px that slide into place, instantly under reduced motion); booking taps (date strip,
+ *            session details, inline checks, summary bar, Confirm progress).
  * Exit code 1 on any failure, one line per failure. --quick checks one page of each address shape.
  *
  * The browser, page and flow helpers are shared with tools/interaction-audit.js (ruling R21), which this file requires.
@@ -354,6 +355,107 @@ async function doctorsFlip() {
   console.log('flow doctors filter');
 }
 
+/**
+ * Booking taps (signature Task 5) on a phone: (a) a date chip moves the strip's indicator (a transform change) and still
+ * goes to that date; (b) "Places and fee" opens with a tap, Enter and Space; (c) Confirm booking turns busy (aria-busy,
+ * disabled, a spinner) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
+ * motion; (e) leaving the name empty shows the server's own message under it.
+ */
+async function bookingTaps() {
+  const where = 'booking taps';
+  const watchBar = ctx => ctx.addInitScript(() => {
+    window.__bar = [];
+    document.addEventListener('transitionrun', e => {
+      if (e.target.matches && e.target.matches('.bottom-bar--summary')) window.__bar.push(e.propertyName + ' ' + e.target.getAnimations().map(a => a.effect.getKeyframes().map(k => k.transform).join(' > ')).join(' | '));
+    }, true);
+  });
+  const ctx = await audit.newContext({ lang: 'en', vp: 'phone', js: true });
+  await watchBar(ctx);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(new URL('doctors.php', audit.base).href);
+  const card = page.locator('.dir-card').filter({ has: page.locator('a.btn--red[href*="book.php"]') }).first();
+  const id = new URL(await card.locator('.doc-tile__name a').getAttribute('href'), audit.base).searchParams.get('id');
+  await page.goto(new URL(`book.php?doctor=${id}`, audit.base).href, { waitUntil: 'load' });
+
+  // (a) the indicator slides to the tapped chip, and the link still goes there
+  const chips = page.locator('.date-chips a.date-chip');
+  if (check(await chips.count() > 1 && await page.locator('.date-chips__indicator').count() === 1, where, 'step 1 has no indicator or fewer than 2 dates')) {
+    const before = await page.evaluate(() => {
+      const strip = document.querySelector('.date-chips');
+      strip.addEventListener('click', () => sessionStorage.setItem('chip-move', strip.querySelector('.date-chips__indicator').style.transform));
+      return strip.querySelector('.date-chips__indicator').style.transform;
+    });
+    const second = chips.nth(1);
+    const date = new URL(await second.getAttribute('href'), audit.base).searchParams.get('date');
+    await Promise.all([page.waitForURL(u => u.href.includes(`date=${date}`)), second.click()]);
+    const moved = await page.evaluate(() => sessionStorage.getItem('chip-move'));
+    check(/translate/.test(before) && moved && moved !== before, where, `the indicator did not move: ${before} -> ${moved}`);
+    check(await page.locator('.date-chips a.date-chip').nth(1).getAttribute('aria-current') === 'date', where, 'the tapped date is not chosen after the page loads');
+  }
+
+  // (b) the details toggle: tap, Enter, Space
+  const slot = page.locator('.slot[data-expand]').first();
+  const toggle = slot.locator('.slot__toggle');
+  const more = slot.locator('.slot__more');
+  const state = async () => [await toggle.getAttribute('aria-expanded'), await more.isVisible()].join(' ');
+  check(await state() === 'false false', where, `details are not folded with JavaScript: ${await state()}`);
+  await toggle.click();
+  await sleep(300); // past --dur-2
+  check(await state() === 'true true', where, `a tap on the toggle does not open the details: ${await state()}`);
+  check(!/schedule=/.test(page.url()), where, 'the toggle tap went to step 2');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await sleep(300);
+  check(await state() === 'false false', where, `Enter does not close the details: ${await state()}`);
+  await page.keyboard.press(' ');
+  await sleep(300);
+  check(await state() === 'true true', where, `Space does not open the details: ${await state()}`);
+
+  // (d) and (e) on step 2
+  await Promise.all([page.waitForURL(/book\.php\?schedule=/), slot.locator('.slot__book').click()]);
+  await page.waitForLoadState('load');
+  const runs = await page.evaluate(() => window.__bar);
+  check(runs.some(r => /^transform /.test(r) && /translateY|matrix/.test(r)), where, `the summary bar does not slide in with translateY: ${JSON.stringify(runs)}`);
+  await page.locator('#f-patient_name').focus();
+  await page.locator('#f-phone').focus();
+  const err = await page.evaluate(() => { const e = document.getElementById('e-patient_name'); const f = document.getElementById('f-patient_name'); return { text: e && e.textContent, want: f.dataset.errorRequired, invalid: f.getAttribute('aria-invalid'), by: f.getAttribute('aria-describedby') }; });
+  check(err.text === "Enter the patient's name." && err.text === err.want && err.invalid === 'true' && /e-patient_name/.test(err.by || ''), where, `leaving the name empty: ${JSON.stringify(err)}`);
+
+  // (c) review, then Confirm booking: busy with a spinner, one post
+  await page.locator('#f-patient_name').fill('Tap Patient');
+  await page.locator('#f-phone').fill('07' + String(Date.now()).slice(-8));
+  await page.locator('#f-agree').check();
+  await Promise.all([page.waitForSelector('button[value="confirm"]'), page.locator('button[value="review"]').click()]);
+  check(await page.locator('#e-patient_name').count() === 0, where, 'the name error stays after a good name');
+  let posts = 0;
+  page.on('request', r => { if (r.method() === 'POST' && r.isNavigationRequest()) posts++; });
+  await page.evaluate(() => window.addEventListener('submit', e => {
+    const b = e.submitter;
+    setTimeout(() => {
+      sessionStorage.setItem('confirm-busy', JSON.stringify({ busy: b.getAttribute('aria-busy'), disabled: b.disabled, spinner: !!b.querySelector('.spinner') }));
+      b.click(); // a second press sends nothing
+    }, 0);
+  }));
+  await Promise.all([page.waitForURL(/booking\.php\?ref=/), page.locator('button[value="confirm"]').click()]);
+  const busy = JSON.parse(await page.evaluate(() => sessionStorage.getItem('confirm-busy')) || 'null');
+  check(busy && busy.busy === 'true' && busy.disabled && busy.spinner, where, `Confirm booking while sending: ${JSON.stringify(busy)}`);
+  check(posts === 1, where, `${posts} posts for one Confirm booking`);
+  await ctx.close();
+
+  // (d) reduced motion: the bar is simply there
+  const still = await audit.newContext({ lang: 'en', vp: 'phone', js: true }, { reducedMotion: 'reduce' });
+  await watchBar(still);
+  const p2 = await still.newPage();
+  await p2.goto(new URL(`book.php?doctor=${id}`, audit.base).href);
+  await Promise.all([p2.waitForURL(/book\.php\?schedule=/), p2.locator('.slot[data-expand] .slot__book').first().click()]);
+  await p2.waitForLoadState('load');
+  const r2 = await p2.evaluate(() => ({ runs: window.__bar, anims: document.querySelector('.bottom-bar--summary').getAnimations().length }));
+  check(r2.runs.length === 0 && r2.anims === 0, where, `the summary bar moves under reduced motion: ${JSON.stringify(r2)}`);
+  await still.close();
+  console.log('flow booking taps');
+}
+
 /** Admin Today view: the menu works after loading with #admin-menu, and the check-in buttons are 44px tall without sideways scroll */
 async function adminToday(state, urls) {
   for (const width of [390, 320]) {
@@ -447,6 +549,7 @@ async function flowGiveBack() {
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
       try { await tokenBoard(); } catch (e) { fail('token board', `stopped: ${e.message.split('\n')[0]}`); }
       try { await doctorsFlip(); } catch (e) { fail('doctors filter', `stopped: ${e.message.split('\n')[0]}`); }
+      try { await bookingTaps(); } catch (e) { fail('booking taps', `stopped: ${e.message.split('\n')[0]}`); }
       try { await flowGiveBack(); } catch (e) { fail('busy button given back', `stopped: ${e.message.split('\n')[0]}`); }
     }
     // A floor: a sweep that silently checked nothing (no pages listed, a site that would not load) must fail

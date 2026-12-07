@@ -132,6 +132,40 @@ test('step 1 with a date shows that day\'s session and marks the date as chosen'
     assert_contains($r->body, e(fmt_date($d, 'l j F')));
 });
 
+test('slots: details are in the HTML for no-JS, with a toggle button', function () use ($base, $demo) {
+    $d = day(6);
+    $s = sched($demo, $d);
+    $doc = get_doctor($demo);
+    $r = (new Client($base))->get("book.php?doctor=$demo&date=$d");
+    $x = xp($r->body);
+    $more = $x->query('//li[contains(@class,"slot")][@data-expand]//*[contains(@class,"slot__more")]')->item(0);
+    assert_true($more !== null, 'a .slot__more in an expandable slot');
+    assert_true(!$more->hasAttribute('hidden'), '.slot__more shows without JavaScript');
+    $left = (int)$s['max_patients'] - booked((int)$s['id'], $d);
+    assert_contains($more->textContent, tn('book.places_left', $left));
+    assert_contains($more->textContent, t('doctor.fee', ['fee' => money($doc['fee'])]));
+    $toggle = $x->query('//button[contains(@class,"slot__toggle")]')->item(0);
+    assert_true($toggle !== null, 'a .slot__toggle button');
+    assert_same('false', $toggle->getAttribute('aria-expanded'));
+    assert_same($more->getAttribute('id'), $toggle->getAttribute('aria-controls'));
+    assert_true($x->query('//ul[contains(@class,"date-chips")][@data-indicator]')->length === 1, 'the date strip has data-indicator');
+});
+
+test('step 2 and 3 carry the inline-check messages and the progress hook', function () use ($base, $demo) {
+    $d = day(6);
+    $s = sched($demo, $d);
+    $c = new Client($base);
+    $x = xp($c->get("book.php?schedule={$s['id']}&date=$d")->body);
+    $name = $x->query('//input[@id="f-patient_name"]')->item(0);
+    $phone = $x->query('//input[@id="f-phone"]')->item(0);
+    assert_same(t('book.err_name'), $name->getAttribute('data-error-required'));
+    assert_same(t('book.err_name'), $name->getAttribute('data-error-length'));
+    assert_same(t('book.err_phone'), $phone->getAttribute('data-error-required'));
+    assert_same(t('book.err_phone'), $phone->getAttribute('data-error-pattern'));
+    $three = xp(review($c, (int)$s['id'], $d)->body);
+    assert_true($three->query('//form[@data-progress][.//button[@value="confirm"]]')->length === 1, 'the confirm form has data-progress');
+});
+
 test('step 1 for an unknown doctor is a 404 that links to the doctors list', function () use ($base) {
     $r = (new Client($base))->get('book.php?doctor=999999');
     assert_same(404, $r->code);

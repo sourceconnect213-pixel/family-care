@@ -95,7 +95,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
     <?php else: ?>
       <?php if ($notOpen !== ''): ?><div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e($notOpen) ?></span></div><?php endif; ?>
       <h2 class="book-sub" id="dates-title"><?= e(t('doctor.dates_title')) ?></h2>
-      <ul class="date-chips" id="dates" aria-labelledby="dates-title">
+      <ul class="date-chips" id="dates" aria-labelledby="dates-title" data-indicator>
         <?php foreach ($chips as $d):
             $top = $d === date('Y-m-d') ? t('status.today') : ($d === date('Y-m-d', strtotime('tomorrow')) ? t('status.tomorrow') : fmt_date($d, 'D'));
             $open = count(array_filter($days[$d], fn($r) => $r['state'] === 'open'));
@@ -111,12 +111,18 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
       <ul class="slots">
         <?php foreach ($days[$chosen] as $r):
             $s = $r['schedule']; ?>
-          <li class="slot<?= $r['state'] === 'open' ? '' : ' slot--off' ?>">
+          <li class="slot<?= $r['state'] === 'open' ? '' : ' slot--off' ?>"<?= $r['state'] === 'open' ? ' data-expand' : '' ?>>
             <p class="slot__time"><strong><?= e(session_range($s)) ?></strong><?php if (trim((string)$s['room']) !== ''): ?> <span><?= e($s['room']) ?></span><?php endif; ?></p>
             <?php if ($r['state'] === 'open'): ?>
               <p class="slot__next"><?= e(t('book.next', ['n' => (int)$r['next']])) ?> <span><?= e(t('book.about', ['time' => fmt_time(estimated_time($s, (int)$r['next']))])) ?></span></p>
               <a class="btn btn--red slot__book" href="<?= e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $chosen)) ?>"
                  aria-label="<?= e(t('book.session_label', ['n' => (int)$r['next'], 'date' => fmt_date($chosen, 'l j F'), 'time' => fmt_time($s['start_time'])])) ?>"><?= e(t('board.book', ['n' => (int)$r['next']])) ?></a>
+              <?php // Shown without JavaScript; site.js reveals the toggle and folds the details away ?>
+              <button class="slot__toggle" type="button" aria-expanded="false" aria-controls="slot-more-<?= (int)$s['id'] ?>" hidden><?= e(t('book.slot_details')) ?></button>
+              <div class="slot__more" id="slot-more-<?= (int)$s['id'] ?>">
+                <p><?= e(tn('book.places_left', max(0, (int)$s['max_patients'] - (int)$r['booked']))) ?></p>
+                <p><?= e((float)$doc['fee'] > 0 ? t('doctor.fee', ['fee' => money($doc['fee'])]) : t('doctor.fee_ask')) ?></p>
+              </div>
             <?php else: ?>
               <p class="slot__state"><?= e(t(['full' => 'status.full', 'leave' => 'board.not_in'][$r['state']] ?? 'status.closed')) ?></p>
             <?php endif; ?>
@@ -273,7 +279,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
         </dl>
         <?= booking_fees((float)$doc['fee']) ?>
       </section>
-      <form class="review__actions" method="post" action="<?= e($formAction) ?>">
+      <form class="review__actions" method="post" action="<?= e($formAction) ?>" data-progress>
         <?= csrf_field() ?>
         <input type="hidden" name="schedule" value="<?= (int)$scheduleId ?>">
         <input type="hidden" name="date" value="<?= e($date) ?>">
@@ -344,8 +350,8 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <input type="hidden" name="date" value="<?= e($date) ?>">
           <div class="hp" aria-hidden="true"><label><?= e(t('form.website')) ?> <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-          <?php $field('patient_name', t('book.name'), 'autocomplete="name" autocapitalize="words" spellcheck="false" required maxlength="120"'); ?>
-          <?php $field('phone', t('book.phone'), 'type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="07X XXX XXXX"', t('book.phone_hint')); ?>
+          <?php $field('patient_name', t('book.name'), 'autocomplete="name" autocapitalize="words" spellcheck="false" required minlength="2" maxlength="120" data-error-required="' . e(t('book.err_name')) . '" data-error-length="' . e(t('book.err_name')) . '"'); ?>
+          <?php $field('phone', t('book.phone'), 'type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="07X XXX XXXX" data-error-required="' . e(t('book.err_phone')) . '" data-error-pattern="' . e(t('book.err_phone')) . '"', t('book.phone_hint')); ?>
           <div class="field-row">
             <?php $field('nic', t('book.nic'), 'maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"'); ?>
             <?php $field('age', t('book.age'), 'type="number" min="0" max="120" inputmode="numeric" autocomplete="off"'); ?>

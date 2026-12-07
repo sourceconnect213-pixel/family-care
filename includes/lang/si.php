@@ -421,6 +421,9 @@ $s = [
     'form.busy_search' => 'සොයමින්…',
     'book.busy_review' => 'ඔබේ විස්තර පරීක්ෂා කරමින්…',
     'book.busy_confirm' => 'වෙන් කරමින්…',
+    'book.slot_details'      => 'ස්ථාන සහ ගාස්තුව',
+    'book.places_left_one'   => 'ඉතිරි ස්ථාන {n}',
+    'book.places_left_other' => 'ඉතිරි ස්ථාන {n}',
     'check.busy_find' => 'ඔබේ වෙන්කිරීම සොයමින්…',
     'check.busy_cancel' => 'අවලංගු කරමින්…',
     // "Copy reference" beside the booking reference (includes/appointment_ticket.php)

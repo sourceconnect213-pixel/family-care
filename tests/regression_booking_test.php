@@ -112,6 +112,24 @@ test('online booking, then checking and cancelling it with the reference and pho
     assert_same('cancelled', rows('SELECT status FROM appointments WHERE ref = ?', [$ref])[0]['status']);
 });
 
+test('a second POST with the same token still takes the used-token path', function () use ($demo) {
+    $date = date('Y-m-d', strtotime('+12 days'));
+    $sch = demo_schedule($demo, $date);
+    $c = new Client(start_server());
+    $path = "book.php?schedule={$sch['id']}&date=$date";
+    $form = $c->get($path);
+    $fields = ['csrf' => $form->csrf(), 'schedule' => (string)$sch['id'], 'date' => $date, 'patient_name' => 'Twice Patient',
+        'phone' => '0779876543', 'nic' => '', 'age' => '', 'gender' => '', 'notes' => '', 'agree' => '1'];
+    $review = $c->post($path, $fields + ['action' => 'review']);
+    assert_true((bool)preg_match('/name="token" value="([a-f0-9]{64})"/', $review->body, $tok), 'confirm token on the review page');
+    $first = $c->post($path, $fields + ['token' => $tok[1], 'action' => 'confirm']);
+    assert_same(302, $first->code);
+    $second = $c->post($path, $fields + ['token' => $tok[1], 'action' => 'confirm']);
+    assert_same(302, $second->code);
+    assert_same($first->location, $second->location, 'the second confirm goes to the booking already made');
+    assert_same(1, (int)rows("SELECT COUNT(*) AS n FROM appointments WHERE schedule_id = ? AND appt_date = ? AND phone = '0779876543'", [$sch['id'], $date])[0]['n'], 'one appointment row');
+});
+
 test('check.php says no booking matches for a made-up reference', function () {
     $c = new Client(start_server());
     $page = $c->get('check.php');
