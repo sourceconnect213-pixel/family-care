@@ -513,6 +513,7 @@ async function flowMenu(page, w, c, key) {
     check(await sheet.isHidden(), where, '"Close menu" does not close it');
   } else {
     await press(btn);
+    await page.waitForURL(u => new URL(u).hash === '#menu', { timeout: 2000 }).catch(() => {}); // Enter on a link lands a moment later under load
     check(new URL(page.url()).hash === '#menu', where, 'menu link does not go to #menu');
     check(await sheet.isVisible(), where, 'menu does not open without JavaScript');
     await press(page.locator('#menu .sheet__close'));
