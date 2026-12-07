@@ -503,6 +503,8 @@ $s = [
     'health.empty'          => 'No health checks match your search.',
     'health.empty_hint'     => 'Try another need or a different word.',
     'health.show_all'       => 'Show all',
+    'health.soon'           => 'Health checks are coming soon. Call {phone} to ask about tests.',
+    'health.soon_nophone'   => 'Health checks are coming soon. Please ask at the hospital about tests.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

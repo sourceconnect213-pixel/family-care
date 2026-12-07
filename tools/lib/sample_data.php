@@ -55,7 +55,6 @@ function seed_sample_photos(PDO $pdo): void
     $add->execute(['video_link', 'A short tour (sample video)', 'A placeholder video until the hospital adds its own.', null, 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'aqz-KE-bpKQ', ++$n, date('Y-m-d H:i:s')]);
 }
 
-/** @return array{demo_doctor_id:int, admin:array, staff:array, doctor:array} */
 /** Six sample health checks (name, price, tag, report hours, tests one per line) for the preview and the tests */
 function seed_sample_packages(PDO $pdo): void
 {
@@ -70,6 +69,7 @@ function seed_sample_packages(PDO $pdo): void
     ] as $i => [$name, $price, $tests, $note, $hours, $tag]) $st->execute([$name, $price, $tests, $note, $hours, $tag, $i + 1]);
 }
 
+/** @return array{demo_doctor_id:int, admin:array, staff:array, doctor:array} */
 function seed_sample_data(PDO $pdo): array
 {
     // Sample data includes a main admin with a published password: it must never reach a real database

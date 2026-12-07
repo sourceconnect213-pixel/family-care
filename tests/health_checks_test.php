@@ -100,7 +100,7 @@ test('no match shows the empty state with a Show all link', function () use ($pu
 test('en and si strings exist for every key the page uses', function () {
     $keys = ['nav.health', 'health.title', 'health.lead', 'health.search_label', 'health.search_hint', 'health.search', 'health.filters', 'health.all',
         'health.call', 'health.report_link', 'health.empty', 'health.empty_hint', 'health.show_all', 'health.tests_one', 'health.tests_other',
-        'health.report_one', 'health.report_other', 'health.count_one', 'health.count_other'];
+        'health.report_one', 'health.report_other', 'health.soon', 'health.soon_nophone', 'health.count_one', 'health.count_other'];
     foreach (PACKAGE_TAGS as $t) $keys[] = "health.tag_$t";
     $en = require dirname(__DIR__) . '/includes/lang/en.php';
     $si = require dirname(__DIR__) . '/includes/lang/si.php';
@@ -113,4 +113,28 @@ test('en and si strings exist for every key the page uses', function () {
 test('the Sinhala page renders with the Sinhala title', function () use ($pub) {
     $si = require dirname(__DIR__) . '/includes/lang/si.php';
     assert_contains($pub->get('health-checks.php?lang=si')->body, htmlspecialchars($si['health.title'], ENT_QUOTES));
+});
+
+test('LIKE wildcards in the search are plain characters', function () use ($base) {
+    $pub = new Client($base); // the shared client now holds the si cookie
+    foreach (['%', '_'] as $q) assert_contains($pub->get('health-checks.php?q=' . urlencode($q))->body, 'No health checks match');
+});
+
+test('admin refuses prices that are not plain money amounts', function () use ($admin, $good, $count) {
+    $n = $count();
+    foreach (['1e999', '1e3', '123456789', '1.234'] as $price) {
+        pkg_post($admin, ['price' => $price] + $good);
+        assert_same($n, $count(), $price);
+    }
+});
+
+test('with no packages at all the page says they are coming soon, without search, chips or count', function () use ($base) {
+    $pub = new Client($base);
+    db()->exec('DELETE FROM packages');
+    $b = $pub->get('health-checks.php')->body;
+    assert_contains($b, 'coming soon');
+    assert_not_contains($b, 'type="search"');
+    assert_not_contains($b, 'class="chip"');
+    assert_not_contains($b, '0 health checks');
+    assert_not_contains($b, 'No health checks match');
 });

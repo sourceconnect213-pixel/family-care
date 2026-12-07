@@ -25,7 +25,7 @@ if (is_post()) {
     $hours = trim((string)($_POST['report_hours'] ?? ''));
     $tag = trim((string)($_POST['tag'] ?? ''));
     if ($name === '') { flash('error', 'Enter a name.'); redirect($back); }
-    if (!is_numeric($price) || (float)$price < 0) { flash('error', 'The price must be a number, 0 or more.'); redirect($back); }
+    if (!preg_match('/^\d{1,8}(\.\d{1,2})?$/', $price)) { flash('error', 'The price must be a number, 0 or more.'); redirect($back); }
     if ($hours !== '' && (!ctype_digit($hours) || (int)$hours < 1 || (int)$hours > 720)) { flash('error', 'Report time must be empty or 1 to 720 hours.'); redirect($back); }
     if ($tag !== '' && !in_array($tag, PACKAGE_TAGS, true)) { flash('error', 'Choose a tag from the list.'); redirect($back); }
     $vals = [$name, (float)$price, trim((string)($_POST['tests'] ?? '')), trim((string)($_POST['note'] ?? '')), $hours === '' ? null : (int)$hours,

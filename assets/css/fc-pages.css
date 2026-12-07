@@ -1105,7 +1105,7 @@ video.media-tile__media { object-fit: contain; }
   background: var(--paper);
   overflow-wrap: anywhere;
 }
-.hc-card:hover, .hc-card:focus-within { box-shadow: var(--shadow-raise); }
+.hc-card:focus-within { box-shadow: var(--shadow-raise); }
 .hc-card__name { margin: 0; font-size: var(--t-h3); }
 .hc-card__price { margin: 0; font-size: var(--t-h3); font-weight: 700; }
 .hc-card__badge { align-self: flex-start; margin: 0; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--mist); font-size: var(--t-small); font-weight: 700; }

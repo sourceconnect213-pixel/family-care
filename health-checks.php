@@ -8,6 +8,7 @@ require __DIR__ . '/includes/functions.php';
 $tag = in_array($_GET['tag'] ?? '', PACKAGE_TAGS, true) ? $_GET['tag'] : '';
 $q = trim(input_str($_GET, 'q'));
 $list = health_packages($tag, $q);
+$soon = !$list && $tag === '' && $q === ''; // nothing published yet: no search, chips or count
 $phone = setting('phone');
 
 /** health-checks.php with the given tag (and the current search) */
@@ -26,6 +27,9 @@ require __DIR__ . '/includes/header.php';
     <h1 id="hc-title"><?= e(t('health.title')) ?></h1>
     <p class="lead"><?= e(t_phone('health.lead', $phone)) ?></p>
 
+    <?php if ($soon): ?>
+      <div class="dir-empty"><p class="dir-empty__title"><?= e(t_phone("health.soon", $phone)) ?></p></div>
+    <?php else: ?>
     <form class="home-search dir-search" action="<?= e(base_url('health-checks.php')) ?>" method="get" role="search">
       <label class="sr-only" for="hc-q"><?= e(t('health.search_label')) ?></label>
       <?= icon('search') ?>
@@ -72,6 +76,7 @@ require __DIR__ . '/includes/header.php';
         </li>
       <?php endforeach; ?>
     </ul>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
 </section>
