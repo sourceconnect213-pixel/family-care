@@ -567,6 +567,31 @@ async function dialIntro() {
 }
 
 /**
+ * The dial on the hospital's clock (v3 Task 3 fix): in a browser set to London and a fixed clock, the hand and readout follow
+ * the data-tz zone (Colombo), not the visitor's; a page from another Colombo day hides them. No ticking is needed.
+ */
+async function dialClock() {
+  const url = new URL('index.php', audit.base).href;
+  const ctx = await audit.newContext({ lang: 'en', vp: 'phone', js: true }, { timezoneId: 'Europe/London', reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  const date = await page.getAttribute('.dial', 'data-date');
+  const at = async iso => {
+    await page.clock.setFixedTime(new Date(iso));
+    await page.reload({ waitUntil: 'load' });
+    return page.evaluate(() => ({ hand: document.querySelector('.dial__hand').getAttribute('transform'), vis: document.querySelector('.dial__hand').getAttribute('visibility'), time: document.querySelector('.dial__time').textContent, tvis: document.querySelector('.dial__time').getAttribute('visibility') }));
+  };
+  let s = await at(`${date}T14:30:00+05:30`); // 09:00 in London
+  check(s.hand === 'rotate(217.5 160 160)' && s.time === '2.30 pm' && !s.vis, 'dial clock', `Colombo 14:30 gave ${JSON.stringify(s)}`);
+  s = await at(`${date}T00:05:00+05:30`);
+  check(s.hand === 'rotate(1.25 160 160)' && s.time === '12.05 am', 'dial clock', `Colombo 00:05 gave ${JSON.stringify(s)}`);
+  s = await at(new Date(new Date(`${date}T12:00:00+05:30`).getTime() + 86400000).toISOString());
+  check(s.vis === 'hidden' && s.tvis === 'hidden', 'dial clock', `a page from another day still shows its hand: ${JSON.stringify(s)}`);
+  await ctx.close();
+  console.log('flow dial clock');
+}
+
+/**
  * Booking taps (signature Task 5) on a phone: (a) a date chip moves the strip's indicator (a transform change) and still
  * goes to that date; (b) "Places and fee" opens with a tap, Enter and Space; (c) Confirm booking turns busy (aria-busy,
  * disabled, the pulse dot) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
@@ -842,6 +867,7 @@ async function jsWeight(list) {
     if (ONLY.has('flows')) {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
+      try { await dialClock(); } catch (e) { fail('dial clock', `stopped: ${e.message.split('\n')[0]}`); }
       try { await dialIntro(); } catch (e) { fail('dial', `stopped: ${e.message.split('\n')[0]}`); }
       try { await homeSections(); } catch (e) { fail('home sections', `stopped: ${e.message.split('\n')[0]}`); }
       try { await tokenBoard(); } catch (e) { fail('token board', `stopped: ${e.message.split('\n')[0]}`); }

@@ -5,9 +5,9 @@
 
 /* ==========================================================================
    Home (index.php): spec §4.4, §4.5, §6, §8a.
-   Phones: headline and search, the live token board (the first section on the page), then the actions.
-   From 64rem the board takes a right-hand column beside the headline and actions. The board is the one dark,
-   bold thing on the page; everything else stays light, left-aligned and bordered. The home photo is in About.
+   The night hero: headline and search, with the 24-hour dial (right from 64rem, below the search on phones).
+   Directly under it (.home-today) the live token board (the first section in main) and the three patient jobs.
+   The home photo is in About.
    ========================================================================== */
 
 /* ---------- Hero ---------- */
@@ -129,7 +129,7 @@
 .dial__ring { fill: none; stroke: var(--line); stroke-opacity: .35; stroke-width: 1; }
 .dial__tick { stroke: var(--line); stroke-opacity: .55; stroke-width: 1; }
 .dial__tick--major { stroke-opacity: 1; stroke-width: 2; }
-.dial__hour { fill: var(--line); font: 600 9px/1 var(--font); font-variant-numeric: tabular-nums; }
+.dial__hour { fill: var(--line); font: 600 11px/1 var(--font); font-variant-numeric: tabular-nums; }
 .dial__opd { fill: none; stroke: var(--green); stroke-width: 8; }
 .dial__track { fill: none; stroke: var(--paper); stroke-opacity: .12; stroke-width: 12; }
 .dial__arc { fill: none; stroke: var(--amber); stroke-width: 12; stroke-linecap: butt; }
@@ -137,6 +137,9 @@
 .dial__hand circle { fill: var(--paper); stroke: none; }
 .dial__time { fill: var(--paper); font: 800 30px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: var(--track-head); }
 .dial__time:lang(si) { font-size: 24px; }
+.dial__all { margin-top: var(--s3); color: var(--paper); font-size: var(--t-small); }
+.dial__all summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 700; }
+.dial__all ul { margin: 0; padding: 0 0 var(--s2) var(--s4); }
 .dial__count { fill: var(--line); font: 600 11px/1 var(--font); }
 @media screen and (prefers-reduced-motion: no-preference) {
   .dial.is-intro .dial__hand { transform-box: view-box; transform-origin: 160px 160px; } /* only while it sweeps: the markup's own rotate(a 160 160) is the final state */

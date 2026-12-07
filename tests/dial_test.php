@@ -100,7 +100,7 @@ test('dial_data: the demo clinic today, in start order, an overnight session cli
     $d = dial_data($t);
     assert_same('10:00', $d['now']);
     assert_same(true, $d['opd']);
-    assert_true(in_array(['doctor' => 'Demo doctor (preview only)', 'from' => '16:00', 'to' => '19:00'], $d['sessions'], true), 'demo clinic');
+    assert_true(count(array_filter($d['sessions'], fn($s) => $s['doctor'] === 'Demo doctor (preview only)' && $s['from'] === '16:00' && $s['to'] === '19:00' && $s['specialty'] !== '')) === 1, 'demo clinic');
     assert_same(0, count(array_filter($d['sessions'], fn($s) => $s['doctor'] === 'Dr. V.P. Gamage')), 'OPD shifts are not specialist sessions');
     $from = array_column($d['sessions'], 'from');
     $sorted = $from;
@@ -119,4 +119,22 @@ test('dial strings exist in English and Sinhala, and the label is never empty', 
     }
     dial_lang('si');
     assert_contains(dial_svg($day), 'අද වෛද්‍යවරුන් 2');
+});
+
+test('dial_list shows every session of the day in plain text, an ended one too; arcs carry a title', function () {
+    dial_lang('en');
+    $data = ['now' => '23:00', 'opd' => true, 'count' => 1, 'sessions' => [['doctor' => 'Dr. A', 'specialty' => 'Dentist', 'from' => '08:00', 'to' => '10:00']]];
+    $list = dial_list($data);
+    assert_contains($list, 'Dr. A, Dentist, 8.00 am to 10.00 am');
+    assert_not_contains($list, 'hidden');
+    assert_contains(dial_svg($data), '<title>Dr. A, Dentist, 8.00 am to 10.00 am</title>');
+    assert_same('', dial_list(['sessions' => []]));
+});
+
+test('dial: "1 doctor today" in the singular; the page carries its zone and date for the preview clock', function () {
+    dial_lang('en');
+    assert_contains(dial_svg(['now' => '03:00', 'opd' => true, 'count' => 1, 'sessions' => []]), '1 doctor today');
+    $a = dial_attrs(time());
+    assert_contains($a, 'data-tz="Asia/Colombo"');
+    assert_contains($a, 'data-date="' . date('Y-m-d') . '"');
 });

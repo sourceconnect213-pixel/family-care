@@ -635,12 +635,34 @@ document.addEventListener('DOMContentLoaded', function () {
     .onfinish = function () { layer.remove(); el.classList.remove('is-flipping'); };
 });
 
+// A static copy of the site (the preview) was built hours ago: put the dial's hand and readout on the hospital's clock
+// (data-tz, never the visitor's zone). A page from another day hides them instead of claiming to be now; without Intl
+// the server's values stay.
+function clock(dial, hand) {
+  try {
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: dial.getAttribute('data-tz'), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var time = dial.querySelector('.dial__time');
+    if (p.year + '-' + p.month + '-' + p.day !== dial.getAttribute('data-date')) {
+      hand.setAttribute('visibility', 'hidden');
+      if (time) time.setAttribute('visibility', 'hidden');
+      return;
+    }
+    var h = +p.hour, m = +p.minute, h12 = h % 12 || 12, mm = (m < 10 ? '0' : '') + m;
+    var word = dial.getAttribute(h < 12 ? 'data-am' : 'data-pm');
+    hand.setAttribute('transform', 'rotate(' + ((h * 60 + m) / 4) + ' 160 160)');
+    if (time) time.textContent = dial.getAttribute('data-lang') === 'si' ? word + ' ' + h12 + '.' + mm : h12 + '.' + mm + ' ' + word;
+  } catch (e) { /* no Intl or an unknown zone: keep the server's time */ }
+}
+
 // The home dial (includes/dial.php) draws itself in once per page load: CSS draws the arcs (.is-intro, 900 ms), the hand
 // sweeps from 0 to its angle over 1200 ms. The markup is already the final state; with reduced motion or no Web
 // Animations nothing is added, so the dial just shows.
 document.addEventListener('DOMContentLoaded', function () {
   var dial = document.querySelector('.dial');
   var hand = dial && dial.querySelector('.dial__hand');
+  if (hand) clock(dial, hand);
   if (!hand || !hand.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   var angle = (/rotate\(([\d.]+)/.exec(hand.getAttribute('transform')) || [])[1];
   if (!angle) return;

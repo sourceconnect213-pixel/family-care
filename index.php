@@ -58,7 +58,8 @@ require __DIR__ . '/includes/header.php';
       </form>
     </div>
 
-    <div class="dial home-hero__dial"><?= dial_svg(dial_data(time())) ?></div>
+    <?php $dial = dial_data(time()); ?>
+    <div class="dial home-hero__dial"<?= dial_attrs(time()) ?>><?= dial_svg($dial) ?><?= dial_list($dial) ?></div>
   </div>
 </div>
 

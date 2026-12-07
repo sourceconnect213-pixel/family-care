@@ -476,7 +476,7 @@ test('home: the hero has no photo; the home photo shows in the About band, ahead
     set_setting('about_image_alt', 'Our nurses at the counter');
     try {
         $x = $home();
-        assert_same(0, $x->query('//*[' . has_class('home-hero') . ']//img')->length, 'no photo in the hero');
+        assert_same(0, $x->query('//*[' . has_class('home-hero') . ' or ' . has_class('home-today') . ']//img')->length, 'no photo in the hero or the board strip');
         $imgs = $x->query('//*[' . has_class('home-about__media') . ']//img');
         assert_same(1, $imgs->length, 'one photo in About');
         $img = $imgs->item(0);
