@@ -408,6 +408,20 @@ async function bookingTaps() {
     const moved = await page.evaluate(() => sessionStorage.getItem('chip-move'));
     check(/translate/.test(before) && moved && moved !== before, where, `the indicator did not move: ${before} -> ${moved}`);
     check(await page.locator('.date-chips a.date-chip').nth(1).getAttribute('aria-current') === 'date', where, 'the tapped date is not chosen after the page loads');
+    // Back from the back/forward cache (Playwright turns that cache off, so as in holdPosts: tap a date with its navigation held,
+    // then the pageshow Back gives): the indicator and aria-current return to the day the page shows sessions for
+    const back = await page.evaluate(() => {
+      const strip = document.querySelector('.date-chips');
+      const block = strip.querySelector('.date-chips__indicator');
+      const at = block.style.transform;
+      window.addEventListener('click', e => e.preventDefault(), { capture: true, once: true });
+      strip.querySelector('a.date-chip').click();
+      const tapped = strip.querySelector('a.date-chip').getAttribute('aria-current');
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      const chosen = strip.querySelectorAll('[aria-current="date"]');
+      return { tapped, at, now: block.style.transform, ok: chosen.length === 1 && chosen[0] === strip.querySelectorAll('a.date-chip')[1] };
+    });
+    check(back.tapped === 'date' && back.ok && back.now === back.at, where, `after Back the strip does not show the rendered date: ${JSON.stringify(back)}`);
   }
 
   // (b) the details toggle: tap, Enter, Space

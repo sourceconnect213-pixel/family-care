@@ -278,8 +278,17 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!current()) return;
     strip.insertBefore(block, strip.firstChild);
     strip.classList.add('is-sliding');
-    place(current(), false);
+    var rendered = current(); // the day the sessions below are for
+    place(rendered, false);
     window.addEventListener('load', function () { place(current(), false); }); // fonts may have moved the chips
+    // Back from the back/forward cache: the tapped chip is still marked, but the sessions are the rendered day's
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      var was = current();
+      if (was) was.removeAttribute('aria-current');
+      rendered.setAttribute('aria-current', 'date');
+      place(rendered, false);
+    });
     window.addEventListener('resize', function () { place(current(), false); });
     strip.addEventListener('click', function (e) {
       var chip = e.target.closest('a.date-chip');
