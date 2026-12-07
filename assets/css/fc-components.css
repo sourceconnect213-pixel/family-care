@@ -588,3 +588,11 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   .site-header { position: static; box-shadow: none; margin: 0; }
   .has-bottom-bar { padding-bottom: 0; }
 }
+
+/* v3 Task 11: call-us / call-me-back strip, above the footer on every public page */
+.callback-strip { background: var(--mist); padding-block: var(--s5); }
+.callback-strip__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s4); }
+.callback-strip__text { margin: 0; font-weight: 700; max-width: 40rem; }
+.callback-strip__fields { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.callback-strip__field input { min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; min-width: 14rem; }
+@media print { .callback-strip { display: none; } }

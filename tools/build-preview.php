@@ -73,6 +73,7 @@ function map_url(string $path): ?string
         'opd.php'                => 'opd.html',
         'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
         'careers.php'            => 'careers.html',
+        'callback.php'           => 'index.html', // the strip's form: the preview alert stops the submit, the action only has to resolve
         'gallery.php'            => 'gallery.html',
         'contact.php'            => 'contact.html',
         'academy.php'            => 'academy.html',
