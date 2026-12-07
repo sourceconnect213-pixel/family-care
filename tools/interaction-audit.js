@@ -525,6 +525,8 @@ async function flowMenu(page, w, c, key) {
   await btn.click();
   const link = page.locator('#menu .sheet__links a[href*="timetable.php"]');
   await Promise.all([page.waitForURL(/timetable\.php/), link.click()]);
+  await page.waitForLoadState('load');
+  await page.locator('#menu').waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {}); // the new document may land a moment later under load
   check(await page.locator('#menu').isHidden(), where, 'menu still open on the next page');
   await clean(page, w, where);
 }
