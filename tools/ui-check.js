@@ -14,7 +14,7 @@
  *   flows    the menu with JavaScript (aria-expanded, Escape closes, focus kept inside and given back) and without it
  *            (#menu through :target); with JavaScript off, a whole booking and a doctor search; the doctors filter
  *            (a <ul> of rows at 320 px that slide into place, instantly under reduced motion); booking taps (date strip,
- *            session details, inline checks, summary bar, Confirm progress).
+ *            session details, inline checks, summary bar, Confirm progress, the token ticket and its print).
  * Exit code 1 on any failure, one line per failure. --quick checks one page of each address shape.
  *
  * The browser, page and flow helpers are shared with tools/interaction-audit.js (ruling R21), which this file requires.
@@ -359,7 +359,8 @@ async function doctorsFlip() {
  * Booking taps (signature Task 5) on a phone: (a) a date chip moves the strip's indicator (a transform change) and still
  * goes to that date; (b) "Places and fee" opens with a tap, Enter and Space; (c) Confirm booking turns busy (aria-busy,
  * disabled, the pulse dot) and posts once; (d) the summary bar slides in with translateY, and not at all under reduced
- * motion; (e) leaving the name empty shows the server's own message under it.
+ * motion; (e) leaving the name empty shows the server's own message under it; (f) the token ticket flips its number in
+ * once after booking (not on reload, not under reduced motion), its perforation is aria-hidden, and print shows the number.
  */
 async function bookingTaps() {
   const where = 'booking taps';
@@ -369,8 +370,23 @@ async function bookingTaps() {
       if (e.target.matches && e.target.matches('.bottom-bar--summary')) window.__bar.push(e.propertyName + ' ' + e.target.getAnimations().map(a => a.effect.getKeyframes().map(k => k.transform).join(' > ')).join(' | '));
     }, true);
   });
+  // Every Web Animation on the ticket's flip halves is counted (window.__flips)
+  const watchFlip = ctx => ctx.addInitScript(() => {
+    window.__flips = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function () { if (this.closest('.token-flip')) window.__flips++; return animate.apply(this, arguments); };
+  });
+  // The ticket as it shows now: the real number, whether it is hidden, the flip layer, the decorative perforation
+  const ticket = p => p.evaluate(() => {
+    const n = document.querySelector('.ticket__number .token-num');
+    const cs = n && getComputedStyle(n);
+    return n && { text: n.firstChild.textContent.trim(), to: n.getAttribute('data-to'), flip: n.hasAttribute('data-flip'), color: cs.color,
+      shown: cs.display !== 'none' && cs.visibility !== 'hidden' && n.getBoundingClientRect().height > 0, layer: !!document.querySelector('.token-flip'),
+      flips: window.__flips, perf: document.querySelectorAll('.ticket__perf[aria-hidden="true"]').length === 1 };
+  });
   const ctx = await audit.newContext({ lang: 'en', vp: 'phone', js: true });
   await watchBar(ctx);
+  await watchFlip(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   await page.goto(new URL('doctors.php', audit.base).href);
@@ -441,17 +457,36 @@ async function bookingTaps() {
   const busy = JSON.parse(await page.evaluate(() => sessionStorage.getItem('confirm-busy')) || 'null');
   check(busy && busy.busy === 'true' && busy.disabled && busy.pulse, where, `Confirm booking while sending: ${JSON.stringify(busy)}`);
   check(posts === 1, where, `${posts} posts for one Confirm booking`);
+
+  // (f) the token ticket: right after booking the number flips in once (two halves); a reload shows it at once; print shows it in ink
+  let tk = await ticket(page);
+  check(tk && tk.flip && tk.flips === 2 && tk.text === tk.to && tk.perf, where, `the new ticket did not flip in, or the perforation is not aria-hidden: ${JSON.stringify(tk)}`);
+  await page.reload();
+  tk = await ticket(page);
+  check(tk && !tk.flip && tk.flips === 0 && !tk.layer && tk.shown && tk.color !== 'rgba(0, 0, 0, 0)', where, `a reload flips the number again or hides it: ${JSON.stringify(tk)}`);
+  await page.emulateMedia({ media: 'print' });
+  tk = await ticket(page);
+  check(tk && tk.shown && tk.color === 'rgb(15, 37, 87)', where, `printing hides the number or leaves it amber on paper: ${JSON.stringify(tk)}`);
   await ctx.close();
 
   // (d) reduced motion: the bar is simply there
   const still = await audit.newContext({ lang: 'en', vp: 'phone', js: true }, { reducedMotion: 'reduce' });
   await watchBar(still);
+  await watchFlip(still);
   const p2 = await still.newPage();
   await p2.goto(new URL(`book.php?doctor=${id}`, audit.base).href);
   await Promise.all([p2.waitForURL(/book\.php\?schedule=/), p2.locator('.slot[data-expand] .slot__book').first().click()]);
   await p2.waitForLoadState('load');
   const r2 = await p2.evaluate(() => ({ runs: window.__bar, anims: document.querySelector('.bottom-bar--summary').getAnimations().length }));
   check(r2.runs.length === 0 && r2.anims === 0, where, `the summary bar moves under reduced motion: ${JSON.stringify(r2)}`);
+  // (f) a fresh booking under reduced motion: the number is there at once, no flip
+  await p2.locator('#f-patient_name').fill('Still Patient');
+  await p2.locator('#f-phone').fill('07' + String(Date.now() + 1).slice(-8));
+  await p2.locator('#f-agree').check();
+  await Promise.all([p2.waitForSelector('button[value="confirm"]'), p2.locator('button[value="review"]').click()]);
+  await Promise.all([p2.waitForURL(/booking\.php\?ref=/), p2.locator('button[value="confirm"]').click()]);
+  const tk2 = await ticket(p2);
+  check(tk2 && tk2.flip && tk2.flips === 0 && !tk2.layer && tk2.shown && tk2.text === tk2.to && tk2.color !== 'rgba(0, 0, 0, 0)', where, `the ticket number is not shown at once under reduced motion: ${JSON.stringify(tk2)}`);
   await still.close();
   console.log('flow booking taps');
 }

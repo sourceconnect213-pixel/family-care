@@ -3,6 +3,7 @@
  * One booking as a ticket (booking.php, check.php): the appointment number on the stub, then the reference (with
  * "Copy reference", a button only with JavaScript: assets/js/site.js), doctor, date, estimated time and session, patient,
  * and the fees. Prints on its own (see the print rules in fc-pages.css).
+ * The number is a .token-num; with $flip (booking.php, right after booking) it carries data-flip and flips in once.
  * @var array $a appointment row from get_appointment_by_ref()
  */
 $tkDoc = get_doctor((int)$a['doctor_id'], false);
@@ -13,8 +14,9 @@ $tkRange = session_range($a) . (trim((string)$a['room']) !== '' ? ', ' . $a['roo
 <article class="ticket ticket--<?= e($a['status']) ?>" aria-label="<?= e(t('ticket.label', ['ref' => $a['ref']])) ?>">
   <div class="ticket__stub ticket__number">
     <span class="ticket__label"><?= e(t('ticket.number')) ?></span>
-    <strong><?= (int)$a['number'] ?></strong>
+    <strong class="token-num" data-to="<?= (int)$a['number'] ?>"<?= !empty($flip) ? ' data-flip' : '' ?>><?= (int)$a['number'] ?></strong>
     <span class="ticket__status"><?= e(t('ticket.status', ['status' => t('status.' . $a['status'])])) ?></span>
+    <span class="ticket__perf" aria-hidden="true"></span>
   </div>
   <div class="ticket__body">
     <dl class="facts ticket__facts">

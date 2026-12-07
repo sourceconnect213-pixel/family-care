@@ -203,6 +203,7 @@ if ($isPost) {
             $_SESSION['my_refs'][] = $ref;
             $_SESSION['book_done'] = array_slice([$key => ['ref' => $ref, 'name' => $p['name']]] + (array)($_SESSION['book_done'] ?? []), 0, 20, true);
             unset($_SESSION['book_draft']);
+            $_SESSION['ticket_flip'] = $ref; // booking.php flips the number in once, on this redirect only
             redirect('booking.php?ref=' . urlencode($ref) . '&new=1');
         }
         $alert = $res['error'];

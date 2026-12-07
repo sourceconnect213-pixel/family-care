@@ -15,6 +15,8 @@ $a = get_appointment_by_ref($ref);
 if (!$a) redirect('check.php');
 
 $new = !empty($_GET['new']);
+$flip = ($_SESSION['ticket_flip'] ?? null) === $ref; // set by book.php just before its redirect; a reload shows the number at once
+unset($_SESSION['ticket_flip']);
 $phone = setting('phone');
 // "To cancel, use {link} … or call {phone}.": the placeholders become a link to My booking and a tap-to-call number
 $cancelNote = preg_replace_callback('/\{(link|phone)\}|[^{]+|\{/u', fn($m) => match ($m[1] ?? '') {

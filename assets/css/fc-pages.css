@@ -552,8 +552,8 @@
 
 /* ==========================================================================
    Confirmation (booking.php) and My booking (check.php): the booking as a ticket.
-   The ticket is the page's one bold thing: an ink-ruled slip whose stub carries the appointment number in large
-   tabular figures, torn off along a dashed line with a notch at each end, like the number slips at the counter.
+   The ticket is the page's one bold thing: an ink-ruled slip whose night stub carries the appointment number in large
+   amber tabular figures, torn off along a dashed line with a notch at each end, like the number slips at the counter.
    ========================================================================== */
 .confirm__wrap > * { max-width: 48rem; }
 .confirm__head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3); }
@@ -574,23 +574,29 @@
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1);
   padding: var(--s5) var(--s4);
-  border-bottom: 2px dashed var(--ink);
   border-radius: calc(var(--r-lg) - 2px) calc(var(--r-lg) - 2px) 0 0;
-  background: var(--wash);
+  background: var(--night); color: var(--paper);
   text-align: center;
 }
-/* The notches: paper circles centred on the ticket's edge at the tear line, clipped to the half inside the ticket */
-.ticket__stub::before, .ticket__stub::after {
-  content: ""; position: absolute; bottom: calc(var(--notch) / -2 - 1px);
-  width: var(--notch); height: var(--notch);
-  border: 2px solid var(--ink); border-radius: 50%;
-  background: var(--paper);
+/* The perforation (decorative, aria-hidden): a strip centred on the tear line, with a half-circle notch bitten out of
+   each edge of the ticket (radial gradients centred on the outer border) and a dashed ink rule just inside the body */
+.ticket__perf {
+  position: absolute; left: -2px; right: -2px; bottom: calc(var(--notch) / -2); height: var(--notch);
+  --bite: var(--paper) calc(var(--notch) / 2 - 2px), var(--ink) 0 calc(var(--notch) / 2), transparent 0;
+  background:
+    radial-gradient(circle at 0 50%, var(--bite)),
+    radial-gradient(circle at 100% 50%, var(--bite)),
+    repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 0 14px) 50% calc(var(--notch) / 2 + 2px) / calc(100% - var(--notch) - 8px) 2px no-repeat;
+  pointer-events: none;
 }
-.ticket__stub::before { left: calc(var(--notch) / -2 - 1px); clip-path: inset(0 0 0 calc(var(--notch) / 2 - 1px)); }
-.ticket__stub::after { right: calc(var(--notch) / -2 - 1px); clip-path: inset(0 calc(var(--notch) / 2 - 1px) 0 0); }
 .ticket__label { font-weight: 700; }
-.ticket__number strong { font-size: clamp(4.5rem, 3.5rem + 6vw, 6.5rem); font-weight: 800; line-height: max(1, var(--lh-min)); font-variant-numeric: tabular-nums; }
-.ticket__status { color: var(--muted); font-size: var(--t-small); }
+.ticket__number strong { font-size: clamp(4.5rem, 3.5rem + 6vw, 6.5rem); font-weight: 800; line-height: max(1, var(--lh-min)); color: var(--amber); }
+.ticket__status { color: var(--line); font-size: var(--t-small); }
+/* The flip (assets/js/site.js): two halves of the number in a layer over the real one, which keeps its box */
+.token-num.is-flipping { color: transparent; }
+.token-flip { position: absolute; inset: 0; perspective: 30rem; }
+.token-flip > span { position: absolute; inset: 0; clip-path: inset(0 0 50% 0); }
+.token-flip > span + span { clip-path: inset(50% 0 0 0); }
 .ticket__body { min-width: 0; padding: var(--s4) var(--s4) var(--s5); }
 .ticket__facts > div:first-child { padding-top: 0; }
 .ticket__ref dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
@@ -600,15 +606,22 @@
 .ticket__copy.is-done .icon { display: inline-block; color: var(--green); }
 @media (min-width: 40rem) {
   .ticket { grid-template-columns: 13rem minmax(0, 1fr); }
-  .ticket__stub { border-bottom: 0; border-right: 2px dashed var(--ink); border-radius: calc(var(--r-lg) - 2px) 0 0 calc(var(--r-lg) - 2px); }
-  .ticket__stub::before, .ticket__stub::after { left: auto; right: calc(var(--notch) / -2 - 1px); }
-  .ticket__stub::before { top: calc(var(--notch) / -2 - 1px); bottom: auto; clip-path: inset(calc(var(--notch) / 2 - 1px) 0 0 0); }
-  .ticket__stub::after { bottom: calc(var(--notch) / -2 - 1px); clip-path: inset(0 0 calc(var(--notch) / 2 - 1px) 0); }
+  .ticket__stub { border-radius: calc(var(--r-lg) - 2px) 0 0 calc(var(--r-lg) - 2px); }
+  .ticket__perf {
+    top: -2px; bottom: -2px; left: auto; right: calc(var(--notch) / -2); width: var(--notch); height: auto;
+    background:
+      radial-gradient(circle at 50% 0, var(--bite)),
+      radial-gradient(circle at 50% 100%, var(--bite)),
+      repeating-linear-gradient(180deg, var(--ink) 0 8px, transparent 0 14px) calc(var(--notch) / 2 + 2px) 50% / 2px calc(100% - var(--notch) - 8px) no-repeat;
+  }
   .ticket__body { padding: var(--s5); }
 }
 /* A cancelled (or past) booking: the number is struck through and the ink goes quiet */
 .ticket--cancelled, .ticket--no_show { border-color: var(--muted); }
-.ticket--cancelled .ticket__stub, .ticket--no_show .ticket__stub { border-color: var(--muted); background: var(--paper); }
+.ticket--cancelled .ticket__stub, .ticket--no_show .ticket__stub { background: var(--paper); color: var(--ink); }
+.ticket--cancelled .ticket__status, .ticket--no_show .ticket__status { color: var(--muted); }
+.ticket--no_show .ticket__number strong { color: var(--ink); }
+.ticket--cancelled .ticket__perf, .ticket--no_show .ticket__perf { --ink: var(--muted); }
 .ticket--cancelled .ticket__number strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 4px; }
 .ticket--cancelled .ticket__status { color: var(--ink); font-weight: 700; }
 
@@ -642,6 +655,11 @@
   .book .steps, .crumbs, .confirm__actions, .confirm__hint, .confirm__home, .my-booking__links, .cancel-ask, .ticket__copy { display: none !important; }
   .section { padding-block: var(--s4); }
   .ticket { break-inside: avoid; }
+  /* Backgrounds do not print: the stub turns to paper, so the number and its text go to ink */
+  .ticket__stub, .ticket__number strong, .ticket__status { background: none; color: var(--ink) !important; }
+  .ticket__perf { print-color-adjust: exact; } /* the tear line prints, though backgrounds do not */
+  .token-flip { display: none; }
+  .token-num.is-flipping { color: var(--ink) !important; }
 }
 
 /* ==========================================================================

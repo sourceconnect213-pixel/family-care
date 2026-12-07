@@ -575,6 +575,23 @@ test('the confirmation shows the number, reference, estimated time, fees, Add to
     assert_contains($r->body, 'data-print');
 });
 
+test('ticket: number as plain text, add-to-calendar and my booking links', function () use ($base, $demo) {
+    $d = day(18);
+    $s = sched($demo, $d);
+    $c = new Client($base);
+    $done = confirm($c, confirm_fields(review($c, (int)$s['id'], $d)->body));
+    $ref = ref_from($done->location);
+    $r = $c->get((string)$done->location); // reached right after booking: the number flips in once
+    assert_contains($r->body, 'class="ticket ');
+    assert_contains($r->body, '<strong class="token-num" data-to="1" data-flip>1</strong>');
+    assert_contains($r->body, 'class="ticket__perf" aria-hidden="true"');
+    assert_contains($r->body, "href=\"ics.php?ref=$ref\"");
+    assert_contains($r->body, "href=\"check.php?ref=$ref\"");
+    $again = $c->get((string)$done->location); // a reload shows the number at once
+    assert_contains($again->body, '<strong class="token-num" data-to="1">1</strong>');
+    assert_not_contains($again->body, 'data-flip');
+});
+
 test('ics.php returns an RFC 5545 calendar for the new booking', function () use ($base, $demo) {
     $d = day(23);
     $s = sched($demo, $d);

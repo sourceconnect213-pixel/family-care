@@ -592,3 +592,24 @@ document.addEventListener('DOMContentLoaded', function () {
       .catch(function () { clearInterval(timer); }); // the static preview has no feed: keep the numbers on the page
   }, 60000);
 });
+
+// The ticket's number (includes/appointment_ticket.php) flips in once when booking.php is reached right after booking
+// (data-flip, set by the server only on that redirect): the top half falls open, then the bottom half, over --dur-3.
+// The halves are an aria-hidden layer over the real number, which keeps its box and is what a screen reader reads.
+// With reduced motion, or no Web Animations, the number just shows.
+document.addEventListener('DOMContentLoaded', function () {
+  var el = document.querySelector('.token-num[data-flip]');
+  if (!el || !el.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var ms = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-3')) || 320) / 2;
+  var layer = document.createElement('span');
+  layer.className = 'token-flip';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.color = getComputedStyle(el).color;
+  layer.innerHTML = '<span></span><span></span>';
+  layer.firstChild.textContent = layer.lastChild.textContent = el.textContent;
+  el.appendChild(layer);
+  el.classList.add('is-flipping');
+  layer.firstChild.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: ms, easing: 'ease-in' });
+  layer.lastChild.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], { duration: ms, delay: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })
+    .onfinish = function () { layer.remove(); el.classList.remove('is-flipping'); };
+});
