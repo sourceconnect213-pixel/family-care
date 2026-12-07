@@ -224,7 +224,6 @@ test('a department banner loads at once (above the fold); the home photo, now in
     [$hero] = keep(save_photo(upload(make_image('jpg', 1200, 800, '.jpg')), 'site', null, 1600), 'site');
     [$banner] = keep(save_photo(upload(make_image('jpg', 1600, 600, '.jpg')), 'site', null, 1600), 'site');
     db()->prepare("UPDATE settings SET svalue = ? WHERE skey = 'hero_image'")->execute([$hero]);
-    db()->exec("UPDATE settings SET svalue = '' WHERE skey = 'about_image'"); // the home photo stands in for About's own
     $spec = (int)specialties_in_use()[0]['id'];
     db()->prepare('UPDATE specialties SET image = ? WHERE id = ?')->execute([$banner, $spec]);
     $base = start_server();

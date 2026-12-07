@@ -12,11 +12,11 @@ $phone = setting('phone');
 $today = date('Y-m-d');
 $tomorrow = date('Y-m-d', strtotime('tomorrow'));
 
-// Photos (§8a): the board leads the hero, so the home photo moves to About (signature spec §4) when About has
-// no photo of its own; with neither, About shows the logo on a wash panel
+// Photos (§8a): the board leads the hero, so the home photo moves to About (signature spec §4) and wins over
+// About's own photo, which shows only when there is no home photo; with neither, About shows the logo on a wash panel
 $aboutSizes = '(min-width: 64rem) 32rem, calc(100vw - 2rem)';
-$aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), $aboutSizes)
-    ?: photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $aboutSizes);
+$aboutPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $aboutSizes)
+    ?: photo_img(setting('about_image'), 'site', setting('about_image_alt'), $aboutSizes);
 
 // Specialists: channelling doctors (walk-in OPD doctors are on the board), with their next open session
 $specById = array_column(specialties(), null, 'id');

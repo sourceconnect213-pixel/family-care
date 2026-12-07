@@ -456,22 +456,24 @@ test('home: no invented numbers; doctors and specialties are counted, and the OP
     assert_contains($items[2], '24 hours');
 });
 
-test('home: the hero has no photo; a home photo shows in the About band when there is no about photo', function () use ($home, &$photos) {
+test('home: the hero has no photo; the home photo shows in the About band, ahead of the About photo', function () use ($home, &$photos) {
     assert_same(0, $home()->query('//*[' . has_class('home-photo') . ']')->length);
     set_setting('hero_image', site_photo($photos));
     set_setting('hero_image_alt', 'The front of the hospital');
+    set_setting('about_image', site_photo($photos));
+    set_setting('about_image_alt', 'Our nurses at the counter');
     try {
         $x = $home();
         assert_same(0, $x->query('//*[' . has_class('home-hero') . ']//img')->length, 'no photo in the hero');
-        $img = $x->query('//*[' . has_class('home-about__media') . ']//img')->item(0);
-        assert_true($img !== null, 'photo');
-        assert_same('The front of the hospital', $img->getAttribute('alt'));
+        $imgs = $x->query('//*[' . has_class('home-about__media') . ']//img');
+        assert_same(1, $imgs->length, 'one photo in About');
+        $img = $imgs->item(0);
+        assert_same('The front of the hospital', $img->getAttribute('alt'), 'the uploaded home photo wins over the About photo');
         assert_contains($img->getAttribute('srcset'), '_600.jpg 600w');
         assert_same('1200', $img->getAttribute('width'));
         assert_same('800', $img->getAttribute('height'));
     } finally {
-        set_setting('hero_image', '');
-        set_setting('hero_image_alt', '');
+        foreach (['hero_image', 'hero_image_alt', 'about_image', 'about_image_alt'] as $k) set_setting($k, '');
     }
 });
 

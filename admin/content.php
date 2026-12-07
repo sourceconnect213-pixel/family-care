@@ -42,7 +42,7 @@ admin_header('Website: home page', 'content');
     <h2>Photos</h2>
     <p class="muted">Use your own photos of the hospital, staff or patients (with their permission). Wide photos work best: at least 1600 pixels across, under 5 MB.</p>
     <div class="grid-form">
-      <?php foreach (['hero_image' => 'Home page photo (shows beside "About us" when that has no photo of its own)', 'about_image' => 'Photo beside "About us"'] as $k => $label): $url = site_image_url(setting($k)); ?>
+      <?php foreach (['hero_image' => 'Home page photo (shows beside "About us")', 'about_image' => 'Photo beside "About us" (shows only when there is no home page photo)'] as $k => $label): $url = site_image_url(setting($k)); ?>
         <div class="span-2 photo-field">
           <?php if ($url): ?><img src="<?= e($url) ?>" alt="" class="thumb"><?php endif; ?>
           <label><?= e($label) ?> <input type="file" name="<?= e($k) ?>" accept="image/jpeg,image/png,image/webp"></label>
