@@ -26,6 +26,7 @@ foreach (pages() as $pg) {
     if ($pg['slug'] !== 'careers') $fcPages[] = ['page.php?slug=' . urlencode($pg['slug']), $pg['title']];
 }
 $fcPages[] = ['services.php', t('nav.services')];
+$fcPages[] = ['gallery.php', t('media.title')];
 $fcPages[] = ['careers.php', t('nav.careers')];
 $fcPages[] = ['academy.php', t('nav.academy', ['short' => setting('academy_short')])];
 $fcPages[] = ['contact.php', t('nav.contact')];

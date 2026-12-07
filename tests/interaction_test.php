@@ -222,6 +222,7 @@ test('the directory script keeps lang in the address it writes (history.replaceS
 
 /* ---------- busy labels and the double-submit guard ---------- */
 
+// (a form that leaves the site, such as a YouTube tile on the home page without JavaScript, sends nothing to us)
 test('every submit button on the public forms says what it is doing while it sends, in the page language', function () use ($base, $demo) {
     foreach (['en', 'si'] as $lang) {
         $c = new Client($base);
@@ -231,7 +232,7 @@ test('every submit button on the public forms says what it is doing while it sen
         $pages[] = "book.php?schedule=$sid&date=$date";
         foreach ($pages as $p) {
             $r = $c->get($p);
-            foreach (xp($r->body)->query('//form[not(@id="doctors-form")]//button[@type="submit"]') as $b) {
+            foreach (xp($r->body)->query('//form[not(@id="doctors-form") and not(starts-with(@action, "https://"))]//button[@type="submit"]') as $b) {
                 assert_true($b->getAttribute('data-busy') !== '', "$p ($lang): \"" . trim($b->textContent) . '" has no busy label');
             }
         }

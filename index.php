@@ -2,7 +2,7 @@
 /**
  * Home page (spec §4.4, §4.5, §6, §8a; signature spec §4, §7.1): the headline and search, the live token board
  * ("Today at Care Hospital", the first section on the page), the patient jobs, then our specialists, services and the IHT Academy, About with
- * real numbers only, the latest health tips, and Find us.
+ * real numbers only, photos and videos (when any are ticked for the home page), the latest health tips, and Find us.
  */
 require __DIR__ . '/includes/functions.php';
 
@@ -33,6 +33,7 @@ $about = get_page('about');
 $aboutFirst = $about ? trim(preg_split('/\n\s*\n/', trim((string)$about['body']))[0] ?? '') : '';
 $courses = db()->query('SELECT title, level, duration FROM courses WHERE active = 1 ORDER BY sort_order, title LIMIT 4')->fetchAll();
 $tips = posts(3);
+$media = media_items(true);
 $mapEmbed = setting('map_embed_url');
 $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $mapEmbed);
 
@@ -154,6 +155,21 @@ require __DIR__ . '/includes/header.php';
     </div>
   </div>
 </section>
+
+<?php if ($media): ?>
+<section class="section" aria-labelledby="media-title">
+  <div class="wrap">
+    <div class="home-head">
+      <h2 id="media-title"><?= e(t('media.title')) ?></h2>
+      <a class="home-head__link" href="<?= e(base_url('gallery.php')) ?>"><?= e(t('media.all')) ?></a>
+    </div>
+    <ul class="media-grid media-grid--band" role="list">
+      <?php foreach ($media as $m) echo media_tile($m); ?>
+    </ul>
+    <?= media_lightbox() ?>
+  </div>
+</section>
+<?php endif; ?>
 
 <?php if ($tips): ?>
 <section class="section section--wash" aria-labelledby="tips-title">

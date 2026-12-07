@@ -24,6 +24,8 @@ if ($mode === 'build') {
         $pdo->exec("UPDATE settings SET svalue = '99' WHERE skey = 'schema_version'");
         db_migrate_v7($pdo);
     }
+    if ($n >= 8) db_migrate_v8($pdo);
+    if ($n >= 9) db_migrate_v9($pdo);
 
     $now = '2026-01-01 10:00:00';
     $adm = $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at' . ($n >= 6 ? ', role' : '') . ') VALUES (?,?,?,?' . ($n >= 6 ? ',?' : '') . ')');

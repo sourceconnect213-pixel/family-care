@@ -60,13 +60,19 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     return [$name, null];
 }
 
-/** memory_limit in bytes (PHP_INT_MAX when unlimited) */
-function photo_memory_limit(): int
+/** A php.ini size ("128M", "2G", "-1") in bytes (PHP_INT_MAX when unlimited) */
+function ini_bytes(string $key): int
 {
-    $v = trim((string)ini_get('memory_limit'));
+    $v = trim((string)ini_get($key));
     if ($v === '' || $v === '-1') return PHP_INT_MAX;
     $n = (int)$v;
     return match (strtolower(substr($v, -1))) { 'g' => $n * 1073741824, 'm' => $n * 1048576, 'k' => $n * 1024, default => $n };
+}
+
+/** memory_limit in bytes (PHP_INT_MAX when unlimited) */
+function photo_memory_limit(): int
+{
+    return ini_bytes('memory_limit');
 }
 
 /** True when GD can decode and scale an image this size without running out of memory (raising the limit once if allowed) */

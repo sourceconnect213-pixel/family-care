@@ -72,6 +72,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 7) db_migrate_v7($pdo);
     if ($version < 8) db_migrate_v8($pdo);
     if ($version < 9) db_migrate_v9($pdo);
+    if ($version < 10) db_migrate_v10($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -610,6 +611,31 @@ function db_migrate_v9(PDO $pdo): void
         $pdo->prepare('UPDATE translations SET si = REPLACE(si, ?, ?)')->execute([$old, $new]);
     }
     $pdo->exec("UPDATE settings SET svalue = '9' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 10: photos and videos the hospital adds (Admin → Photos & videos; gallery.php and the home band).
+ * file: the photo, or the uploaded video; poster: an uploaded video's poster photo; url and video_id: a video link.
+ */
+function db_migrate_v10(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS media (
+        id $auto,
+        kind VARCHAR(12) NOT NULL CHECK (kind IN ('photo', 'video_file', 'video_link')),
+        title VARCHAR(255) NOT NULL DEFAULT '',
+        caption TEXT NULL,
+        file VARCHAR(64) NULL,
+        poster VARCHAR(64) NULL,
+        url VARCHAR(255) NULL,
+        video_id VARCHAR(64) NULL,
+        on_home INT NOT NULL DEFAULT 0,
+        published INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0,
+        created_at VARCHAR(19)
+    )$engine");
+    $pdo->exec("UPDATE settings SET svalue = '10' WHERE skey = 'schema_version'");
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

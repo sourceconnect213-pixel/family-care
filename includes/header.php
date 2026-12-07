@@ -5,7 +5,7 @@
  *
  * Pages set $pageTitle and $active before requiring this file. $active is one of the main pages
  * (home doctors opd services health academy contact), which marks the header link, or a secondary
- * page (timetable news careers check page-<slug>), which marks its link in the menu sheet.
+ * page (timetable news gallery careers check page-<slug>), which marks its link in the menu sheet.
  *
  * The menu works without JavaScript: the menu button is a link to #menu, which shows the sheet
  * through :target; its close link goes to #menu-closed, a fixed point that never scrolls the page.
@@ -36,6 +36,7 @@ foreach (pages(true) as $pg) {
 }
 $fcMore['timetable'] = ['timetable.php', t('nav.timetable')];
 $fcMore['news'] = ['news.php', t('nav.health_tips')];
+$fcMore['gallery'] = ['gallery.php', t('media.title')];
 $fcMore['careers'] = ['careers.php', t('nav.careers')];
 $fcMore['check'] = ['check.php', t('nav.my_booking')];
 ?><!DOCTYPE html>

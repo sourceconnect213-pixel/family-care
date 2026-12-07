@@ -100,6 +100,14 @@ let browser;
 async function launch() {
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
   browser = await chromium.launch(proxy ? { proxy: { server: proxy, bypass: '127.0.0.1,localhost,' + BASE.hostname } } : {});
+  // YouTube thumbnails (gallery and home band tiles) are answered with a local sample photo, so the checks do not
+  // depend on i.ytimg.com being reachable from the runner; the page still asks for the real address
+  const make = browser.newContext.bind(browser);
+  browser.newContext = async (...a) => {
+    const ctx = await make(...a);
+    await ctx.route(/^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/hqdefault\.jpg$/, r => r.fulfill({ path: path.join(__dirname, '..', 'assets', 'sample', 'home_600.jpg'), contentType: 'image/jpeg' }));
+    return ctx;
+  };
 }
 
 async function newContext(c, extra = {}) {
@@ -889,6 +897,28 @@ async function flowExtras(page, w, c) {
     if (c.js) check(await job.evaluate(d => d.getAnimations().some(a => a.effect.getKeyframes().some(k => k.height))), where, 'a job opens without animating its height');
     await page.waitForFunction(el => el.open && !el.getAnimations().length, await job.elementHandle());
     check(await job.evaluate(d => d.open), where, 'a job does not open');
+  }
+  // Photos & videos: no player before a tap; a photo opens in the lightbox (JS) or its full image (no JS)
+  await go(page, w, where, 'gallery.php');
+  check(await page.locator('iframe, video[src], video:not([preload="none"])').count() === 0, where, 'a video player loads before anyone taps play');
+  const photo = page.locator('a[data-lightbox]').first();
+  if (await photo.count()) {
+    if (c.js) {
+      await photo.click();
+      check(await page.locator('#lightbox[open]').count() === 1, where, 'a photo does not open in the lightbox');
+      check(await page.evaluate(() => document.getElementById('lightbox').contains(document.activeElement)), where, 'focus is not inside the open lightbox');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.getElementById('lightbox').open);
+      check(await photo.evaluate(a => a === document.activeElement), where, 'closing the lightbox does not return focus to the photo');
+    } else {
+      check(/\/uploads\/site\/[a-f0-9]{20}\.(jpg|png|webp)$/.test(await photo.evaluate(a => a.href)), where, 'without JavaScript a photo does not link to its full image');
+    }
+  }
+  const yt = page.locator('button[data-video-id]').first();
+  if (c.js && await yt.count()) {
+    const id = await yt.getAttribute('data-video-id');
+    await yt.click();
+    check(await page.locator(`iframe[src^="https://www.youtube-nocookie.com/embed/${id}"]`).count() === 1, where, 'tapping a YouTube tile does not load the youtube-nocookie player');
   }
   // Academy: level chips filter, course details open, "Apply" picks the course
   await go(page, w, where, 'academy.php');

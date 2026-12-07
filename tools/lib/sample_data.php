@@ -42,6 +42,17 @@ function seed_sample_photos(PDO $pdo): void
     foreach (['Dengue: when to see a doctor' => 'post-dengue', 'Know your numbers: blood sugar and blood pressure' => 'post-numbers'] as $n => $x) {
         $pdo->prepare('UPDATE posts SET image = ? WHERE title = ?')->execute([sample_photo($x), $n]);
     }
+    // Photos & videos (gallery.php and the home band): four sample photos and one video link placeholder.
+    // seed_sample_data() refuses a live database, so these never reach one.
+    $add = $pdo->prepare('INSERT INTO media (kind, title, caption, file, url, video_id, on_home, published, sort_order, created_at) VALUES (?,?,?,?,?,?,1,1,?,?)');
+    $n = 0;
+    foreach ([
+        'home' => ['Reception and waiting area', 'Patients are welcomed at the front desk (sample picture).'],
+        'dept-opd' => ['OPD consultation room', 'Where walk-in patients see the doctor (sample picture).'],
+        'dept-paediatrics' => ['Children\'s clinic', 'A calm room for young patients and parents (sample picture).'],
+        'dept-ultrasound' => ['Ultrasound scan room', 'Scans are done here by appointment (sample picture).'],
+    ] as $x => [$title, $caption]) $add->execute(['photo', $title, $caption, sample_photo_name($x), null, null, ++$n, date('Y-m-d H:i:s')]);
+    $add->execute(['video_link', 'A short tour (sample video)', 'A placeholder video until the hospital adds its own.', null, 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'aqz-KE-bpKQ', ++$n, date('Y-m-d H:i:s')]);
 }
 
 /** @return array{demo_doctor_id:int, admin:array, staff:array, doctor:array} */

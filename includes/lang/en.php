@@ -439,6 +439,15 @@ $s = [
     'preview.admin'         => 'Admin panel',
     'preview.portal'        => 'Doctor portal',
     'preview.alert'         => 'This is a preview, so nothing is saved. On the live site this button works.',
+    'media.title'           => 'Photos & videos',
+    'media.lead'            => 'Our hospital, our team and the care we give, in pictures.',
+    'media.none'            => 'No photos or videos yet.',
+    'media.all'             => 'See all photos and videos',
+    'media.play'            => 'Play video: {title}',
+    'media.play_facebook'   => 'Watch on Facebook: {title} (opens in a new tab)',
+    'media.download'        => 'Download the video',
+    'media.photo'           => 'Photo',
+    'media.close'           => 'Close',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -8,3 +8,12 @@ Options -Indexes
 <IfModule mod_php.c>
   php_flag engine off
 </IfModule>
+# Uploaded videos (Admin → Photos & videos) are served as plain static files, never run or sniffed as anything else
+<IfModule mod_mime.c>
+  RemoveHandler .mp4 .webm
+  AddType video/mp4 .mp4
+  AddType video/webm .webm
+</IfModule>
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options nosniff
+</IfModule>

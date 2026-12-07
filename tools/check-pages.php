@@ -102,7 +102,7 @@ foreach ($en as $k => $text) {
 // Content entered in the admin panel is shown as entered, in one language (spec §7): it is taken out of a Sinhala page
 // before the English check, so a service with an English name is not reported as an untranslated string
 $content = [];
-foreach (['services', 'posts', 'pages', 'courses', 'vacancies', 'doctors', 'specialties', 'settings'] as $table) {
+foreach (['services', 'posts', 'pages', 'courses', 'vacancies', 'doctors', 'specialties', 'settings', 'media'] as $table) {
     foreach (db()->query("SELECT * FROM $table") as $row) {
         foreach ($row as $v) {
             if (!is_string($v) || !preg_match('/\s/', $v)) continue;
@@ -179,7 +179,7 @@ $crawl = function (Client $c, string $wantArea, array $start, string $lang, arra
 };
 
 // Public pages: every address in the plan's "every existing URL keeps working" list, then whatever they link to
-$fixed = ['index.php', 'doctors.php', 'opd.php', 'timetable.php', 'services.php', 'careers.php',
+$fixed = ['index.php', 'doctors.php', 'opd.php', 'timetable.php', 'services.php', 'careers.php', 'gallery.php',
     'contact.php', 'academy.php', 'news.php', 'check.php', 'doctors.php?today=1', 'doctor.php?id=999999',
     'specialty.php?id=999999', 'post.php?id=999999', 'page.php?slug=no-such-page', 'book.php'];
 $expect = ['doctor.php?id=999999' => 404, 'specialty.php?id=999999' => 404, 'post.php?id=999999' => 404,

@@ -644,3 +644,45 @@ addEventListener('load', function () {
   var r; try { r = sessionStorage.fcScroll; delete sessionStorage.fcScroll; } catch (x) {}
   if (r && !location.hash) scrollTo(0, parseFloat(r) * (document.documentElement.scrollHeight - innerHeight));
 });
+
+// Photos & videos (gallery.php and the home band; includes/media.php). Without JavaScript a photo opens its full image
+// and a YouTube tile opens the video on YouTube. Here a photo opens in the modal <dialog> (focus stays inside, Escape or
+// Back closes it, focus returns to the photo), and a YouTube tile becomes the player only when tapped: nothing from
+// YouTube loads before that, and then only from youtube-nocookie.com.
+document.addEventListener('click', function (e) {
+  var yt = e.target.closest && e.target.closest('button[data-video-id]');
+  if (yt) {
+    e.preventDefault();
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(yt.getAttribute('data-video-id')) + '?autoplay=1';
+    f.title = yt.getAttribute('data-title') || '';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture';
+    f.allowFullscreen = true;
+    var box = yt.closest('form');
+    box.replaceChildren(f);
+    f.focus();
+    return;
+  }
+  var a = e.target.closest && e.target.closest('a[data-lightbox]');
+  var box2 = document.getElementById('lightbox');
+  if (!a || !box2 || !box2.showModal || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  var fig = box2.querySelector('figure'), img = fig.querySelector('img') || fig.insertBefore(document.createElement('img'), fig.firstChild);
+  img.src = a.href;
+  img.alt = a.getAttribute('data-caption') || '';
+  fig.querySelector('figcaption').textContent = img.alt;
+  box2.fcFrom = a;
+  box2.showModal();
+  history.pushState({ fcLightbox: 1 }, ''); // Back closes the photo instead of leaving the page
+  if (!box2.fcWired) {
+    box2.fcWired = true;
+    box2.addEventListener('close', function () {
+      if (history.state && history.state.fcLightbox) history.back();
+      if (box2.fcFrom) box2.fcFrom.focus({ preventScroll: true });
+    });
+    box2.addEventListener('click', function (ev) { // the Close button, or a tap on the backdrop
+      if (ev.target === box2 || ev.target.closest('.lightbox__close')) box2.close();
+    });
+    addEventListener('popstate', function () { if (box2.open) box2.close(); });
+  }
+});
