@@ -1,7 +1,7 @@
 <?php
 /**
- * Home page (spec §4.4, §4.5, §6, §8a): the hero (headline, search, the four patient jobs) beside the
- * "Today at Care Hospital" board, then our specialists, services and the IHT Academy, About with
+ * Home page (spec §4.4, §4.5, §6, §8a; signature spec §4, §7.1): the headline and search, the live token board
+ * ("Today at Care Hospital", the first section on the page), the patient jobs, then our specialists, services and the IHT Academy, About with
  * real numbers only, the latest health tips, and Find us.
  */
 require __DIR__ . '/includes/functions.php';
@@ -12,9 +12,11 @@ $phone = setting('phone');
 $today = date('Y-m-d');
 $tomorrow = date('Y-m-d', strtotime('tomorrow'));
 
-// Photos (§8a): the home photo closes up when there is none; About falls back to the logo on a wash panel
-$heroPhoto = photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), '(min-width: 64rem) 36rem, calc(100vw - 2rem)', eager: true); // above the fold
-$aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), '(min-width: 64rem) 32rem, calc(100vw - 2rem)');
+// Photos (§8a): the board leads the hero, so the home photo moves to About (signature spec §4) when About has
+// no photo of its own; with neither, About shows the logo on a wash panel
+$aboutSizes = '(min-width: 64rem) 32rem, calc(100vw - 2rem)';
+$aboutPhoto = photo_img(setting('about_image'), 'site', setting('about_image_alt'), $aboutSizes)
+    ?: photo_img(setting('hero_image'), 'site', setting('hero_image_alt'), $aboutSizes);
 
 // Specialists: channelling doctors (walk-in OPD doctors are on the board), with their next open session
 $specById = array_column(specialties(), null, 'id');
@@ -39,7 +41,7 @@ $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $ma
 $active = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="home-hero" aria-labelledby="home-title">
+<div class="home-hero">
   <div class="wrap home-hero__grid">
     <div class="home-hero__intro">
       <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
@@ -51,32 +53,28 @@ require __DIR__ . '/includes/header.php';
         <input id="home-q" type="search" name="q" placeholder="<?= e(t('home.search_hint')) ?>" autocomplete="off" enterkeyhint="search">
         <button class="btn" type="submit" data-busy="<?= e(t('form.busy_search')) ?>"><?= e(t('home.search')) ?></button>
       </form>
-
-      <div class="home-actions">
-        <a class="home-action home-action--channel" href="<?= e(base_url('doctors.php')) ?>">
-          <?= icon('calendar') ?>
-          <span class="home-action__text"><span class="home-action__title"><?= e(t('home.channel')) ?></span> <span class="home-action__sub"><?= e(t('home.channel_sub')) ?></span></span>
-          <?= icon('chevron') ?>
-        </a>
-        <a class="home-action" href="<?= e(base_url('check.php')) ?>">
-          <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
-        </a>
-        <?php if ($emergency !== ''): ?>
-        <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
-          <?= icon('phone') ?>
-          <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
-        </a>
-        <?php endif; ?>
-      </div>
     </div>
 
     <?= board_html(today_board()) ?>
 
-    <?php if ($heroPhoto !== ''): ?>
-      <figure class="home-photo"><?= $heroPhoto ?></figure>
-    <?php endif; ?>
+    <div class="home-actions">
+      <a class="home-action home-action--channel" href="<?= e(base_url('doctors.php')) ?>">
+        <?= icon('calendar') ?>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('home.channel')) ?></span> <span class="home-action__sub"><?= e(t('home.channel_sub')) ?></span></span>
+        <?= icon('chevron') ?>
+      </a>
+      <a class="home-action" href="<?= e(base_url('check.php')) ?>">
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
+      </a>
+      <?php if ($emergency !== ''): ?>
+      <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
+        <?= icon('phone') ?>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
+      </a>
+      <?php endif; ?>
+    </div>
   </div>
-</section>
+</div>
 
 <?php if ($specialists): ?>
 <section class="section" aria-labelledby="specialists-title">

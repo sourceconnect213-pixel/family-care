@@ -220,17 +220,18 @@ test('a normal-size photo is still re-encoded by GD', function () {
     assert_same(600, getimagesize(path_of($name, 'site', true))[0]);
 });
 
-test('the home hero photo and a department banner load at once, not lazily (they are above the fold)', function () {
+test('a department banner loads at once (above the fold); the home photo, now in About below the board, loads lazily', function () {
     [$hero] = keep(save_photo(upload(make_image('jpg', 1200, 800, '.jpg')), 'site', null, 1600), 'site');
     [$banner] = keep(save_photo(upload(make_image('jpg', 1600, 600, '.jpg')), 'site', null, 1600), 'site');
     db()->prepare("UPDATE settings SET svalue = ? WHERE skey = 'hero_image'")->execute([$hero]);
+    db()->exec("UPDATE settings SET svalue = '' WHERE skey = 'about_image'"); // the home photo stands in for About's own
     $spec = (int)specialties_in_use()[0]['id'];
     db()->prepare('UPDATE specialties SET image = ? WHERE id = ?')->execute([$banner, $spec]);
     $base = start_server();
     $c = new Client($base);
-    foreach (['index.php' => $hero, "specialty.php?id=$spec" => $banner] as $page => $name) {
+    foreach (['index.php' => [$hero, true], "specialty.php?id=$spec" => [$banner, false]] as $page => [$name, $lazy]) {
         $body = $c->get($page)->body;
         assert_true((bool)preg_match('~<img[^>]*' . preg_quote($name, '~') . '[^>]*>~', $body, $m), "$page shows the photo");
-        assert_not_contains($m[0], 'loading="lazy"');
+        if ($lazy) assert_contains($m[0], 'loading="lazy"'); else assert_not_contains($m[0], 'loading="lazy"');
     }
 });

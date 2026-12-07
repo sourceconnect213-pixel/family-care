@@ -332,6 +332,18 @@ function booked_count(int $scheduleId, string $date): int
 }
 
 /**
+ * "Seen up to No. N" on the board (spec §11.1): the highest number the desk marked completed for this session.
+ * A no-show below it has passed too, so nothing else counts. Null when the desk has marked nobody completed.
+ */
+function session_seen_up_to(int $scheduleId, string $date): ?int
+{
+    $st = db()->prepare("SELECT MAX(number) FROM appointments WHERE schedule_id = ? AND appt_date = ? AND status = 'completed'");
+    $st->execute([$scheduleId, $date]);
+    $n = $st->fetchColumn();
+    return $n === null || $n === false ? null : (int)$n;
+}
+
+/**
  * State of one session on one date.
  * Returns ['state' => open|full|closed|leave|walkin|invalid, 'booked' => n, 'next' => n|null, 'leave' => reason]
  */

@@ -5,30 +5,28 @@
 
 /* ==========================================================================
    Home (index.php): spec §4.4, §4.5, §6, §8a.
-   Phones: headline, search, actions, the board, then the home photo. From 64rem the board and the photo
-   move to a right-hand column beside the headline. The board is the one dark, bold thing on the page;
-   everything else stays light, left-aligned and bordered.
+   Phones: headline and search, the live token board (the first section on the page), then the actions.
+   From 64rem the board takes a right-hand column beside the headline and actions. The board is the one dark,
+   bold thing on the page; everything else stays light, left-aligned and bordered. The home photo is in About.
    ========================================================================== */
 
 /* ---------- Hero ---------- */
 .home-hero {
   padding-block: var(--s4) var(--s5);
-  background: linear-gradient(var(--wash), var(--paper));
+  background: var(--wash);
 }
 .home-hero__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "intro" "board" "photo";
+  grid-template-areas: "intro" "board" "actions";
   gap: var(--s5);
 }
 .home-hero__intro { grid-area: intro; min-width: 0; }
+.home-hero__intro .home-search { margin-bottom: 0; }
+.home-hero__grid > .home-actions { grid-area: actions; }
 .home-hero__grid > .board { grid-area: board; } /* a grid item, so the board (a size container) has a definite width */
 .home-hero h1 { margin-bottom: var(--s2); }
 .home-hero__lead { margin-bottom: var(--s4); font-size: var(--t-body); } /* on phones the board must reach the first screen */
-
-/* The home photo (§8a): below the board; there is no element at all when the hospital has not added one */
-.home-photo { grid-area: photo; margin: 0; }
-.home-photo img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-lg); background: var(--wash); }
 
 /* Search: one field with its button inside the frame; the ring shows on the whole frame */
 .home-search {
@@ -111,13 +109,32 @@
   .home-hero__grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     grid-template-rows: auto 1fr;
-    grid-template-areas: "intro board" "intro photo";
+    grid-template-areas: "intro board" "actions board";
     column-gap: var(--s7);
     align-items: start;
   }
 }
 
-/* ---------- The board on the home page (the board itself is in fc-components.css) ---------- */
+/* ---------- The board on the home page (the board itself is in fc-components.css) ----------
+   Signature spec §4, §7.1: a night panel, a large Bricolage time column, hairlines between rows, amber only for numbers. */
+.board__time { font-family: var(--font-display); font-size: 1.75rem; letter-spacing: var(--track-head); }
+.board__time:lang(si) { font-size: 1.375rem; }
+.token-num { position: relative; display: inline-block; font-weight: 800; font-variant-numeric: tabular-nums; }
+.board .token-num { color: var(--amber); }
+.board .board__tag--book .token-num { color: inherit; } /* ink on the white Book button (amber on white fails contrast) */
+/* "Seen up to No. N": a green dot and the text, on the night panel */
+.board__tag--seen { position: relative; padding-left: calc(.625rem + var(--s2)); padding-right: 0; color: var(--paper); }
+.board__tag--seen::before {
+  content: ""; position: absolute; left: 0; top: 50%;
+  width: .625rem; height: .625rem; margin-top: -.3125rem;
+  border-radius: 50%; background: #3BC98A; box-shadow: 0 0 0 2px var(--green);
+}
+/* The roll (assets/js/site.js): drums of 0-9 in a clipped layer over the real number, which keeps its box */
+.token-num.is-rolling { color: transparent; }
+.token-roll { position: absolute; inset: 0; display: flex; justify-content: flex-end; overflow: hidden; }
+.token-roll__drum { display: flex; flex-direction: column; will-change: transform; }
+.token-roll__drum > span { flex: none; height: 100%; }
+
 .board__sep { grid-column: 1 / -1; padding-top: var(--s5); border-top: 1px solid rgb(216 224 238 / .18); }
 .board__sep:first-child { padding-top: 0; border-top: 0; }
 .board__sep + .board__row { border-top: 0; padding-top: var(--s3); }

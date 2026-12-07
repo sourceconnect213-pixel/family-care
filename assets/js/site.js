@@ -380,3 +380,95 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+// The live token board (index.php, includes/ui.php board_html()). Without JavaScript it shows the same numbers as text.
+// On load, if the board is in view and motion is allowed, each number (.token-num) rolls up from 0 once: the page's one
+// orchestrated moment. Every 60 s while the page is visible the tags are refreshed from board_feed.php (data-feed) and a
+// number that changed rolls from its old value. The first failed or non-OK fetch stops the refresh for good.
+// adapted from 21st.dev: https://21st.dev/@cipriantitire/components/mechanical-odometer
+// (its carry rule: only the last drum is driven, and a drum turns only while the one to its right passes 9 to 0)
+document.addEventListener('DOMContentLoaded', function () {
+  var board = document.querySelector('.board');
+  if (!board) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Every drum's position in [0, 10) for a continuous value; drum 0 is the units
+  function drums(value, count) {
+    var out = [value % 10];
+    for (var k = 1; k < count; k++) {
+      var w = k === 1 ? 0.1 : 1; // the tens turn over the last tenth of the units' step, every drum above in lock-step
+      out[k] = Math.floor(value / Math.pow(10, k)) % 10 + Math.min(1, Math.max(0, (out[k - 1] - 10 + w) / w));
+    }
+    return out;
+  }
+
+  // The digits roll in an aria-hidden layer over the real text, which keeps its place (no layout shift) and is what a
+  // screen reader reads; the layer is removed when the drums land
+  function roll(el, from) {
+    var to = parseInt(el.getAttribute('data-to'), 10);
+    if (still || isNaN(to) || from === to) return;
+    var count = String(Math.max(from, to)).length;
+    var layer = document.createElement('span');
+    layer.className = 'token-roll';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.color = getComputedStyle(el).color;
+    var strips = [];
+    for (var k = count - 1; k >= 0; k--) {
+      var strip = document.createElement('span');
+      strip.className = 'token-roll__drum';
+      for (var d = 0; d <= 10; d++) { // 0-9 and 0 again, so 9 turns on into 0; a leading drum's 0 is blank
+        var face = document.createElement('span');
+        face.textContent = d % 10 === 0 && k > 0 ? ' ' : String(d % 10);
+        strip.appendChild(face);
+      }
+      layer.appendChild(strip);
+      strips.unshift(strip);
+    }
+    el.appendChild(layer);
+    el.classList.add('is-rolling');
+    var ms = 2 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-3')) || 320);
+    var start = null;
+    function frame(now) {
+      if (start === null) start = now;
+      var t = Math.min(1, (now - start) / ms);
+      var p = drums(from + (to - from) * (1 - Math.pow(1 - t, 3)), count); // ease-out
+      strips.forEach(function (s, k) { s.style.transform = 'translateY(' + (-p[k] * 100) + '%)'; });
+      if (t < 1) return requestAnimationFrame(frame);
+      layer.remove();
+      el.classList.remove('is-rolling');
+    }
+    requestAnimationFrame(frame);
+  }
+
+  var r = board.getBoundingClientRect();
+  if (r.top < window.innerHeight && r.bottom > 0) {
+    Array.prototype.forEach.call(board.querySelectorAll('.token-num'), function (el) { roll(el, 0); });
+  }
+
+  var feed = board.getAttribute('data-feed');
+  if (!feed) return;
+  var timer = setInterval(function () {
+    if (document.visibilityState !== 'visible') return;
+    fetch(feed + (feed.indexOf('?') < 0 ? '?' : '&') + 'lang=' + encodeURIComponent(document.documentElement.lang))
+      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+      .then(function (data) {
+        // shortcut: only the tags change; a row that starts or ends shows on the next page load
+        Array.prototype.forEach.call(board.querySelectorAll('[data-key]'), function (row) {
+          var item = data.rows && data.rows[row.getAttribute('data-key')];
+          var old = row.querySelector('[data-tag]');
+          if (!item || !old) return;
+          var tpl = document.createElement('template');
+          tpl.innerHTML = item.tag.trim();
+          var tag = tpl.content.firstElementChild;
+          if (!tag || tag.outerHTML === old.outerHTML) return;
+          var had = old.querySelector('.token-num');
+          var focused = document.activeElement === old;
+          old.replaceWith(tag);
+          if (focused && tag.focus) tag.focus();
+          var num = tag.querySelector('.token-num');
+          if (had && num) roll(num, parseInt(had.getAttribute('data-to'), 10) || 0);
+        });
+      })
+      .catch(function () { clearInterval(timer); }); // the static preview has no feed: keep the numbers on the page
+  }, 60000);
+});

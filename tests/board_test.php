@@ -146,6 +146,65 @@ test('with no clinics at all, the board lists the OPD shifts and says clinics ar
     }
 });
 
+/* ---------- "Seen up to No. N": the highest number the desk marked completed (spec §11.1) ---------- */
+
+/** The demo doctor's session on $date (it runs every day) */
+function demo_schedule(int $demoId, string $date): int
+{
+    $st = db()->prepare('SELECT id FROM schedules WHERE doctor_id = ? AND weekday = ?');
+    $st->execute([$demoId, (int)date('w', strtotime($date))]);
+    return (int)$st->fetchColumn();
+}
+
+/** Book Nos. 1..count($statuses) on a session with these statuses (the sample bookings set aside); run $fn, then undo */
+function with_bookings(int $demoId, string $date, array $statuses, callable $fn, string $name = 'Board Test Patient', string $phone = '0770000001'): void
+{
+    $sid = demo_schedule($demoId, $date);
+    db()->prepare("UPDATE appointments SET appt_date = '1999-01-01' WHERE schedule_id = ? AND appt_date = ?")->execute([$sid, $date]);
+    $ids = [];
+    try {
+        foreach (array_values($statuses) as $i => $status) {
+            db()->prepare("INSERT INTO appointments (ref, doctor_id, schedule_id, appt_date, number, patient_name, phone, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                ->execute(['BT' . substr(md5("$date $i " . microtime()), 0, 8), $demoId, $sid, $date, $i + 1, $name, $phone, $status, date('Y-m-d H:i:s')]);
+            $ids[] = (int)db()->lastInsertId();
+        }
+        $fn($sid, $ids);
+    } finally {
+        db()->exec('DELETE FROM appointments WHERE id IN (' . implode(',', $ids ?: [0]) . ')');
+        db()->prepare("UPDATE appointments SET appt_date = ? WHERE schedule_id = ? AND appt_date = '1999-01-01'")->execute([$date, $sid]);
+    }
+}
+
+test('seen up to: highest completed number, null with no desk data', function () use ($seed) {
+    $today = date('Y-m-d');
+    with_bookings($seed['demo_doctor_id'], $today, ['completed', 'completed', 'no_show', 'booked'], function ($sid, $ids) use ($today) {
+        assert_same(2, session_seen_up_to($sid, $today), 'the no-show at 3 is not "seen"');
+        db()->prepare("UPDATE appointments SET status = 'completed' WHERE id = ?")->execute([$ids[3]]);
+        assert_same(4, session_seen_up_to($sid, $today));
+        db()->exec("UPDATE appointments SET status = 'booked' WHERE id IN (" . implode(',', $ids) . ')');
+        assert_same(null, session_seen_up_to($sid, $today));
+    });
+});
+
+test('board: running clinic shows Seen up to No. N, or In session when nobody was marked', function () use ($seed, $demo) {
+    $t = at('2026-11-30 17:00');
+    $tagOf = function () use ($t, $demo): string {
+        $x = html_xpath(board_html(today_board($t), $t));
+        foreach (row_texts($x) as $r) if ($r[1] === $demo) return $r[3];
+        return '(no demo row)';
+    };
+    with_bookings($seed['demo_doctor_id'], '2026-11-30', ['completed', 'completed', 'no_show', 'booked'], function () use ($tagOf, $t) {
+        assert_same('Seen up to No. 2', $tagOf());
+        $html = board_html(today_board($t), $t);
+        assert_contains($html, '<span class="token-num" data-to="2">2</span>'); // the number that rolls in
+    });
+    with_bookings($seed['demo_doctor_id'], '2026-11-30', ['booked', 'arrived'], function () use ($tagOf) {
+        $tag = $tagOf();
+        assert_same('In session', $tag);
+        assert_not_contains($tag, 'No. 0');
+    });
+});
+
 /* ---------- board_html(): how each row reads (hand-built rows, so no clock or booking state is involved) ---------- */
 
 function sched(array $over = []): array
@@ -349,13 +408,39 @@ test('home: the hero actions are Channel a doctor, My booking and Emergency', fu
     assert_contains($sos, setting('emergency_phone'));
 });
 
-test('home: the board comes straight after the hero actions (its place on phones) and there is only one', function () use ($home) {
+test('home: the board is the first section in main, under the headline and search, before the actions; only one', function () use ($home) {
     $x = $home();
     assert_same(1, $x->query('//*[' . has_class('board') . ']')->length);
     assert_same('Today at Care Hospital', text_at($x, '//*[' . has_class('board') . ']//h2'));
-    $after = $x->query('//*[' . has_class('home-action--emergency') . ']/following::*[' . has_class('board') . ']');
-    assert_same(1, $after->length, 'board after the emergency action');
-    assert_same(0, $x->query('//*[' . has_class('board') . ']/preceding::h2[@id="specialists-title"]')->length, 'board before Our specialists');
+    $first = $x->query('//main//section')->item(0);
+    assert_true($first !== null && str_contains(' ' . $first->getAttribute('class') . ' ', ' board '), 'first section in main: ' . ($first ? $first->getAttribute('class') : 'none'));
+    assert_same(1, $x->query('//main//h1/following::*[' . has_class('board') . ']')->length, 'the headline comes first');
+    assert_same(1, $x->query('//*[' . has_class('board') . ']/following::*[' . has_class('home-action--emergency') . ']')->length, 'the actions follow the board');
+});
+
+test('board rows carry data-key and the feed returns tags without patient data', function () use ($base, $home, $seed) {
+    $t = at('2026-11-30 10:00');
+    $html = board_html(today_board($t), $t);
+    $sid = demo_schedule($seed['demo_doctor_id'], '2026-11-30');
+    assert_contains($html, 'data-key="' . $sid . '-2026-11-30"');
+    assert_contains($html, 'data-tag');
+
+    $today = date('Y-m-d');
+    with_bookings($seed['demo_doctor_id'], $today, ['completed', 'booked'], function () use ($base, $home) {
+        $keys = [];
+        foreach ($home()->query('//*[' . has_class('board') . ']//*[@data-key]') as $li) $keys[] = $li->getAttribute('data-key');
+        $r = (new Client($base))->get('board_feed.php?lang=en');
+        assert_same(200, $r->code);
+        assert_contains(implode(',', $r->headers['content-type'] ?? []), 'application/json');
+        assert_contains(implode(',', $r->headers['cache-control'] ?? []), 'max-age=30');
+        assert_true(!isset($r->headers['set-cookie']), 'a cached reply sets no cookie');
+        $j = json_decode($r->body, true);
+        assert_true(is_array($j) && isset($j['rows'], $j['at']) && is_array($j['rows']), 'JSON with rows and at: ' . substr($r->body, 0, 200));
+        assert_same($keys, array_keys($j['rows']), 'the feed has the board\'s rows');
+        foreach ($j['rows'] as $row) assert_contains($row['tag'], 'data-tag');
+        assert_not_contains($r->body, 'Feed Secret Patient');
+        assert_not_contains($r->body, '0779998887');
+    }, 'Feed Secret Patient', '0779998887');
 });
 
 test('home: no invented numbers; doctors and specialties are counted, and the OPD is 24 hours', function () use ($base, $home) {
@@ -371,12 +456,14 @@ test('home: no invented numbers; doctors and specialties are counted, and the OP
     assert_contains($items[2], '24 hours');
 });
 
-test('home: without a home photo there is no photo slot; with one it shows with its description', function () use ($home, &$photos) {
+test('home: the hero has no photo; a home photo shows in the About band when there is no about photo', function () use ($home, &$photos) {
     assert_same(0, $home()->query('//*[' . has_class('home-photo') . ']')->length);
     set_setting('hero_image', site_photo($photos));
     set_setting('hero_image_alt', 'The front of the hospital');
     try {
-        $img = $home()->query('//*[' . has_class('home-photo') . ']//img')->item(0);
+        $x = $home();
+        assert_same(0, $x->query('//*[' . has_class('home-hero') . ']//img')->length, 'no photo in the hero');
+        $img = $x->query('//*[' . has_class('home-about__media') . ']//img')->item(0);
         assert_true($img !== null, 'photo');
         assert_same('The front of the hospital', $img->getAttribute('alt'));
         assert_contains($img->getAttribute('srcset'), '_600.jpg 600w');

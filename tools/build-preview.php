@@ -202,6 +202,7 @@ function save_page(string $html, string $target, string $lang = 'en'): void
         $html = preg_replace('#url\((["\']?)(assets/|uploads/)#', 'url($1../$2', $html);
     }
     $html = str_replace('onchange="this.form.submit()"', 'onchange="fcPreviewChange(this)"', $html);
+    $html = preg_replace('/ data-feed="[^"]*"/', '', $html); // board_feed.php is not built: the board keeps its build-time numbers and never polls
     $html = preg_replace('/<form(?![^>]*novalidate)/', '<form novalidate', $html); // let the preview handle every button
     $html = str_replace($base, 'https://your-website/', $html); // full addresses (e.g. the doctor portal link) shouldn't show the build server
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);

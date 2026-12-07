@@ -272,6 +272,49 @@ async function motion() {
   await ctx.close();
 }
 
+/**
+ * The live token board (signature Task 3): (a) it is the first section in <main> on the home page; (b) on the static
+ * preview (tools/build-preview.php, no board_feed.php) the numbers roll in and land on their data-to with no console
+ * error after 2 s; (c) with reduced motion every number shows its final value at once, with no rolling layer.
+ */
+async function tokenBoard() {
+  const numbers = page => page.evaluate(() => [...document.querySelectorAll('.board .token-num')].map(n => ({ text: n.textContent, to: n.dataset.to, rolling: !!n.querySelector('.token-roll') })));
+  const landed = list => list.every(n => n.text === n.to && !n.rolling);
+
+  let ctx = await audit.newContext({ lang: 'en', vp: 'phone', js: true }, { reducedMotion: 'reduce' });
+  let page = await ctx.newPage();
+  await page.goto(new URL('index.php', audit.base).href, { waitUntil: 'domcontentloaded' });
+  const first = await page.evaluate(() => { const s = document.querySelector('main section'); return s ? s.className : 'none'; });
+  check(/(^|\s)board(\s|$)/.test(first), 'board first', `the first section in <main> is .${first}, not the board`);
+  const still = await numbers(page);
+  console.log(`board: ${still.length} token numbers`);
+  check(landed(still), 'board reduced motion', `numbers not at their final value at once: ${JSON.stringify(still)}`);
+  await ctx.close();
+
+  const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fc-preview-'));
+  const { spawnSync, spawn } = require('child_process');
+  const build = spawnSync('php', ['tools/build-preview.php', out], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
+  if (!check(build.status === 0, 'board preview', `build-preview failed: ${build.stderr}`)) return;
+  const port = 20000 + process.pid % 10000;
+  const srv = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', out], { stdio: 'ignore' });
+  try {
+    await sleep(500);
+    ctx = await audit.browser.newContext(viewport(390));
+    page = await ctx.newPage();
+    const w = audit.watch(page);
+    await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+    await sleep(2000);
+    for (const e of w.take()) fail('board preview', e);
+    const rolled = await numbers(page);
+    check(landed(rolled), 'board preview', `numbers did not land on data-to: ${JSON.stringify(rolled)}`);
+    await ctx.close();
+  } finally {
+    srv.kill();
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+  console.log('flow token board');
+}
+
 /** Admin Today view: the menu works after loading with #admin-menu, and the check-in buttons are 44px tall without sideways scroll */
 async function adminToday(state, urls) {
   for (const width of [390, 320]) {
@@ -363,6 +406,7 @@ async function flowGiveBack() {
     if (ONLY.has('flows')) {
       await flows();
       try { await motion(); } catch (e) { fail('motion', `stopped: ${e.message.split('\n')[0]}`); }
+      try { await tokenBoard(); } catch (e) { fail('token board', `stopped: ${e.message.split('\n')[0]}`); }
       try { await flowGiveBack(); } catch (e) { fail('busy button given back', `stopped: ${e.message.split('\n')[0]}`); }
     }
     // A floor: a sweep that silently checked nothing (no pages listed, a site that would not load) must fail

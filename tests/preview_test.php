@@ -120,9 +120,9 @@ test('Sinhala preview files point their shared files one level up (css, js, cale
     assert_contains((string)file_get_contents("$site/si/index.html"), '../admin/login.html');
 });
 
-test('the home page shows its photo with a description, and every uploads/ file a page uses was copied', function () use ($site) {
+test('the home page shows its About photo with a description, and every uploads/ file a page uses was copied', function () use ($site) {
     $home = (string)file_get_contents("$site/index.html");
-    assert_true((bool)preg_match('#<img src="uploads/site/' . sample_photo_name('home') . '"[^>]*\balt="[^"]+"#', $home), 'home photo with alt');
+    assert_true((bool)preg_match('#<img src="uploads/site/' . sample_photo_name('about') . '"[^>]*\balt="[^"]+"#', $home), 'About photo with alt');
     foreach (array_filter(preview_files($site), fn($f) => str_ends_with($f, '.html')) as $f) {
         $dir = dirname("$site/$f");
         $html = (string)file_get_contents("$site/$f");

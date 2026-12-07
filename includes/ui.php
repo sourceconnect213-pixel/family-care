@@ -122,11 +122,10 @@ function board_html(array $board, ?int $now = null): string
 
     $items = '';
     $clinicsShown = 0;
-    foreach ($board['rows'] as $r) {
+    foreach (board_rows_shown($board) as $r) {
         $s = $r['schedule'];
         if ($r['kind'] === 'clinic') {
-            if (++$clinicsShown > BOARD_MAX_CLINICS) continue;
-            if ($clinicsShown === 1 && $board['clinics_tomorrow']) {
+            if (++$clinicsShown === 1 && $board['clinics_tomorrow']) {
                 $items .= '<li class="board__sep"><h3 class="board__subtitle">' . e(t('board.tomorrow')) . '</h3></li>';
             }
             $what = spec_name($specs[$s['specialty'] ?? ''] ?? ['name' => (string)($s['specialty'] ?? '')]);
@@ -136,7 +135,7 @@ function board_html(array $board, ?int $now = null): string
         $time = $r['kind'] === 'now'
             ? '<span class="board__time">' . e(t('status.now')) . '</span>'
             : '<time class="board__time" datetime="' . e($r['date'] . 'T' . $r['time']) . '">' . e(fmt_time($r['time'])) . '</time>';
-        $items .= '<li class="board__row board__row--' . $r['kind'] . '">' . $time
+        $items .= '<li class="board__row board__row--' . $r['kind'] . '" data-key="' . board_key($r) . '">' . $time
             . '<span class="board__who"><a class="board__name" href="' . e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) . '">' . e($s['doctor_name']) . '</a>'
             . ($what !== '' ? '<span class="board__what">' . e($what) . '</span>' : '') . '</span>'
             . board_tag($r, $now) . '</li>';
@@ -149,7 +148,8 @@ function board_html(array $board, ?int $now = null): string
         $note = '<a class="board__link" href="' . e(base_url('timetable.php')) . '">' . e(tn('board.all_clinics', $clinicCount)) . '</a>';
     }
 
-    return '<section class="board" aria-labelledby="board-title">'
+    // data-feed: where assets/js/site.js refreshes the tags (tools/build-preview.php removes it: no PHP there)
+    return '<section class="board" aria-labelledby="board-title" data-feed="' . e(base_url('board_feed.php')) . '">'
         . '<div class="board__head"><h2 class="board__title" id="board-title">' . e(t('board.title')) . '</h2>'
         . '<p class="board__date"><time datetime="' . date('Y-m-d', $now) . '">' . e(fmt_date(date('Y-m-d', $now), 'l j F')) . '</time></p></div>'
         . ($items !== '' ? '<ol class="board__list">' . $items . '</ol>' : '')
@@ -157,19 +157,45 @@ function board_html(array $board, ?int $now = null): string
         . '</section>';
 }
 
-/** The right-hand tag of a board row: On duty, Next, Tonight, a "Book No. N" link, Full, Not in, Booking closed or In session */
+/** The rows the board lists: every shift, and the first BOARD_MAX_CLINICS clinics */
+function board_rows_shown(array $board): array
+{
+    $clinics = 0;
+    return array_values(array_filter($board['rows'], function ($r) use (&$clinics) { return $r['kind'] !== 'clinic' || ++$clinics <= BOARD_MAX_CLINICS; }));
+}
+
+/** A board row's key for the live refresh (board_feed.php): "<schedule id>-<date>" */
+function board_key(array $r): string
+{
+    return (int)$r['schedule']['id'] . '-' . $r['date'];
+}
+
+/** The text of $key with its {n} as a number that rolls in on the board (assets/js/site.js) */
+function token_text(string $key, int $n, array $vars = []): string
+{
+    return str_replace('{n}', '<span class="token-num" data-to="' . $n . '">' . $n . '</span>', e(t($key, ['n' => '{n}'] + $vars)));
+}
+
+/**
+ * The right-hand tag of a board row (it carries data-tag, so the live refresh can swap it): On duty, Next, Tonight,
+ * a "Book No. N" link, Full, Not in, Booking closed, Seen up to No. N (started, and the desk marked someone
+ * completed) or In session (started, nobody marked yet)
+ */
 function board_tag(array $r, int $now): string
 {
-    $tag = fn(string $mod, string $text): string => '<span class="board__tag board__tag--' . $mod . '">' . e($text) . '</span>';
+    $tag = fn(string $mod, string $html): string => '<span class="board__tag board__tag--' . $mod . '" data-tag>' . $html . '</span>';
     $s = $r['schedule'];
-    if ($r['kind'] !== 'clinic') return $tag($r['kind'], t(['now' => 'board.on_duty', 'next' => 'board.next', 'tonight' => 'board.tonight'][$r['kind']]));
+    if ($r['kind'] !== 'clinic') return $tag($r['kind'], e(t(['now' => 'board.on_duty', 'next' => 'board.next', 'tonight' => 'board.tonight'][$r['kind']])));
+    $started = session_start_ts($s, $r['date']) <= $now;
+    $seen = $started && $r['state'] === 'closed' ? session_seen_up_to((int)$s['id'], $r['date']) : null;
     return match ($r['state']) {
-        'open' => '<a class="board__tag board__tag--book" href="' . e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $r['date'])) . '"'
+        'open' => '<a class="board__tag board__tag--book" data-tag href="' . e(base_url('book.php?schedule=' . (int)$s['id'] . '&date=' . $r['date'])) . '"'
             . ' aria-label="' . e(t('board.book_label', ['n' => (int)$r['next'], 'doctor' => $s['doctor_name'], 'time' => fmt_time($s['start_time'])])) . '">'
-            . e(t('board.book', ['n' => (int)$r['next']])) . '</a>',
-        'full' => $tag('full', t('status.full')),
-        'leave' => $tag('off', t('board.not_in')),
-        default => $tag('off', t(session_start_ts($s, $r['date']) <= $now ? 'board.in_session' : 'board.closed')),
+            . token_text('board.book', (int)$r['next']) . '</a>',
+        'full' => $tag('full', e(t('status.full'))),
+        'leave' => $tag('off', e(t('board.not_in'))),
+        default => $seen !== null ? str_replace('data-tag>', 'data-tag title="' . e(t('board.seen_label')) . '">', $tag('seen', token_text('board.seen_up_to', $seen)))
+            : $tag('off', e(t($started ? 'board.in_session' : 'board.closed'))),
     };
 }
 
