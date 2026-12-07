@@ -886,6 +886,8 @@ async function flowExtras(page, w, c) {
   const job = page.locator('details.job').first();
   if (await job.count()) {
     await job.locator('summary').click();
+    if (c.js) check(await job.evaluate(d => d.getAnimations().some(a => a.effect.getKeyframes().some(k => k.height))), where, 'a job opens without animating its height');
+    await page.waitForFunction(el => el.open && !el.getAnimations().length, await job.elementHandle());
     check(await job.evaluate(d => d.open), where, 'a job does not open');
   }
   // Academy: level chips filter, course details open, "Apply" picks the course
@@ -951,6 +953,21 @@ async function flow404(page, w, c) {
   check(keyOf(page) === 'doctors.php', `${where} book.php`, `bare book.php lands on ${keyOf(page)}, expected doctors.php`);
 }
 
+/** The language switch keeps the reader's place: the scroll share on the other language's page is within 5% */
+async function flowScroll(page, w, c) {
+  const where = `${label(c)} language switch keeps scroll`;
+  await go(page, w, where, 'index.php');
+  const ratio = () => page.evaluate(() => scrollY / (document.documentElement.scrollHeight - innerHeight));
+  await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2));
+  const before = await ratio();
+  const other = c.lang === 'si' ? 'en' : 'si';
+  await Promise.all([page.waitForURL(u => new URL(u).searchParams.get('lang') === other), page.locator('.lang-switch').evaluate(a => a.click())]); // a script click: Playwright's own click scrolls the (unpinned) header into view first
+  await page.waitForTimeout(300);
+  const after = await ratio();
+  check(Math.abs(after - before) <= 0.05, where, `scroll share went from ${before.toFixed(2)} to ${after.toFixed(2)}`);
+  await Promise.all([page.waitForURL(u => new URL(u).searchParams.get('lang') === c.lang), page.locator('.lang-switch').click()]);
+}
+
 async function flowMotion(c) {
   const where = `${label(c)} reduced motion`;
   const ctx = await newContext(c, { reducedMotion: 'reduce' });
@@ -962,6 +979,12 @@ async function flowMotion(c) {
     check(anims === 0, `${where} ${key}`, `${anims} animations run under prefers-reduced-motion`);
     const t = await page.evaluate(() => getComputedStyle(document.querySelector('.btn')).transitionDuration);
     check(/^0s(, 0s)*$/.test(t), `${where} ${key}`, `buttons still transition (${t}) under prefers-reduced-motion`);
+  }
+  await go(page, w, where, 'careers.php');
+  const acc = page.locator('details.acc').first();
+  if (await acc.count()) {
+    await acc.locator('summary').click();
+    check(await acc.evaluate(d => d.open && !d.getAnimations().length), where, 'an accordion is not instant under prefers-reduced-motion');
   }
   await ctx.close();
 }
@@ -1021,6 +1044,7 @@ async function flows() {
       await step(`${f.label || f.kind} form`, () => flowForm(page, w, c, hold, f, id in good));
     }
     await step('page controls', () => flowExtras(page, w, c));
+    if (c.js) await step('scroll', () => flowScroll(page, w, c));
     await step('404', () => flow404(page, w, c));
     await ctx.close();
   }

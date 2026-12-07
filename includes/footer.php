@@ -103,6 +103,7 @@ $fcPages[] = ['contact.php', t('nav.contact')];
     <div class="site-footer__base">
       <p>&copy; <?= date('Y') ?> <?= e($fcHospital) ?></p>
       <ul class="site-footer__signin">
+        <li><a data-keep-scroll href="<?= e(lang_url($fcOther)) ?>" hreflang="<?= $fcOther ?>" lang="<?= $fcOther ?>"><?= e(t('lang.' . $fcOther)) ?></a></li>
         <li><a href="<?= e(base_url('portal/login.php')) ?>"><?= e(t('footer.doctor_sign_in')) ?></a></li>
         <li><a href="<?= e(base_url('admin/login.php')) ?>"><?= e(t('footer.staff_sign_in')) ?></a></li>
       </ul>

@@ -613,3 +613,34 @@ document.addEventListener('DOMContentLoaded', function () {
   layer.lastChild.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], { duration: ms, delay: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })
     .onfinish = function () { layer.remove(); el.classList.remove('is-flipping'); };
 });
+
+// Accordions (details.acc): the height eases open and shut over --dur-2; the native <details> is untouched without JS,
+// and with reduced motion the click is left alone, so it is instant. Clicks during the move are ignored.
+document.addEventListener('click', function (e) {
+  var s = e.target.closest && e.target.closest('details.acc > summary');
+  var d = s && s.parentNode;
+  if (!d || !d.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  e.preventDefault();
+  if (d.fcMoving) return;
+  var was = d.open, from = d.offsetHeight;
+  d.open = !was;
+  var to = d.offsetHeight; // the height it will rest at
+  d.open = true;           // stays open for the move; a close finishes by closing it
+  d.fcMoving = true;
+  d.style.overflow = 'hidden';
+  var ms = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-2')) || 200);
+  d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () {
+    d.open = !was; d.style.overflow = ''; d.fcMoving = false;
+  };
+});
+
+// The language switch keeps your place: the scroll position (as a share of the page) is kept for the next load.
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('a[data-keep-scroll]')) {
+    try { sessionStorage.fcScroll = scrollY / (document.documentElement.scrollHeight - innerHeight || 1); } catch (x) {}
+  }
+});
+addEventListener('load', function () {
+  var r; try { r = sessionStorage.fcScroll; delete sessionStorage.fcScroll; } catch (x) {}
+  if (r && !location.hash) scrollTo(0, parseFloat(r) * (document.documentElement.scrollHeight - innerHeight));
+});

@@ -30,7 +30,7 @@ require __DIR__ . '/includes/header.php';
     <?php else: ?>
       <div class="jobs">
         <?php foreach ($jobs as $j): ?>
-          <details class="job"<?= $job && (int)$job['id'] === (int)$j['id'] ? ' open' : '' ?>>
+          <details class="job acc"<?= $job && (int)$job['id'] === (int)$j['id'] ? ' open' : '' ?>>
             <summary>
               <span class="job__title"><?= e($j['title']) ?></span>
               <span class="job__meta">

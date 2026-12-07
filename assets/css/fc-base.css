@@ -119,7 +119,8 @@ p, ul, ol, dl, blockquote, figure, pre { margin: 0 0 var(--s4); }
 b, strong { font-weight: 700; }
 small { font-size: var(--t-small); }
 a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-a:hover { text-decoration-thickness: 2px; }
+a { transition: text-underline-offset var(--dur-1) var(--ease-out); }
+a:hover { text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
 
 /* Focus: always visible, 3px, ink on light surfaces (white on the board, see fc-components.css) */
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

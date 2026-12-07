@@ -424,3 +424,11 @@ test('the interaction audit script is kept for CI: it exits non-zero on a failur
     assert_contains($js, 'process.exit(failures.length ? 1 : 0);');
     assert_contains($js, "Usage: node tools/interaction-audit.js <base-url>");
 });
+
+test('accordions and language switch hooks', function () use ($root) {
+    assert_contains((string)file_get_contents("$root/careers.php"), '<details class="job acc"');
+    assert_contains((string)file_get_contents("$root/academy.php"), '<details class="course__more acc"');
+    assert_contains((string)file_get_contents("$root/includes/header.php"), 'lang="<?= $fcOther ?>" data-keep-scroll>');
+    assert_contains((string)file_get_contents("$root/includes/footer.php"), '<a data-keep-scroll');
+    assert_contains((string)file_get_contents("$root/assets/js/site.js"), 'details.acc > summary');
+});

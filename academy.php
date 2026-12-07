@@ -73,7 +73,7 @@ require __DIR__ . '/includes/header.php';
               <?php if ($c['fee']): ?><div><dt><?= e(t('iht.fee')) ?></dt><dd><?= e($c['fee']) ?></dd></div><?php endif; ?>
             </dl>
             <?php if ($c['description'] || $c['requirements']): ?>
-              <details class="course__more">
+              <details class="course__more acc">
                 <summary><?= e(t('iht.details')) ?></summary>
                 <?= paragraphs($c['description']) ?>
                 <?php if ($c['requirements']): ?><p><strong><?= e(t('iht.requirements')) ?></strong> <?= e($c['requirements']) ?></p><?php endif; ?>
