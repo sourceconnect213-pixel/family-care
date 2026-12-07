@@ -656,8 +656,8 @@ addEventListener('load', function () {
 
 // Photos & videos (gallery.php and the home band; includes/media.php). Without JavaScript a photo opens its full image
 // and a YouTube tile opens the video on YouTube. Here a photo opens in the modal <dialog> (focus stays inside, Escape or
-// Back closes it, focus returns to the photo), and a YouTube tile becomes the player only when tapped: nothing from
-// YouTube loads before that, and then only from youtube-nocookie.com.
+// Back closes it, focus returns to the photo), and a YouTube tile becomes the player only when tapped. Its thumbnail
+// image loads from i.ytimg.com with the page; the player loads only on the tap, and then from youtube-nocookie.com.
 document.addEventListener('click', function (e) {
   var yt = e.target.closest && e.target.closest('button[data-video-id]');
   if (yt) {

@@ -2,7 +2,8 @@
 /**
  * Photos and videos the hospital adds (spec §12): Admin → Photos & videos, gallery.php and the home band.
  * A photo goes through save_photo(); an uploaded video is checked here; a video link must be YouTube or Facebook.
- * Nothing on a public page loads video bytes, or anything from YouTube or Facebook, until the visitor taps play.
+ * Nothing on a public page loads video bytes or a YouTube or Facebook player until the visitor taps play; a YouTube
+ * tile's thumbnail image does load from i.ytimg.com with the page.
  */
 
 const MEDIA_VIDEO_TYPES = ['mp4' => 'video/mp4', 'webm' => 'video/webm'];
