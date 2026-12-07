@@ -1,11 +1,11 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins schema version 12: fresh databases have it, and an older database keeps its data when upgraded.
+// Pins schema version 13: fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
-test('a fresh database is at version 12 with the translations table and specialties.name_si', function () {
-    assert_same('12', setting('schema_version'));
+test('a fresh database is at version 13 with the translations table and specialties.name_si', function () {
+    assert_same('13', setting('schema_version'));
     $pdo = db();
     $pdo->query('SELECT tkey, si, reviewed, updated_at FROM translations')->fetchAll();
     $pdo->query('SELECT name_si FROM specialties')->fetchAll();
@@ -15,7 +15,7 @@ test('a fresh database is at version 12 with the translations table and specialt
 });
 
 foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $from) {
-    test("a version $from database keeps its booking when upgraded to version 12", function () use ($from) {
+    test("a version $from database keeps its booking when upgraded to version 13", function () use ($from) {
         $script = __DIR__ . '/fixtures/upgrade_scenario.php';
         $base = tempnam(sys_get_temp_dir(), 'fc-mig-');
         $db = $base . '.sqlite';
@@ -32,7 +32,7 @@ foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $from) {
         };
         $run(['build', (string)$from]);
         $r = json_decode($run(['upgrade']), true);
-        assert_same(12, $r['version']);
+        assert_same(13, $r['version']);
         $byRef = array_column($r['appointments'], null, 'ref');
         assert_same('Upgrade Patient', $byRef['FCUPG0001']['patient_name'] ?? null);
     });
@@ -47,7 +47,7 @@ foreach ([
     7 => ['from' => 6, 'sql' => ['ALTER TABLE doctors ADD COLUMN must_change_password INT NOT NULL DEFAULT 0']],
     8 => ['from' => 7, 'sql' => ['CREATE TABLE translations (tkey VARCHAR(100) PRIMARY KEY, si TEXT NULL, reviewed INT NOT NULL DEFAULT 0, updated_at VARCHAR(19))', 'ALTER TABLE specialties ADD COLUMN name_si VARCHAR(255)']],
 ] as $v => $case) {
-    test("a version {$case['from']} database whose v$v changes are already partly applied still upgrades to version 12", function () use ($case) {
+    test("a version {$case['from']} database whose v$v changes are already partly applied still upgrades to version 13", function () use ($case) {
         $script = __DIR__ . '/fixtures/upgrade_scenario.php';
         $base = tempnam(sys_get_temp_dir(), 'fc-mig-');
         $db = $base . '.sqlite';
@@ -68,7 +68,7 @@ foreach ([
         $pdo = null;
         $r = json_decode($run(['upgrade']), true);
         assert_true(is_array($r), 'the upgrade printed JSON');
-        assert_same(12, $r['version']);
+        assert_same(13, $r['version']);
         $byRef = array_column($r['appointments'], null, 'ref');
         assert_same('Upgrade Patient', $byRef['FCUPG0001']['patient_name'] ?? null);
         // accounts from before roles existed keep full access, even when the role column came from a half-finished run

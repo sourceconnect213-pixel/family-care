@@ -476,6 +476,33 @@ $s = [
     'media.download'        => 'වීඩියෝව බාගන්න',
     'media.photo'           => 'ඡායාරූපය',
     'media.close'           => 'වසන්න',
+
+    // Task 9: health checks page (health-checks.php)
+    'nav.health'            => 'සෞඛ්‍ය පරීක්ෂණ',
+    'health.title'          => 'සෞඛ්‍ය පරීක්ෂණ සහ රසායනාගාර පරීක්ෂණ',
+    'health.lead'           => 'පරීක්ෂණයක් තෝරා වෙන්කර ගැනීමට {phone} අමතන්න. සූදානම් විය යුතු ආකාරය කාර්ය මණ්ඩලය දන්වනු ඇත.',
+    'health.lead_nophone'   => 'පරීක්ෂණයක් තෝරන්න. සූදානම් විය යුතු ආකාරය කාර්ය මණ්ඩලය දන්වනු ඇත.',
+    'health.search_label'   => 'සෞඛ්‍ය පරීක්ෂණ සොයන්න',
+    'health.search_hint'    => 'පරීක්ෂණයක් හෝ ටෙස්ට් එකක් සොයන්න, උදා: සීනි',
+    'health.search'         => 'සොයන්න',
+    'health.filters'        => 'අවශ්‍යතාව අනුව පෙරන්න',
+    'health.all'            => 'සියල්ල',
+    'health.tag_diabetes'   => 'දියවැඩියාව',
+    'health.tag_heart'      => 'හදවත',
+    'health.tag_women'      => 'කාන්තා',
+    'health.tag_seniors'    => 'වැඩිහිටියන්',
+    'health.tag_fullbody'   => 'සම්පූර්ණ සිරුර',
+    'health.count_one'      => 'සෞඛ්‍ය පරීක්ෂණ {n}ක්',
+    'health.count_other'    => 'සෞඛ්‍ය පරීක්ෂණ {n}ක්',
+    'health.tests_one'      => 'පරීක්ෂණ {n}ක් ඇතුළත්',
+    'health.tests_other'    => 'පරීක්ෂණ {n}ක් ඇතුළත්',
+    'health.report_one'     => 'පැය {n}කින් වාර්තාව',
+    'health.report_other'   => 'පැය {n}කින් වාර්තාව',
+    'health.call'           => 'වෙන්කිරීමට අමතන්න',
+    'health.report_link'    => 'ඔබේ වාර්තාව ලබා ගන්න',
+    'health.empty'          => 'ඔබේ සෙවුමට ගැළපෙන සෞඛ්‍ය පරීක්ෂණ නැත.',
+    'health.empty_hint'     => 'වෙනත් අවශ්‍යතාවක් හෝ වෙනත් වචනයක් උත්සාහ කරන්න.',
+    'health.show_all'       => 'සියල්ල පෙන්වන්න',
 ];
 $days = ['ඉරිදා', 'සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා'];
 $daysShort = ['ඉරි', 'සඳු', 'අඟ', 'බදා', 'බ්‍රහ', 'සිකු', 'සෙන'];

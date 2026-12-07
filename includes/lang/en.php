@@ -476,6 +476,33 @@ $s = [
     'media.download'        => 'Download the video',
     'media.photo'           => 'Photo',
     'media.close'           => 'Close',
+
+    // Task 9: health checks page (health-checks.php)
+    'nav.health'            => 'Health checks',
+    'health.title'          => 'Health checks and lab tests',
+    'health.lead'           => 'Choose a check, then call {phone} to book. Staff will tell you how to prepare.',
+    'health.lead_nophone'   => 'Choose a check. Staff will tell you how to prepare.',
+    'health.search_label'   => 'Search health checks',
+    'health.search_hint'    => 'Search a check or a test, for example sugar',
+    'health.search'         => 'Search',
+    'health.filters'        => 'Filter by need',
+    'health.all'            => 'All',
+    'health.tag_diabetes'   => 'Diabetes',
+    'health.tag_heart'      => 'Heart',
+    'health.tag_women'      => 'Women',
+    'health.tag_seniors'    => 'Seniors',
+    'health.tag_fullbody'   => 'Full body',
+    'health.count_one'      => '{n} health check',
+    'health.count_other'    => '{n} health checks',
+    'health.tests_one'      => '{n} test included',
+    'health.tests_other'    => '{n} tests included',
+    'health.report_one'     => 'Report in {n} hour',
+    'health.report_other'   => 'Report in {n} hours',
+    'health.call'           => 'Call to book',
+    'health.report_link'    => 'Get your report',
+    'health.empty'          => 'No health checks match your search.',
+    'health.empty_hint'     => 'Try another need or a different word.',
+    'health.show_all'       => 'Show all',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
