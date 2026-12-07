@@ -2,7 +2,8 @@
 /**
  * One doctor in the directory (doctors.php; spec §6). Expects $d, a doctors() row. Optional, to avoid repeat queries:
  * $dcSpecs (specialties by id) and $dcToday (ids of the doctors available today, from doctors_available_today()), $dcHidden (true: the card is
- * on the page but hidden because it does not match the filters), $dcNow (the clock for today's state; default time()).
+ * on the page but hidden because it does not match the filters), $dcNow (the clock for today's state; default time()),
+ * $dcNextSession (the next open session, for tests; default next_open_session()).
  * A row, not a card: shield, name and specialty, today's state (a dot plus words, doctor_today_state()), the action.
  * The card carries data-name, data-spec, data-specialty and data-today for the page's JavaScript filter, which applies the
  * same rules as filter_doctors(). Channelling: next session and a red Book link, or "Call to book" when there is none.
@@ -16,7 +17,7 @@ $dcNow ??= time();
 $dcId = (int)$d['id'];
 $dcSpec = isset($dcSpecs[$d['specialty_id']]) ? spec_name($dcSpecs[$d['specialty_id']]) : '';
 $dcWalkIn = ($d['booking_mode'] ?? 'channel') === 'walkin';
-$dcNext = $dcWalkIn ? null : next_open_session($dcId);
+$dcNext = $dcWalkIn ? null : ($dcNextSession ?? next_open_session($dcId));
 $dcProfile = base_url('doctor.php?id=' . $dcId);
 $dcState = doctor_today_state($dcId, $dcNow);
 $dcStateText = match ($dcState['state'] ?? null) {
@@ -26,6 +27,9 @@ $dcStateText = match ($dcState['state'] ?? null) {
     'in_session' => t('board.in_session'),
     default => '',
 };
+// "Starts 6.00 pm" already says it: no "Next: today, 6.00 pm" under it. A later day, or a later session today, still shows.
+$dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['date'] === date('Y-m-d', $dcNow)
+    && substr($dcNext['schedule']['start_time'], 0, 5) === $dcState['time'];
 ?>
 <li class="doc-tile dir-card" data-name="<?= e($d['name']) ?>" data-spec="<?= e($dcSpec) ?>" data-specialty="<?= (int)$d['specialty_id'] ?>" data-today="<?= isset($dcToday[$dcId]) ? '1' : '0' ?>"<?= $dcHidden ? ' hidden' : '' ?>>
   <?= shield($d, 'md') ?>
@@ -36,7 +40,7 @@ $dcStateText = match ($dcState['state'] ?? null) {
     <?php if ($dcStateText !== ''): ?><p class="doc-tile__today today today--<?= e($dcState['state']) ?>"><span class="today__dot" aria-hidden="true"></span><?= e($dcStateText) ?></p><?php endif; ?>
     <?php if ($dcWalkIn): ?>
       <p class="doc-tile__next"><?= e(t('doctors.walk_in')) ?></p>
-    <?php elseif ($dcNext): ?>
+    <?php elseif ($dcNext && !$dcNextSaid): ?>
       <p class="doc-tile__next"><?= e(t('home.next', ['when' => session_when($dcNext)])) ?></p>
     <?php endif; ?>
   </div>

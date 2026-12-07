@@ -180,7 +180,11 @@ test('cards: the next session with a red Book link, Call to book, Walk in to the
     $book = $x->query('.//a[' . cls('btn--red') . ']', $d)->item(0);
     assert_true($book !== null, 'a Book link');
     assert_true((bool)preg_match('#^book\.php\?schedule=\d+&date=\d{4}-\d{2}-\d{2}$#', $book->getAttribute('href')), $book->getAttribute('href'));
-    assert_contains(squash($x->query('.//*[' . cls('doc-tile__next') . ']', $d)->item(0)), 'Next:');
+    // "Next:" unless the today line already says "Starts" at that same session (doctor row shows today state text pins both)
+    $next = next_open_session(doctor_named($demo));
+    $state = doctor_today_state(doctor_named($demo), time());
+    $said = ($state['state'] ?? null) === 'starts' && $next['date'] === date('Y-m-d') && substr($next['schedule']['start_time'], 0, 5) === $state['time'];
+    assert_same($said ? '' : 'Next: ' . session_when($next), squash($x->query('.//*[' . cls('doc-tile__next') . ']', $d)->item(0)));
     assert_same('Demo doctor (preview only)', $d->getAttribute('data-name'));
     assert_same('Dental Surgeon', $d->getAttribute('data-spec'));
     assert_true(in_array($d->getAttribute('data-today'), ['0', '1'], true), 'data-today is 1 or 0');
@@ -361,6 +365,22 @@ test('doctor row shows today state text', function () use ($demo, $page) {
     assert_same('Starts 4.00 pm', squash($line));
     assert_true(str_contains($line->getAttribute('class'), 'today--starts'), 'the state is a class too');
     assert_same(1, $x->query('.//*[' . cls('today__dot') . '][@aria-hidden="true"]', $line)->length, 'a dot next to the words');
+
+    // "Starts 4.00 pm" is not repeated as "Next: today, 4.00 pm"; a later day still shows its Next line, and Book stays
+    $thu = db()->query('SELECT * FROM schedules WHERE doctor_id = ' . (int)$d['id'] . ' AND weekday = 4')->fetch();
+    $row = fn(string $date) => page_xpath(in_lang('en', function () use ($d, $thu, $date) {
+        $dcNow = at('2026-12-03 10:00');
+        $dcNextSession = ['schedule' => $thu, 'date' => $date];
+        ob_start();
+        include dirname(__DIR__) . '/includes/doctor_card.php';
+        return ob_get_clean();
+    }));
+    $same = $row('2026-12-03');
+    assert_same('Starts 4.00 pm', squash($same->query('//*[' . cls('doc-tile__today') . ']')->item(0)));
+    assert_same(0, $same->query('//*[' . cls('doc-tile__next') . ']')->length, 'no Next line for the session "Starts" names');
+    assert_same(1, $same->query('//a[' . cls('btn--red') . '][contains(@href, "date=2026-12-03")]')->length, 'Book still goes to it');
+    $later = $row('2026-12-10');
+    assert_same('Next: Thu 10 Dec, 4.00 pm', squash($later->query('//*[' . cls('doc-tile__next') . ']')->item(0)), 'a later day keeps its Next line');
 
     // The live page agrees with doctor_today_state() for the real clock (no line once today's clinic is over)
     $state = doctor_today_state((int)$d['id'], time());

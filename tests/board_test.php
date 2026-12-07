@@ -521,7 +521,12 @@ test('home: Our specialists lists channelling doctors with a shield; Book goes t
     $s = $st->fetch();
     assert_same($seed['demo_doctor_id'], (int)$s['doctor_id'], 'a session of the demo doctor');
     assert_same((int)$s['weekday'], (int)date('w', strtotime($m[2])), 'on a day the session runs');
-    assert_contains(text_at($x, './/p[' . has_class('doc-tile__next') . ']', $cards['Demo doctor (preview only)']), 'Next:');
+    // "Next:" unless the today line already says "Starts" at that same session (doctors_test pins both at a fixed clock)
+    $next = next_open_session($seed['demo_doctor_id']);
+    $state = doctor_today_state($seed['demo_doctor_id'], time());
+    $said = ($state['state'] ?? null) === 'starts' && $next['date'] === date('Y-m-d') && substr($next['schedule']['start_time'], 0, 5) === $state['time'];
+    assert_same($said ? '' : 'Next: ' . session_when($next), text_at($x, './/p[' . has_class('doc-tile__next') . ']', $cards['Demo doctor (preview only)']));
+    assert_same($m[2], $next['date'], 'Book goes to the next open session');
 
     $call = $x->query('.//a[starts-with(@href, "tel:")]', $cards['Dr. Pradeep'])->item(0);
     assert_true($call !== null, 'Call to book link');
