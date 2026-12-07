@@ -14,6 +14,7 @@ function admin_header(string $title, string $active = ''): void
             'appointments' => ['appointments.php', 'Appointments'],
             'doctors'      => ['doctors.php', 'Doctors & sessions'],
             'leaves'       => ['leaves.php', 'Doctor leave'],
+            'lab_reports'  => ['lab_reports.php', 'Lab reports'],
             'doctor_logins' => ['doctor_accounts.php', 'Doctor logins', 'main'],
         ],
         'Website' => [

@@ -39,6 +39,7 @@ $fcMore['news'] = ['news.php', t('nav.health_tips')];
 $fcMore['gallery'] = ['gallery.php', t('media.title')];
 $fcMore['careers'] = ['careers.php', t('nav.careers')];
 $fcMore['check'] = ['check.php', t('nav.my_booking')];
+$fcMore['reports'] = ['reports.php', t('nav.reports')];
 ?><!DOCTYPE html>
 <html lang="<?= e($fcLang) ?>">
 <head>

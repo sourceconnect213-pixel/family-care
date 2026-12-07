@@ -180,7 +180,7 @@ $crawl = function (Client $c, string $wantArea, array $start, string $lang, arra
 
 // Public pages: every address in the plan's "every existing URL keeps working" list, then whatever they link to
 $fixed = ['index.php', 'doctors.php', 'opd.php', 'timetable.php', 'services.php', 'careers.php', 'gallery.php',
-    'contact.php', 'academy.php', 'news.php', 'check.php', 'doctors.php?today=1', 'doctor.php?id=999999',
+    'contact.php', 'academy.php', 'news.php', 'check.php', 'reports.php', 'doctors.php?today=1', 'doctor.php?id=999999',
     'specialty.php?id=999999', 'post.php?id=999999', 'page.php?slug=no-such-page', 'book.php'];
 $expect = ['doctor.php?id=999999' => 404, 'specialty.php?id=999999' => 404, 'post.php?id=999999' => 404,
     'page.php?slug=no-such-page' => 404, 'book.php' => 302];

@@ -69,6 +69,7 @@ function map_url(string $path): ?string
         'booking.php'            => 'booking-preview.html',
         'ics.php'                => 'booking-preview.ics',
         'check.php'              => 'check.html',
+        'reports.php'            => 'reports.html',
         'opd.php'                => 'opd.html',
         'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
         'careers.php'            => 'careers.html',
@@ -81,6 +82,7 @@ function map_url(string $path): ?string
         'admin/courses.php'      => isset($q['id']) ? 'admin/course-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/course-new.html' : 'admin/courses.html'),
         'admin/specialty_edit.php' => 'admin/dept-' . (int)($q['id'] ?? 0) . '.html',
         'admin/doctor_accounts.php' => 'admin/doctor-logins.html',
+        'admin/lab_reports.php'  => 'admin/lab_reports.html',
         'admin/media.php'        => isset($q['new']) || isset($q['id']) ? 'admin/media-new.html' : 'admin/media.html',
         'portal/profile.php'     => 'portal/profile.html',
         'services.php'           => 'services.html',
@@ -244,7 +246,7 @@ function fetch_lang(string $url, string $lang, ?string $jar = null): string
 
 // Every public page is built twice: English at the root, Sinhala under si/ (admin and portal stay English)
 foreach (['en', 'si'] as $lang) {
-    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'careers.php', 'gallery.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
+    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'reports.php', 'opd.php', 'careers.php', 'gallery.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
     foreach (specialties_in_use() as $sp) save_page(fetch_lang('specialty.php?id=' . (int)$sp['id'], $lang), 'dept-' . (int)$sp['id'] . '.html', $lang);
     foreach ($specIds as $s) {
         save_page(fetch_lang("doctors.php?specialty=$s", $lang), "doctors-$s.html", $lang);
@@ -284,7 +286,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");

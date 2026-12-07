@@ -426,6 +426,16 @@ $s = [
     'book.places_left_other' => '{n} places left',
     'check.busy_find' => 'Finding your booking…',
     'check.busy_cancel' => 'Cancelling…',
+    // Lab reports (reports.php)
+    'nav.reports' => 'Lab reports',
+    'reports.title' => 'Download your lab report',
+    'reports.lead' => 'Enter the report number written on your receipt and the mobile number you gave at the laboratory.',
+    'reports.ref' => 'Report number',
+    'reports.find' => 'Download report',
+    'reports.busy' => 'Looking for your report…',
+    'reports.not_found' => 'We could not find a report with that number and phone. Check both and try again.',
+    'reports.too_many' => 'Too many attempts. Try again in 15 minutes, or call {phone}.',
+    'reports.too_many_nophone' => 'Too many attempts. Try again in 15 minutes, or call the hospital.',
     // "Copy reference" beside the booking reference (includes/appointment_ticket.php)
     'ticket.copy' => 'Copy reference',
     'ticket.copy_label' => 'Copy reference {ref}',

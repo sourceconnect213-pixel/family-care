@@ -74,6 +74,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 9) db_migrate_v9($pdo);
     if ($version < 10) db_migrate_v10($pdo);
     if ($version < 11) db_migrate_v11($pdo);
+    if ($version < 12) db_migrate_v12($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -644,6 +645,23 @@ function db_migrate_v11(PDO $pdo): void
 {
     db_add_column($pdo, 'doctors', 'avatar', "VARCHAR(8) NOT NULL DEFAULT 'coat'");
     $pdo->exec("UPDATE settings SET svalue = '11' WHERE skey = 'schema_version'");
+}
+
+/** Version 12: lab reports staff upload and patients download with the report number and phone (reports.php) */
+function db_migrate_v12(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lab_reports (
+        id $auto,
+        ref VARCHAR(8) NOT NULL UNIQUE,
+        patient_name VARCHAR(255) NOT NULL,
+        phone VARCHAR(20) NOT NULL,
+        test_name VARCHAR(255) NOT NULL,
+        file VARCHAR(40) NOT NULL,
+        created_at INT NOT NULL
+    )$engine");
+    $pdo->exec("UPDATE settings SET svalue = '12' WHERE skey = 'schema_version'");
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

@@ -1,0 +1,93 @@
+<?php
+// Lab reports: staff upload a patient's PDF; the patient downloads it on reports.php with the report number and phone.
+require __DIR__ . '/_layout.php';
+require_admin();
+$pdo = db();
+$errors = [];
+$form = ['patient_name' => '', 'phone' => '', 'test_name' => ''];
+
+if (is_post()) {
+    verify_csrf();
+    $action = input_str($_POST, 'action');
+    if ($action === 'delete') {
+        $st = $pdo->prepare('SELECT file FROM lab_reports WHERE id = ?');
+        $st->execute([(int)($_POST['id'] ?? 0)]);
+        if ($file = $st->fetchColumn()) {
+            @unlink(PRIVATE_UPLOAD_DIR . '/' . basename($file));
+            $pdo->prepare('DELETE FROM lab_reports WHERE id = ?')->execute([(int)$_POST['id']]);
+            flash('success', 'Lab report deleted.');
+        }
+        redirect('lab_reports.php');
+    }
+    if ($action === 'upload') {
+        foreach ($form as $k => $_) $form[$k] = trim(input_str($_POST, $k));
+        $phone = normalize_phone($form['phone']);
+        $f = $_FILES['report'] ?? [];
+        if ($form['patient_name'] === '') $errors[] = 'Enter the patient\'s name.';
+        if ($form['test_name'] === '') $errors[] = 'Enter the test name.';
+        if (!valid_phone($phone)) $errors[] = 'Enter the patient\'s mobile number, for example 077 123 4567.';
+        if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) $errors[] = 'Choose the report PDF to upload.';
+        elseif ($f['size'] > 10 * 1024 * 1024) $errors[] = 'The PDF is larger than 10 MB.';
+        elseif ((new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) !== 'application/pdf' || file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') $errors[] = 'That file is not a PDF.';
+        if (!$errors) {
+            if (!is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
+            $name = bin2hex(random_bytes(12)) . '.pdf';
+            if (!move_uploaded_file($f['tmp_name'], PRIVATE_UPLOAD_DIR . '/' . $name)) {
+                $errors[] = 'The file could not be saved. Try again.';
+            } else {
+                $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                $ins = $pdo->prepare('INSERT INTO lab_reports (ref, patient_name, phone, test_name, file, created_at) VALUES (?,?,?,?,?,?)');
+                for ($try = 0; ; $try++) {
+                    $ref = '';
+                    for ($i = 0; $i < 8; $i++) $ref .= $alphabet[random_int(0, 31)];
+                    try {
+                        $ins->execute([$ref, $form['patient_name'], $phone, $form['test_name'], $name, time()]);
+                        break;
+                    } catch (PDOException $e) { // the ref is taken: draw another
+                        if ($try >= 9) { @unlink(PRIVATE_UPLOAD_DIR . '/' . $name); throw $e; }
+                    }
+                }
+                flash('success', "Report uploaded. Report number: $ref. Write it on the patient's receipt.");
+                redirect('lab_reports.php');
+            }
+        }
+    }
+}
+
+$list = $pdo->query('SELECT * FROM lab_reports ORDER BY id DESC LIMIT 100')->fetchAll();
+admin_header('Lab reports', 'lab_reports');
+?>
+<section class="panel">
+  <h2>Upload a report</h2>
+  <?php foreach ($errors as $err): ?><p class="alert alert--error" role="alert"><?= e($err) ?></p><?php endforeach; ?>
+  <form method="post" enctype="multipart/form-data" class="grid-form">
+    <?= csrf_field() ?><input type="hidden" name="action" value="upload">
+    <label>Patient name <input name="patient_name" value="<?= e($form['patient_name']) ?>" required maxlength="255"></label>
+    <label>Mobile number <input name="phone" type="tel" inputmode="tel" value="<?= e($form['phone']) ?>" required maxlength="20" placeholder="077 123 4567"></label>
+    <label>Test name <input name="test_name" value="<?= e($form['test_name']) ?>" required maxlength="255" placeholder="Full blood count"></label>
+    <label>Report (PDF, up to 10 MB) <input name="report" type="file" accept="application/pdf,.pdf" required></label>
+    <div class="span-4"><button class="btn btn--red" type="submit">Upload report</button></div>
+  </form>
+  <p class="muted">The patient gets the report on the website with the report number and this mobile number.</p>
+</section>
+<section class="panel">
+  <h2>Recent reports</h2>
+  <?php if (!$list): ?><p class="muted">No reports yet.</p><?php else: ?>
+  <div class="table-scroll"><table class="table table--stack">
+    <thead><tr><th>Report number</th><th>Patient</th><th>Phone</th><th>Test</th><th>Uploaded</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($list as $r): ?>
+      <tr>
+        <td data-label="Report number"><strong><?= e($r['ref']) ?></strong></td>
+        <td data-label="Patient"><?= e($r['patient_name']) ?></td>
+        <td data-label="Phone"><?= e($r['phone']) ?></td>
+        <td data-label="Test"><?= e($r['test_name']) ?></td>
+        <td data-label="Uploaded" class="nowrap"><?= e(date('j M Y', (int)$r['created_at'])) ?></td>
+        <td><form method="post" onsubmit="return confirm('Delete this report?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn--danger btn--small" type="submit">Delete</button></form></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php endif; ?>
+</section>
+<?php admin_footer(); ?>
