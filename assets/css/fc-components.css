@@ -53,18 +53,19 @@
   text-align: center; text-decoration: none; text-wrap: balance;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color .12s, border-color .12s;
+  transition: background-color var(--dur-1), border-color var(--dur-1), box-shadow var(--dur-1);
 }
 .btn:hover { background-image: linear-gradient(rgb(10 26 68 / .2), rgb(10 26 68 / .2)); }
-/* Pressed: a shade darker, at once (no transition), so a tap is seen to land. No transform: a transformed button would
-   become the box of its own whole-row cover (.slot__book::after) mid-tap, and the tap would miss the row */
-.btn:active { background-image: linear-gradient(rgb(10 26 68 / .34), rgb(10 26 68 / .34)); }
+/* Pressed: a shade darker within --dur-1, so a tap is seen to land. Solid buttons darken 8% (what brightness(.92) would
+   give) with an inset shadow, not a filter: a filter, like a transform, would make the button the box of its own
+   whole-row cover (.slot__book::after) mid-tap, and the tap would miss the row */
+.btn:active { box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / .08); border-color: color-mix(in srgb, var(--btn-bd) 92%, #000); }
 .btn--ink { --btn-bg: var(--ink); }
 .btn--red { --btn-bg: var(--red); }
 .btn--line { --btn-bg: var(--paper); --btn-fg: var(--ink); --btn-bd: var(--btn-fg); }
 .btn--line.btn--red { --btn-bg: var(--paper); --btn-fg: var(--red); }
 .btn--line:hover { background-image: none; background-color: var(--wash); }
-.btn--line:active { background-image: none; background-color: var(--line); }
+.btn--line:active { background-image: none; border-color: var(--btn-bd); box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 12%, transparent); }
 .btn--lg { min-height: var(--tap-lg); padding-inline: var(--s6); font-size: 1.25rem; }
 .btn--sm { min-height: var(--tap); padding: var(--s1) var(--s4); font-size: var(--t-small); }
 .btn--block { width: 100%; }
@@ -351,6 +352,11 @@ a.board__name:hover { text-decoration: underline; }
 }
 .sheet:target, .sheet.is-open { display: flex; }
 html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
+/* Phones and tablets: the sheet slides up from the bottom when JavaScript opens it (the :target path just shows it) */
+@media (max-width: 63.99rem) {
+  .sheet.is-open { animation: fc-sheet-up var(--dur-3) var(--ease-out); }
+}
+@keyframes fc-sheet-up { from { transform: translateY(100%); } }
 .sheet > * { width: 100%; max-width: 40rem; margin-inline: auto; }
 .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: var(--tap-md); margin-bottom: var(--s4); }
 .sheet__close {

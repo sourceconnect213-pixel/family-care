@@ -215,7 +215,7 @@ async function snapshot(page) {
       dupIds: ids.filter((id, i) => ids.indexOf(id) !== i),
       items,
       forms: [...document.forms].map(f => ({ method: (f.getAttribute('method') || 'get').toLowerCase(), action: f.action, id: f.id })),
-      animations: document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || (a.constructor.name === 'CSSTransition' && a.effect.target && a.effect.target.closest('[data-reveal]') ? 'reveal-fade' : a.constructor.name)) : [],
+      animations: document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || a.constructor.name) : [],
     };
   });
 }
@@ -295,7 +295,7 @@ async function visit(page, w, c, key, discovered) {
     check(u.searchParams.get('lang') === other, where, `language switch goes to lang=${u.searchParams.get('lang')}`);
     check(pageKey(sw.abs) === key, where, `language switch goes to ${pageKey(sw.abs)}, not this page`);
   }
-  // Motion: only the on-duty pulse runs by itself. Allowed: CSSTransition outside [data-reveal] (hover/press shades, the card lift); a reveal fade ('reveal-fade') is never allowed at load.
+  // Motion: only the on-duty pulse runs by itself. Allowed: CSSTransition (hover/press shades, the card lift). Nothing fades in on scroll.
   for (const a of snap.animations) check(a === 'fc-pulse' || a === 'CSSTransition', where, `unexpected running animation ${a}`);
   return snap;
 }
@@ -1097,7 +1097,7 @@ function axeSource() {
   try { return fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { fail('[axe]', 'axe-core is not installed (cd tools && npm install)'); return null; }
 }
 
-/** Scroll to the bottom so every [data-reveal] block has faded in, then wait for the fades to end (axe reads a half-faded block as low contrast) */
+/** Scroll to the bottom (lazy images load), then wait for any running transition to end (axe reads a half-faded colour as low contrast) */
 async function settle(page) {
   await page.evaluate(async () => {
     window.scrollTo(0, document.body.scrollHeight);

@@ -393,15 +393,30 @@ test('a date chip is named by what it shows ("Tue 1 Dec 4.00 pm"), so voice cont
     }
 });
 
-test('calm motion: the reveal sits under no-preference, the hiding rule is scoped to .js-reveal, and site.js needs IntersectionObserver', function () use ($root) {
+test('foundation: display font, motion tokens, no scroll reveal', function () use ($root) {
     $css = (string)file_get_contents("$root/assets/css/fc-base.css");
-    $p = strpos($css, '@media screen and (prefers-reduced-motion: no-preference)' /* screen only, so print shows every block */);
-    assert_true($p !== false, 'no no-preference block');
-    $block = substr($css, $p);
+    foreach (['font-family: "Bricolage Grotesque"', '--font-display:', '--dur-2: 200ms', '--ease-out: cubic-bezier(.2,.8,.2,1)', '@media (prefers-reduced-motion: reduce)'] as $want) {
+        assert_contains($css, $want);
+    }
     assert_not_contains($css, '@view-transition'); // cross-document view transitions swallow early taps (patients), so none
-    assert_contains($block, '.js-reveal [data-reveal] { opacity: 0;');
-    assert_same(0, preg_match('~(?<!\.js-reveal )\[data-reveal\]\s*\{~', $css), 'an unscoped [data-reveal] rule');
-    assert_contains((string)file_get_contents("$root/assets/js/site.js"), "'IntersectionObserver' in window");
+    foreach (['assets/css/fc-base.css', 'assets/css/fc-pages.css', 'assets/js/site.js'] as $f) {
+        $src = (string)file_get_contents("$root/$f");
+        assert_true(!str_contains($src, 'data-reveal') && !str_contains($src, 'js-reveal'), "$f still has the scroll reveal");
+    }
+    foreach (glob("$root/*.php") as $f) assert_true(!str_contains((string)file_get_contents($f), 'data-reveal'), basename($f) . ' has data-reveal');
+});
+
+test('no transform on buttons', function () use ($root) {
+    // A transformed (or filtered) .btn becomes the box of its own whole-row cover (.slot__book::after) and the tap misses the row
+    foreach (['fc-components.css', 'fc-pages.css'] as $f) {
+        $css = preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents("$root/assets/css/$f"));
+        preg_match_all('~([^{}]+)\{([^{}]*)\}~', $css, $m, PREG_SET_ORDER);
+        assert_true(count($m) > 50, "$f: rule blocks not found");
+        foreach ($m as [, $sel, $body]) {
+            if (strpos($sel, '.btn') === false) continue;
+            assert_same(0, preg_match('~(^|[;\s])(transform|filter)\s*:~', $body), "$f: " . trim($sel) . ' declares a transform or filter');
+        }
+    }
 });
 
 test('the interaction audit script is kept for CI: it exits non-zero on a failure', function () use ($root) {

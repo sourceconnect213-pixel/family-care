@@ -153,8 +153,6 @@ async function sweepPage(page, w, key, where, { publicPage, shot }) {
   if (shot) {
     // A full-page picture is taken without scrolling, so lazy images further down would stay empty: load them first
     await page.evaluate(() => Promise.all([...document.images].map(i => { i.loading = 'eager'; return i.complete ? null : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 5000); }); })));
-    // …and show the reveal blocks a scrolling reader would see (a full-page picture never scrolls them into view)
-    await page.evaluate(() => document.documentElement.classList.remove('js-reveal'));
     await page.screenshot({ path: shot, fullPage: true });
   }
   for (const c of await focusRing(page)) fail(where, `no visible focus ring on ${c}`);
@@ -234,44 +232,43 @@ async function flows() {
   }
 }
 
-/** Calm motion on the home page at 390 px: nothing runs under reduced motion, everything shows without JavaScript, no layout shift, and every reveal lands */
+/** Calm motion on the home page at 390 px: nothing runs under reduced motion (the pulse dot aside), a pressed button
+    darkens without a transform (a transformed .btn breaks its row cover, .slot__book::after), and no layout shift */
 async function motion() {
   const c = { lang: 'en', vp: 'phone' };
-  const open = async (extra, js = true) => {
-    const ctx = await audit.newContext({ ...c, js }, extra);
+  const open = async (extra) => {
+    const ctx = await audit.newContext({ ...c, js: true }, extra);
     const page = await ctx.newPage();
     await page.goto(new URL('index.php', audit.base).href, { waitUntil: 'load' });
     return { ctx, page };
   };
   let { ctx, page } = await open({ reducedMotion: 'reduce' });
-  const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
-  check(running === 0, 'motion reduced', `${running} animations run on load`);
-  await ctx.close();
-
-  ({ ctx, page } = await open({}, false));
-  const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter(e => getComputedStyle(e).opacity !== '1').length);
-  const total = await page.evaluate(() => document.querySelectorAll('[data-reveal]').length);
-  check(total > 0 && hidden === 0, 'motion no-js', `${hidden} of ${total} [data-reveal] elements are not visible without JavaScript`);
+  const anims = await page.evaluate(() => document.getAnimations().filter(a => !(a.effect && a.effect.target && a.effect.target.closest('.pulse'))).length);
+  check(anims === 0, 'motion reduced', `${anims} animations or transitions after load with reduced motion`);
   await ctx.close();
 
   ({ ctx, page } = await open({}));
-  // Right after load, before any scroll: blocks in view are shown at once, with nothing fading
-  const load = await page.evaluate(() => ({
-    anims: document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest('[data-reveal]')).length,
-    notIn: [...document.querySelectorAll('[data-reveal]')].filter(e => e.getBoundingClientRect().top < innerHeight && (!e.classList.contains('is-in') || getComputedStyle(e).opacity !== '1')).length,
-  }));
-  check(load.anims === 0, 'motion load', `${load.anims} animations/transitions on [data-reveal] blocks right after load`);
-  check(load.notIn === 0, 'motion load', `${load.notIn} in-view [data-reveal] blocks not shown at once`);
-  await page.evaluate(() => { window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
+  const box = await page.locator('.btn:visible').first().boundingBox();
+  if (check(!!box, 'motion press', 'no visible .btn on the home page')) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await sleep(200); // past --dur-1
+    const p = await page.evaluate(() => ({
+      moved: [...document.querySelectorAll('.btn')].filter(b => { const s = getComputedStyle(b); return s.transform !== 'none' || s.filter !== 'none'; }).length,
+      pressed: [...document.querySelectorAll('.btn:active')].map(b => getComputedStyle(b).boxShadow),
+    }));
+    await page.mouse.move(0, 0); // let go away from the button, so nothing is followed
+    await page.mouse.up();
+    check(p.pressed.length > 0, 'motion press', 'mouse down on the first .btn did not make it :active');
+    check(p.pressed.every(s => s !== 'none'), 'motion press', 'a pressed .btn shows no press shade');
+    check(p.moved === 0, 'motion press', `${p.moved} .btn with a transform or filter while one is pressed`);
+  }
+  await page.evaluate(() => { window.scrollTo(0, 0); window.__cls = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
   for (let y = 0; y < 12; y++) { await page.mouse.wheel(0, 700); await sleep(120); }
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await sleep(600);
-  const r = await page.evaluate(() => ({
-    cls: window.__cls,
-    left: [...document.querySelectorAll('[data-reveal]')].filter(e => !e.classList.contains('is-in') || getComputedStyle(e).opacity !== '1').length,
-  }));
-  check(r.cls === 0, 'motion cls', `layout shift ${r.cls} on the home page`);
-  check(r.left === 0, 'motion reveal', `${r.left} [data-reveal] elements not revealed after scrolling to the bottom`);
+  const cls = await page.evaluate(() => window.__cls);
+  check(cls === 0, 'motion cls', `layout shift ${cls} on the home page`);
   await ctx.close();
 }
 

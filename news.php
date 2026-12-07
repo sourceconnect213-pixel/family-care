@@ -18,7 +18,7 @@ require __DIR__ . '/includes/header.php';
     <?php if (!$list): ?>
       <div class="card empty-card"><p><?= e(t('news.none')) ?></p></div>
     <?php else: ?>
-      <div class="post-grid" data-reveal>
+      <div class="post-grid">
         <?php foreach ($list as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
       </div>
     <?php endif; ?>

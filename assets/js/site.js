@@ -380,24 +380,3 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-
-// Reveal on scroll: [data-reveal] blocks fade in once as they enter the viewport. Anything already in view at load is shown at
-// once, with no fade. Off without IntersectionObserver or when the reader prefers reduced motion (the CSS hides nothing then).
-(function () {
-  if (!('IntersectionObserver' in window) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  var items = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
-  if (!items.length) return;
-  // Measure before hiding anything: reading layout after .js-reveal is on would flush a hidden style and start a fade for blocks already in view
-  var h = window.innerHeight;
-  var inView = items.map(function (el) { return el.getBoundingClientRect().top < h; });
-  items.forEach(function (el, i) { if (inView[i]) el.classList.add('is-in'); });
-  document.documentElement.classList.add('js-reveal');
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) {
-      if (!en.isIntersecting) return;
-      en.target.classList.add('is-in');
-      io.unobserve(en.target);
-    });
-  }, { rootMargin: '0px 0px -8% 0px' });
-  items.forEach(function (el, i) { if (!inView[i]) io.observe(el); });
-})();
