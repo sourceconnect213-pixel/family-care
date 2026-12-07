@@ -69,6 +69,7 @@ function map_url(string $path): ?string
         'booking.php'            => 'booking-preview.html',
         'ics.php'                => 'booking-preview.ics',
         'check.php'              => 'check.html',
+        'reports.php'            => 'reports.html',
         'opd.php'                => 'opd.html',
         'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
         'careers.php'            => 'careers.html',
@@ -81,6 +82,7 @@ function map_url(string $path): ?string
         'admin/courses.php'      => isset($q['id']) ? 'admin/course-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/course-new.html' : 'admin/courses.html'),
         'admin/specialty_edit.php' => 'admin/dept-' . (int)($q['id'] ?? 0) . '.html',
         'admin/doctor_accounts.php' => 'admin/doctor-logins.html',
+        'admin/lab_reports.php'  => 'admin/lab_reports.html',
         'admin/media.php'        => isset($q['new']) || isset($q['id']) ? 'admin/media-new.html' : 'admin/media.html',
         'portal/profile.php'     => 'portal/profile.html',
         'services.php'           => 'services.html',
@@ -207,6 +209,9 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     $html = preg_replace('/ data-feed="[^"]*"/', '', $html); // board_feed.php is not built: the board keeps its build-time numbers and never polls
     $html = preg_replace('/<form(?![^>]*novalidate)/', '<form novalidate', $html); // let the preview handle every button
     $html = str_replace($base, 'https://your-website/', $html); // full addresses (e.g. the doctor portal link) shouldn't show the build server
+    if ($target === 'reports.html') { // a lab report cannot be downloaded from a static preview
+        $html = preg_replace('#</h1>#', '</h1><p class="alert alert--info" role="note">' . htmlspecialchars(in_lang($lang, fn() => t('preview.reports'))) . '</p>', $html, 1);
+    }
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);
     $html = str_replace('</head>', '<meta name="robots" content="noindex, nofollow">' . "\n</head>", $html);
     $note = in_lang($lang, fn() => [t('preview.label'), t('preview.note'), t('preview.website'), t('preview.admin'), t('preview.portal'), t('preview.alert')]);
@@ -244,7 +249,7 @@ function fetch_lang(string $url, string $lang, ?string $jar = null): string
 
 // Every public page is built twice: English at the root, Sinhala under si/ (admin and portal stay English)
 foreach (['en', 'si'] as $lang) {
-    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'opd.php', 'careers.php', 'gallery.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
+    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'reports.php', 'opd.php', 'careers.php', 'gallery.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
     foreach (specialties_in_use() as $sp) save_page(fetch_lang('specialty.php?id=' . (int)$sp['id'], $lang), 'dept-' . (int)$sp['id'] . '.html', $lang);
     foreach ($specIds as $s) {
         save_page(fetch_lang("doctors.php?specialty=$s", $lang), "doctors-$s.html", $lang);
@@ -284,7 +289,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
