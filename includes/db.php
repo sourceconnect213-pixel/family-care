@@ -75,6 +75,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 10) db_migrate_v10($pdo);
     if ($version < 11) db_migrate_v11($pdo);
     if ($version < 12) db_migrate_v12($pdo);
+    if ($version < 13) db_migrate_v13($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -662,6 +663,31 @@ function db_migrate_v12(PDO $pdo): void
         created_at INT NOT NULL
     )$engine");
     $pdo->exec("UPDATE settings SET svalue = '12' WHERE skey = 'schema_version'");
+}
+
+/** Version 13: health-check packages get a report time (hours) and a need tag (health-checks.php) */
+function db_migrate_v13(PDO $pdo): void
+{
+    db_add_column($pdo, 'packages', 'report_hours', 'INT');
+    db_add_column($pdo, 'packages', 'tag', 'VARCHAR(20)');
+    $pdo->exec("UPDATE settings SET svalue = '13' WHERE skey = 'schema_version'");
+}
+
+/** The need tags a health check can carry; the public chips and the admin form use this fixed list */
+const PACKAGE_TAGS = ['diabetes', 'heart', 'women', 'seniors', 'fullbody'];
+
+/** Packages in display order, optionally narrowed to a tag and a search over name and tests */
+function health_packages(string $tag = '', string $q = '', bool $activeOnly = true): array
+{
+    $rows = db()->query('SELECT * FROM packages' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, id')->fetchAll();
+    return array_values(array_filter($rows, fn($p) => ($tag === '' || $p['tag'] === $tag)
+        && ($q === '' || mb_stripos($p['name'] . "\n" . $p['tests'], $q) !== false)));
+}
+
+/** A package's tests, one per line, blanks dropped */
+function package_tests(array $p): array
+{
+    return array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$p['tests'])), 'strlen'));
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */

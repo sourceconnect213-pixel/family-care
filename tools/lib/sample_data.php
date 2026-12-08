@@ -55,6 +55,20 @@ function seed_sample_photos(PDO $pdo): void
     $add->execute(['video_link', 'A short tour (sample video)', 'A placeholder video until the hospital adds its own.', null, 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'aqz-KE-bpKQ', ++$n, date('Y-m-d H:i:s')]);
 }
 
+/** Six sample health checks (name, price, tag, report hours, tests one per line) for the preview and the tests */
+function seed_sample_packages(PDO $pdo): void
+{
+    $st = $pdo->prepare('INSERT INTO packages (name, price, tests, note, report_hours, tag, sort_order, active) VALUES (?,?,?,?,?,?,?,1)');
+    foreach ([
+        ['Full Body Check', 9500, "Full blood count\nFasting blood sugar\nLipid profile\nLiver function tests\nSerum creatinine\nUrine full report\nECG", 'Fasting for 10 hours before the test.', 24, 'fullbody'],
+        ['Diabetes Care Check', 4200, "Fasting blood sugar\nHbA1c\nUrine albumin\nSerum creatinine\nLipid profile", 'Bring your current medicine list.', 6, 'diabetes'],
+        ['Heart Health Check', 7800, "ECG\nLipid profile\nFasting blood sugar\nBlood pressure review\nCardiac risk consultation", '', 24, 'heart'],
+        ['Kidney and Liver Check', 5600, "Serum creatinine\nBlood urea\nSerum electrolytes\nLiver function tests\nUrine full report", 'Drink water normally before the test.', 12, null],
+        ['Women\'s Health Check', 8600, "Full blood count\nThyroid function (TSH)\nFasting blood sugar\nUrine full report\nPap smear\nBreast examination", 'Best done between periods.', 48, 'women'],
+        ['Senior Citizen Check', 8900, "Full blood count\nFasting blood sugar\nLipid profile\nKidney function tests\nECG\nBone health screen", 'A relative is welcome to stay with you.', 24, 'seniors'],
+    ] as $i => [$name, $price, $tests, $note, $hours, $tag]) $st->execute([$name, $price, $tests, $note, $hours, $tag, $i + 1]);
+}
+
 /** @return array{demo_doctor_id:int, admin:array, staff:array, doctor:array} */
 function seed_sample_data(PDO $pdo): array
 {
@@ -128,6 +142,8 @@ function seed_sample_data(PDO $pdo): array
         sms_log((int)$a['id'], sms_number($a['phone']), 'patient_booked', "Appointment confirmed. {$a['doctor_name']}, No. {$a['number']}. Ref {$a['ref']}", 'sent', 'Preview sample');
         sms_log((int)$a['id'], '94770000000', 'official_booked', "New channelling: {$a['doctor_name']} - No. {$a['number']}, {$a['patient_name']}. Ref {$a['ref']}", 'sent', 'Preview sample');
     }
+
+    seed_sample_packages($pdo);
 
     return [
         'demo_doctor_id' => $demoId,

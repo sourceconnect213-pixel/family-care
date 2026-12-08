@@ -24,6 +24,7 @@ function admin_header(string $title, string $active = ''): void
             'pages'        => ['pages.php', 'Pages'],
             'posts'        => ['posts.php', 'Health tips & news'],
             'media'        => ['media.php', 'Photos & videos'],
+            'packages'     => ['packages.php', 'Health checks'],
             'vacancies'    => ['vacancies.php', 'Careers'],
             'courses'      => ['courses.php', setting('academy_short') . ' Academy'],
         ],

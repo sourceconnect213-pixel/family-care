@@ -1098,3 +1098,25 @@ video.media-tile__media { object-fit: contain; }
   @keyframes lightbox-in { from { opacity: 0; } }
 }
 @media print { .media-tile__play, .lightbox { display: none; } .media-grid--band { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible; } }
+
+/* ---------- Health checks (health-checks.php): need chips, then one card per package ---------- */
+.hc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .hc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .hc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hc-card {
+  display: flex; flex-direction: column; gap: var(--s3);
+  padding: var(--s5);
+  border: 2px solid var(--line); border-radius: var(--r-card);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.hc-card:focus-within { box-shadow: var(--shadow-raise); }
+.hc-card__name { margin: 0; font-size: var(--t-h3); }
+.hc-card__price { margin: 0; font-size: var(--t-h3); font-weight: 700; }
+.hc-card__badge { align-self: flex-start; margin: 0; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--mist); font-size: var(--t-small); font-weight: 700; }
+.hc-card__tests { padding: var(--s2) var(--s3); border-radius: var(--r-card); background: var(--mist); }
+.hc-card__tests summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.hc-card__tests ul { margin: 0 0 var(--s2); padding-inline-start: var(--s5); }
+.hc-card__note { margin: 0; color: var(--muted); font-size: var(--t-small); }
+.hc-card__actions { display: flex; flex-direction: column; gap: var(--s2); margin-top: auto; }
+.hc-card__link { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); font-weight: 700; }
