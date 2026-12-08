@@ -138,3 +138,26 @@ test('with no packages at all the page says they are coming soon, without search
     assert_not_contains($b, '0 health checks');
     assert_not_contains($b, 'No health checks match');
 });
+
+test('the three How it works steps show as an ordered list, with step 3 linking to reports.php, in both states and both languages', function () use ($base) {
+    $lang_as = function (string $l) { $_GET = ['lang' => $l]; $_COOKIE = []; i18n_reset(); };
+    $check = function (string $b, string $l) {
+        $d = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $d->loadHTML('<?xml encoding="utf-8"?>' . $b);
+        $x = new DOMXPath($d);
+        $li = $x->query('//ol[contains(@class, "hc-steps")]/li');
+        assert_same(3, $li->length, "$l steps");
+        foreach ([1, 2, 3] as $i) assert_contains($li->item($i - 1)->textContent, t("health.step$i"));
+        assert_same('reports.php', $x->query('.//a', $li->item(2))->item(0)->getAttribute('href'));
+        assert_contains($b, htmlspecialchars(t('health.how'), ENT_QUOTES));
+    };
+    foreach (['en', 'si'] as $l) { $lang_as($l); $check((new Client($base))->get("health-checks.php?lang=$l")->body, "$l list"); }
+    db()->exec('DELETE FROM packages');
+    foreach (['en', 'si'] as $l) {
+        $lang_as($l);
+        $b = (new Client($base))->get("health-checks.php?lang=$l")->body;
+        assert_not_contains($b, 'type="search"');
+        $check($b, "$l soon");
+    }
+});

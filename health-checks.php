@@ -27,6 +27,15 @@ require __DIR__ . '/includes/header.php';
     <h1 id="hc-title"><?= e(t('health.title')) ?></h1>
     <p class="lead"><?= e(t_phone('health.lead', $phone)) ?></p>
 
+    <section class="hc-how" aria-labelledby="hc-how-title">
+      <h2 id="hc-how-title" class="hc-how__title"><?= e(t('health.how')) ?></h2>
+      <ol class="hc-steps">
+        <li><span class="hc-steps__text"><strong><?= e(t('health.step1')) ?></strong> <span><?= e(t('health.step1_sub')) ?></span></span></li>
+        <li><span class="hc-steps__text"><strong><?= e(t('health.step2')) ?></strong> <span><?= e(t('health.step2_sub')) ?></span></span></li>
+        <li><span class="hc-steps__text"><a href="<?= e(base_url('reports.php')) ?>"><strong><?= e(t('health.step3')) ?></strong></a> <span><?= e(t('health.step3_sub')) ?></span></span></li>
+      </ol>
+    </section>
+
     <?php if ($soon): ?>
       <div class="dir-empty"><p class="dir-empty__title"><?= e(t_phone("health.soon", $phone)) ?></p></div>
     <?php else: ?>

@@ -529,6 +529,17 @@ $s = [
     'doctor.sec_timings'      => 'Timings',
     'doctor.sec_services'     => 'Services',
     'doctor.sec_education'    => 'Education',
+    // Practo T3: home service tiles and the health checks steps
+    'home.health_sub'       => 'Packages and lab tests',
+    'home.report'           => 'Get your lab report',
+    'home.report_sub'       => 'Download with your report number',
+    'health.how'            => 'How it works',
+    'health.step1'          => 'Choose a check',
+    'health.step1_sub'      => 'Pick the package or test you need.',
+    'health.step2'          => 'Call or visit to book',
+    'health.step2_sub'      => 'Staff will fix a time and tell you how to prepare.',
+    'health.step3'          => 'Get your report online with your report number',
+    'health.step3_sub'      => 'Use the number on your receipt.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
