@@ -52,8 +52,8 @@ $services = doctor_lines($doc['services'] ?? '');
 $education = doctor_lines($doc['education'] ?? '');
 $hasBio = trim((string)$doc['bio']) !== '';
 $sections = array_filter([
-    'about' => $hasBio ? t('doctor.about') : null,
     'timings' => $schedules ? t('doctor.sec_timings') : null,
+    'about' => $hasBio ? t('doctor.about') : null,
     'services' => $services ? t('doctor.sec_services') : null,
     'education' => $education ? t('doctor.sec_education') : null,
 ]);

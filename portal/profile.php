@@ -39,8 +39,8 @@ portal_header('My profile', 'profile');
   </div>
   <form method="post" enctype="multipart/form-data" class="grid-form">
     <?= csrf_field() ?>
-    <label class="span-4">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" maxlength="200" placeholder="MBBS (Colombo), MD"></label>
-    <label class="span-4">About me <span class="help">(shown to patients; leave an empty line between paragraphs)</span><textarea name="bio" rows="6" maxlength="3000"><?= e($doc['bio'] ?? '') ?></textarea></label>
+    <label class="span-4">Qualifications <input name="qualifications" value="<?= e(is_string($_POST['qualifications'] ?? null) ? $_POST['qualifications'] : (string)($doc['qualifications'] ?? '')) ?>" maxlength="200" placeholder="MBBS (Colombo), MD"></label>
+    <label class="span-4">About me <span class="help">(shown to patients; leave an empty line between paragraphs)</span><textarea name="bio" rows="6" maxlength="3000"><?= e(is_string($_POST['bio'] ?? null) ? $_POST['bio'] : (string)($doc['bio'] ?? '')) ?></textarea></label>
     <label class="span-1">Experience (years) <input name="experience_years" inputmode="numeric" maxlength="2" value="<?= e((string)($_POST['experience_years'] ?? $doc['experience_years'] ?? '')) ?>" placeholder="12"></label>
     <label class="span-2">SLMC registration no. <input name="reg_no" maxlength="30" value="<?= e((string)($_POST['reg_no'] ?? $doc['reg_no'] ?? '')) ?>"></label>
     <label class="span-4">Services <span class="help">(one per line, shown to patients)</span><textarea name="services" rows="4" maxlength="3000"><?= e((string)($_POST['services'] ?? $doc['services'] ?? '')) ?></textarea></label>

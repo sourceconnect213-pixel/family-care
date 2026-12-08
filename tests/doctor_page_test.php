@@ -210,3 +210,21 @@ test('experience 0 renders no experience line, and the section bar needs two sec
     $id = doc_id('Dr. V.P. Gamage');
     assert_not_contains($web->get("doctor.php?id=$id")->body, 'class="doc-sections"');
 });
+
+test('portal: after an error the typed qualifications and bio stay, and an array POST prints no "Array"', function () use ($base, $seed) {
+    $p = detail_login($base, 'portal', $seed['doctor']);
+    $page = $p->get('portal/profile.php');
+    $r = $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'Typed quals', 'bio' => 'Typed bio', 'experience_years' => '99']);
+    assert_contains($r->body, 'Typed quals');
+    assert_contains($r->body, 'Typed bio');
+    $r = $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => ['x'], 'bio' => ['y'], 'experience_years' => '99']);
+    assert_not_contains($r->body, 'Array');
+});
+
+test('a stale ?exp= link with no experience data hides nobody', function () use ($web) {
+    db()->exec('UPDATE doctors SET experience_years = NULL');
+    $with = substr_count($web->get('doctors.php?exp=10')->body, 'class="doc-tile doc-card"');
+    $without = substr_count($web->get('doctors.php')->body, 'class="doc-tile doc-card"');
+    assert_true($without > 0 && $with === $without, "$with vs $without");
+    assert_not_contains($web->get('doctors.php?exp=10')->body, 'data-exp="" hidden');
+});

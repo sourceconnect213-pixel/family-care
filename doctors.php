@@ -27,9 +27,10 @@ usort($all, match ($sort) {
     'name' => fn($a, $b) => strcasecmp($a['name'], $b['name']),
     default => fn($a, $b) => [$soon($a), $a['name']] <=> [$soon($b), $b['name']],
 });
+$hasExp = (bool)array_filter($all, fn($d) => (int)$d['experience_years'] > 0);
+if (!$hasExp) $exp = null; // a stale ?exp= link with no experience chips must not hide everyone
 $list = filter_doctors($all, $q, $specId, $when, $exp, $now);
 $openDays = doctors_open_days($now);
-$hasExp = (bool)array_filter($all, fn($d) => (int)$d['experience_years'] > 0);
 $fees = array_values(array_filter(array_map(fn($d) => (float)$d['fee'], $all), fn($f) => $f > 0));
 $shown = array_column($list, null, 'id'); // every doctor is on the page; the ones that do not match are hidden, so the JavaScript filter can show them again
 

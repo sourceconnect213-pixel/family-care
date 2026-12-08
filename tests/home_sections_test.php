@@ -166,3 +166,11 @@ foreach (['en', 'si'] as $lang) {
         }
     });
 }
+
+test('home: Emergency stays the third tile, before Health checks and the lab report', function () use ($base) {
+    $x = hs_x((new Client($base))->get('index.php')->body);
+    $hrefs = [];
+    foreach ($x->query('//*[' . hs_c('home-actions') . ']/a') as $a) $hrefs[] = $a->getAttribute('href');
+    assert_true(str_starts_with($hrefs[2] ?? '', 'tel:'), 'third tile is the emergency call: ' . implode(' ', $hrefs));
+    assert_same(['health-checks.php', 'reports.php'], array_slice($hrefs, 3));
+});

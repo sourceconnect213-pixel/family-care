@@ -6,7 +6,7 @@
 /* ==========================================================================
    Home (index.php): spec §4.4, §4.5, §6, §8a.
    The night hero: headline and search, with the 24-hour dial (right from 64rem, below the search on phones).
-   Directly under it (.home-today) the live token board (the first section in main) and the three patient jobs.
+   Directly under it (.home-today) the live token board (the first section in main) and the patient jobs.
    The home photo is in About.
    ========================================================================== */
 
@@ -65,7 +65,7 @@
   .home-search:lang(si) > .icon { display: none; }
 }
 
-/* The three patient jobs: Channel a doctor (red), My booking, Emergency (red outline), each full width. Each is a link with a title and one short line. */
+/* The patient jobs: Channel a doctor (red), My booking, Emergency (red outline), then Health checks and Get your lab report, each full width. Each is a link with a title and one short line. */
 .home-actions { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
 .home-action {
   display: flex; align-items: center; gap: var(--s3);
@@ -114,7 +114,7 @@
   .home-hero__dial { max-width: 26rem; }
 }
 
-/* ---------- Under the hero: the board, then the three patient jobs ---------- */
+/* ---------- Under the hero: the board, then the patient jobs ---------- */
 .home-today { padding-block: var(--s5); }
 .home-today__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .home-today__grid > .board { min-width: 0; } /* a grid item, so the board (a size container) has a definite width */
@@ -474,7 +474,7 @@
 .doctor-details__grid { display: grid; gap: var(--s6); }
 .doctor-details h2 { margin: 0 0 var(--s3); font-size: var(--t-h3); }
 .doctor-times, .doctor-about, .doctor-services, .doctor-education { min-width: 0; }
-.doctor-times, .doctor-about, .doctor-services, .doctor-education { scroll-margin-top: calc(var(--header-compact) + var(--tap) + var(--s3)); }
+.doctor-times, .doctor-about, .doctor-services, .doctor-education { scroll-margin-top: var(--s3); } /* html scroll-padding-top already clears the header */
 .doc-sections { border-bottom: 1px solid var(--line); background: var(--paper); }
 .doc-sections .wrap { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
 .doc-sections a { display: inline-flex; justify-content: center; min-width: var(--tap); align-items: center; min-height: var(--tap); font-weight: 700; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
@@ -488,6 +488,7 @@
 .mini-table th { width: 40%; padding-inline-end: var(--s3); font-weight: 700; }
 .mini-table small { display: block; color: var(--muted); font-size: var(--t-small); }
 @media (min-width: 52rem) {
+  .doctor-times, .doctor-about, .doctor-services, .doctor-education { scroll-margin-top: calc(var(--tap) + var(--s3)); } /* plus the sticky section bar */
   .doc-sections { position: sticky; top: var(--header-compact); z-index: 5; }
   .doctor-details__grid { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--s8); align-items: start; }
 }
