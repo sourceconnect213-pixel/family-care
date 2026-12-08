@@ -1,6 +1,6 @@
 <?php
 /**
- * Doctor profile (spec §6): shield, name, specialty, qualifications and the fee line; the next sessions as date chips
+ * Doctor profile (spec §6): a mist band (.doc-hero) with shield, name, specialty, qualifications and the fee line; Book, Call to book and Directions; the next sessions as day rows (date chips)
  * that link to book.php?doctor=ID&date=Y-m-d (14 days, then "See more dates" = ?more=1 up to the booking window);
  * weekly times; About. Walk-in doctors get duty times and "No booking needed" instead of chips.
  * A date that is full, on leave or closed stays in the row as a disabled chip (not a link) with its state, so a
@@ -45,36 +45,45 @@ if (!$walkin && $schedules) {
 $shownChips = $more ? $chips : array_slice($chips, 0, DOCTOR_CHIPS);
 $hasMore = count($chips) > count($shownChips);
 
+$firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
+$address = trim(setting('address'));
+$directions = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($address) : (string)setting('map_url');
+
 $pageTitle = $doc['name'];
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="section doctor-head" aria-labelledby="doctor-name">
+<section class="section section--mist doc-hero" aria-labelledby="doctor-name">
   <div class="wrap">
     <?= breadcrumbs(array_values(array_filter([
         [t('nav.home'), 'index.php'], [t('nav.doctors'), 'doctors.php'],
         $specialty ? [$specName, $walkin ? 'opd.php' : 'specialty.php?id=' . (int)$specialty['id']] : null,
         [$doc['name']],
     ]))) ?>
-    <div class="doctor-head__row">
+    <div class="doc-hero__row">
       <?= shield($doc, 'lg') ?>
-      <div class="doctor-head__body">
+      <div class="doc-hero__body">
         <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
-        <?php if ($specName !== ''): ?><p class="doctor-head__spec"><?= e($specName) ?></p><?php endif; ?>
-        <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doctor-head__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
+        <?php if ($specName !== ''): ?><p class="doc-hero__spec"><?= e($specName) ?></p><?php endif; ?>
+        <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doc-hero__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
         <?php if ($walkin): ?>
-          <p class="doctor-head__fee"><?= e(t('doctors.walk_in')) ?><?php if ($dutyNow): ?> <span class="doctor-head__now"><span class="pulse" aria-hidden="true"></span><?= e(t('status.on_duty')) ?></span><?php endif; ?></p>
+          <p class="doc-hero__fee"><?= e(t('doctors.walk_in')) ?><?php if ($dutyNow): ?> <span class="doc-hero__now"><span class="pulse" aria-hidden="true"></span><?= e(t('status.on_duty')) ?></span><?php endif; ?></p>
         <?php elseif ((float)$doc['fee'] > 0): ?>
-          <p class="doctor-head__fee"><?= e(t('doctor.fee', ['fee' => fmt_price((float)$doc['fee'])])) ?> <span><?= e(t('doctor.charge', ['charge' => fmt_price((float)setting('hospital_fee'))])) ?></span></p>
+          <p class="doc-hero__fee"><?= e(t('doctor.fee', ['fee' => fmt_price((float)$doc['fee'])])) ?> <span><?= e(t('doctor.charge', ['charge' => fmt_price((float)setting('hospital_fee'))])) ?></span></p>
         <?php else: ?>
-          <p class="doctor-head__fee"><?= e(t('doctor.fee_ask')) ?></p>
+          <p class="doc-hero__fee"><?= e(t('doctor.fee_ask')) ?></p>
         <?php endif; ?>
+        <div class="doc-hero__actions">
+          <?php if ($firstOpen): ?><a class="btn btn--red" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $firstOpen['date'])) ?>"><?= e(t('home.book')) ?></a><?php endif; ?>
+          <?php if ($phone !== ''): ?><a class="btn btn--line" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
+          <?php if ($directions !== ''): ?><a class="btn btn--line" href="<?= e($directions) ?>" target="_blank" rel="noopener"><?= e(t('doctor.directions')) ?></a><?php endif; ?>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section section--wash doctor-book" aria-labelledby="doctor-book-title">
+<section class="section doctor-book" aria-labelledby="doctor-book-title">
   <div class="wrap">
   <?php if ($walkin): ?>
     <h2 id="doctor-book-title"><?= e(t('doctor.walk_in_title')) ?></h2>
@@ -90,7 +99,7 @@ require __DIR__ . '/includes/header.php';
       <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
     <?php else: ?>
       <p class="doctor-book__hint"><?= e(t('doctor.dates_hint')) ?></p>
-      <ul class="date-chips" id="dates">
+      <ul class="date-chips date-chips--rows" id="dates">
         <?php foreach ($shownChips as $c):
             $date = $c['date'];
             $top = $date === date('Y-m-d') ? t('status.today') : ($date === date('Y-m-d', strtotime('tomorrow')) ? t('status.tomorrow') : fmt_date($date, 'D'));
@@ -99,7 +108,7 @@ require __DIR__ . '/includes/header.php';
             $inner = '<span class="date-chip__top">' . e($top) . '</span> <span class="date-chip__day">' . e(fmt_date($date, 'j M')) . '</span> <span class="date-chip__sub">' . e($c['sub']) . '</span>'; ?>
           <li>
           <?php if ($c['state'] === 'open'): ?>
-            <a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $date)) ?>"><?= $inner ?></a>
+            <a class="chip date-chip" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $date)) ?>"><?= $inner ?> <span class="date-chip__book"><?= e(t('home.book')) ?></span></a>
           <?php else: ?>
             <span class="chip date-chip is-off" aria-disabled="true" role="group" aria-label="<?= e(t('doctor.chip_off_label', ['date' => $long, 'state' => $c['sub']])) ?>"><?= $inner ?></span>
           <?php endif; ?>

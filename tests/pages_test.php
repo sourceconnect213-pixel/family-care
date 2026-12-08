@@ -67,7 +67,7 @@ test('no public template uses a class that only the deleted style.css defined', 
     $files = array_merge(glob(dirname(__DIR__) . '/*.php'), glob(dirname(__DIR__) . '/includes/*.php'));
     foreach ($files as $f) {
         $src = (string)file_get_contents($f);
-        foreach (['doc-card', 'doc-grid', 'btn--navy', 'page-hero', 'card-form', 'btn--ghost', 'btn--large'] as $old) {
+        foreach (['doc-grid', 'btn--navy', 'page-hero', 'card-form', 'btn--ghost', 'btn--large'] as $old) {
             assert_true(!preg_match('/class="[^"]*\b' . preg_quote($old, '/') . '\b/', $src), basename($f) . " still uses .$old");
         }
     }

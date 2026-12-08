@@ -561,23 +561,23 @@ async function flowDirectory(page, w, c) {
   await page.locator('#home-q').fill(word);
   await Promise.all([page.waitForURL(/doctors\.php\?/), page.locator('.home-search button[type=submit]').click()]);
   check(new URL(page.url()).searchParams.get('q') === word, where, 'home search did not carry the words to the directory');
-  const shown = await page.locator('.dir-card:visible').count();
+  const shown = await page.locator('.doc-card:visible').count();
   check(shown >= 1, where, `home search for "${word}" shows no doctor`);
   await clean(page, w, where);
 
   await go(page, w, where, 'doctors.php');
-  const total = await page.locator('.dir-card').count();
+  const total = await page.locator('.doc-card').count();
   const chip = page.locator('.dir-filters [data-chip="specialty"]').first();
   const specId = await chip.getAttribute('data-id');
   if (c.js) {
     await page.locator('#dir-q').fill('zzzzzz');
-    check(await page.locator('.dir-card:visible').count() === 0, where, 'typing a word nobody has still shows cards');
+    check(await page.locator('.doc-card:visible').count() === 0, where, 'typing a word nobody has still shows cards');
     check(await page.locator('#doctors-empty').isVisible(), where, 'no "no doctor found" message');
     await page.locator('#dir-q').fill('');
-    check(await page.locator('.dir-card:visible').count() === total, where, 'clearing the search does not bring every card back');
+    check(await page.locator('.doc-card:visible').count() === total, where, 'clearing the search does not bring every card back');
     await chip.click();
     check(await chip.getAttribute('aria-current') === 'true', where, 'chosen specialty chip is not marked');
-    const specs = await page.locator('.dir-card:visible').evaluateAll(cs => cs.map(x => x.dataset.specialty));
+    const specs = await page.locator('.doc-card:visible').evaluateAll(cs => cs.map(x => x.dataset.specialty));
     check(specs.length > 0 && specs.every(s => s === specId), where, 'specialty chip shows doctors of other specialties');
     const u = new URL(page.url());
     check(u.searchParams.get('specialty') === specId, where, 'address does not keep the chosen specialty');
@@ -586,7 +586,7 @@ async function flowDirectory(page, w, c) {
     check(await page.locator('.dir-filters [data-chip="today"]').getAttribute('aria-current') === 'true', where, '"Available today" is not marked when on');
     await page.locator('.dir-filters [data-chip="all"]').click();
     await page.locator('.dir-filters [data-chip="today"]').click();
-    check(await page.locator('.dir-card:visible').count() === total, where, '"All" and "Available today" off do not show every card');
+    check(await page.locator('.doc-card:visible').count() === total, where, '"All" and "Available today" off do not show every card');
     // The address keeps ?lang= when it was there (carried item 4)
     await go(page, w, where, `doctors.php?lang=${c.lang}`);
     await page.locator('#dir-q').fill('a');
@@ -594,12 +594,12 @@ async function flowDirectory(page, w, c) {
   } else {
     await page.locator('#dir-q').fill('zzzzzz');
     await Promise.all([page.waitForURL(/q=zzzzzz/), page.locator('#dir-q').press('Enter')]);
-    check(await page.locator('.dir-card:visible').count() === 0, where, 'searching for a word nobody has still shows cards');
+    check(await page.locator('.doc-card:visible').count() === 0, where, 'searching for a word nobody has still shows cards');
     check(await page.locator('#doctors-empty').isVisible(), where, 'no "no doctor found" message');
     await go(page, w, where, 'doctors.php');
     await Promise.all([page.waitForURL(/specialty=/), page.locator('.dir-filters [data-chip="specialty"]').first().click()]);
     check(await page.locator(`.dir-filters [data-chip="specialty"][data-id="${specId}"]`).getAttribute('aria-current') === 'true', where, 'chosen specialty chip is not marked');
-    const specs = await page.locator('.dir-card:visible').evaluateAll(cs => cs.map(x => x.dataset.specialty));
+    const specs = await page.locator('.doc-card:visible').evaluateAll(cs => cs.map(x => x.dataset.specialty));
     check(specs.length > 0 && specs.every(s => s === specId), where, 'specialty chip shows doctors of other specialties');
     await Promise.all([page.waitForURL(/today=1/), page.locator('.dir-filters [data-chip="today"]').click()]);
     check(await page.locator('.dir-filters [data-chip="today"]').getAttribute('aria-current') === 'true', where, '"Available today" is not marked when on');
@@ -608,9 +608,9 @@ async function flowDirectory(page, w, c) {
 
   // Whole card: a tap on the card body (not on its button) opens the profile
   await go(page, w, where, 'doctors.php');
-  const card = page.locator('.dir-card').first();
+  const card = page.locator('.doc-card').first();
   const prof = await card.locator('.doc-tile__name a').getAttribute('href');
-  await tapAt(page, card.locator('.doc-tile__spec, .dir-card__qual').first());
+  await tapAt(page, card.locator('.doc-tile__spec, .doc-card__qual').first());
   await page.waitForURL(/doctor\.php\?id=/, { timeout: 5000 }).catch(() => {});
   check(keyOf(page) === pageKey(new URL(prof, BASE).href), where, `a tap on a doctor card does not open the profile (at ${keyOf(page)})`);
 }
@@ -620,7 +620,7 @@ async function flowBooking(page, w, c, hold) {
   const where = `${label(c)} booking`;
   await go(page, w, where, 'doctors.php');
   // The first doctor whose card has a red "Book" (an open session)
-  const card = page.locator('.dir-card').filter({ has: page.locator('a.btn--red[href*="book.php"]') }).first();
+  const card = page.locator('.doc-card').filter({ has: page.locator('a.btn--red[href*="book.php"]') }).first();
   if (!check(await card.count() === 1, where, 'no doctor with an open session to book')) return null;
   await Promise.all([page.waitForURL(/doctor\.php\?id=/), card.locator('.doc-tile__name a').click()]);
   const doctorKey = keyOf(page);
@@ -1026,7 +1026,7 @@ async function pickKeys() {
   const page = await ctx.newPage();
   const href = async (key, sel, attr = 'href') => { await page.goto(new URL(key, BASE).href); const v = await page.locator(sel).first().getAttribute(attr); return v; };
   const k = {};
-  k.doctor = pageKey(new URL(await href('doctors.php', '.dir-card .doc-tile__name a'), BASE).href);
+  k.doctor = pageKey(new URL(await href('doctors.php', '.doc-card .doc-tile__name a'), BASE).href);
   k.specialty = await href('doctors.php', '.dir-filters [data-chip="specialty"]', 'data-id');
   k.course = new URL(await href('academy.php', '.course .btn--iht'), BASE).searchParams.get('course');
   await ctx.close();

@@ -158,10 +158,11 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!form || !list || !count || !empty) return;
 
   var input = form.querySelector('input[name="q"]');
-  var cards = Array.prototype.slice.call(list.querySelectorAll('.dir-card'));
+  var cards = Array.prototype.slice.call(list.querySelectorAll('.doc-card'));
   var chips = Array.prototype.slice.call(document.querySelectorAll('.dir-filters [data-chip]'));
   var path = form.getAttribute('action');
   var lang = (location.search.match(/[?&]lang=(en|si)(?:&|$)/) || [])[1]; // a shared link keeps its language
+  var sort = document.getElementById('dir-sort');
   var state = { q: input.value, specialty: '', today: false };
   chips.forEach(function (a) {
     if (a.getAttribute('aria-current') !== 'true') return;
@@ -175,6 +176,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var q = state.q.trim();
     if (q) parts.push('q=' + encodeURIComponent(q));
     if (today) parts.push('today=1');
+    if (sort && sort.value !== 'soon') parts.push('sort=' + sort.value);
     if (lang) parts.push('lang=' + lang);
     return path + (parts.length ? '?' + parts.join('&') : '');
   }
@@ -187,7 +189,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // First: where each visible row is now (a row still sliding is first put back, so it is measured where it rests)
     var before = moving ? cards.map(function (card) {
       card.getAnimations().forEach(function (a) { a.cancel(); });
-      return card.hidden ? null : card.getBoundingClientRect().top;
+      if (card.hidden) return null;
+      var r = card.getBoundingClientRect();
+      return { x: r.left, y: r.top };
     }) : null;
     cards.forEach(function (card) {
       var show = (!state.specialty || card.dataset.specialty === state.specialty) &&
@@ -206,8 +210,9 @@ document.addEventListener('DOMContentLoaded', function () {
       cards.forEach(function (card, i) {
         if (card.hidden) return;
         if (before[i] === null) { card.animate([{ opacity: 0 }, { opacity: 1 }], timing); return; }
-        var dy = before[i] - card.getBoundingClientRect().top;
-        if (Math.abs(dy) >= 1) card.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], timing);
+        var r = card.getBoundingClientRect();
+        var dx = before[i].x - r.left, dy = before[i].y - r.top;
+        if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) card.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], timing);
       });
     }
 
@@ -233,6 +238,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   input.addEventListener('input', function () { state.q = input.value; apply(true); });
   form.addEventListener('submit', function (e) { e.preventDefault(); input.blur(); }); // the list is already filtered
+  if (sort) sort.addEventListener('change', function () { location.href = url(state.specialty, state.today); }); // the order is the server's: reload
   chips.forEach(function (a) {
     a.addEventListener('click', function (e) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let "open in a new tab" work

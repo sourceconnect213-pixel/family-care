@@ -178,12 +178,12 @@
 .home-head h2 { margin: 0; }
 .home-head__link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 
-/* ---------- Doctor rows (home specialists, doctors.php): shield, name and specialty, today's state, then Book or Call.
-   Rows with hairline dividers, not a wall of cards (spec §4). The action sits on the right on wide screens, below on phones. ---------- */
-.home-docs {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr)); column-gap: var(--s6);
-  margin: 0; padding: 0; list-style: none;
-}
+/* ---------- Doctor tiles (home carousel, doctors.php, specialty.php): shield, name and specialty, today's state, then Book or Call.
+   .doc-tile--card (carousel) and .doc-card (directory) are cards, below. ---------- */
+/* The directory grid (doctors.php, specialty.php, opd.php): 1 column on phones, 2 from 40rem, 3 from 64rem */
+.dir-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .dir-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .doc-tile {
   position: relative;
   display: grid;
@@ -266,18 +266,23 @@
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scroll-padding-inline: var(--s2);
   scrollbar-width: thin;
 }
-.doc-tile--card {
-  flex: 0 0 min(80%, 17rem); scroll-snap-align: start;
+.doc-tile--card { flex: 0 0 min(80%, 17rem); scroll-snap-align: start; }
+.doc-tile--card, .doc-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2);
   padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card);
   background: var(--paper); box-shadow: var(--shadow-raise);
 }
-.doc-tile--card > .shield { margin-bottom: var(--s2); transition: transform var(--dur-2) var(--ease-out); }
-.doc-tile--card .doc-tile__action { align-self: stretch; margin-top: auto; }
-.doc-tile--card .doc-tile__body { width: 100%; }
-.doc-tile--card .doc-tile__body + .doc-tile__action { margin-top: var(--s3); }
-@media (hover: hover) { .doc-tile--card:hover > .shield { transform: translateY(-2px) rotate(4deg); } } /* the avatar wrapper, never .btn */
-.doc-tile--card:has(:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); }
+.doc-card { transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+.doc-card > .shield { --s: 96px; }
+.doc-tile--card > .shield, .doc-card > .shield { margin-bottom: var(--s2); transition: transform var(--dur-2) var(--ease-out); }
+:is(.doc-tile--card, .doc-card) .doc-tile__action { align-self: stretch; margin-top: auto; }
+:is(.doc-tile--card, .doc-card) .doc-tile__body { width: 100%; }
+:is(.doc-tile--card, .doc-card) .doc-tile__body + .doc-tile__action { margin-top: var(--s3); }
+@media (hover: hover) {
+  :is(.doc-tile--card, .doc-card):hover > .shield { transform: translateY(-2px) rotate(4deg); } /* the avatar wrapper, never .btn */
+  .doc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(15 37 87 / .14); }
+}
+:is(.doc-tile--card, .doc-card):has(:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); }
 .carousel__nav { display: none; justify-content: flex-end; gap: var(--s2); }
 .carousel__nav [hidden] { display: none; }
 .carousel__prev, .carousel__next { width: var(--tap-md); padding-inline: 0; }
@@ -423,8 +428,8 @@
 
 .dir-count { margin: 0 0 var(--s4); color: var(--muted); font-size: var(--t-small); font-weight: 700; }
 
-.dir-card[hidden], .dir-empty[hidden] { display: none; }
-.dir-card__qual { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--t-small); }
+.doc-card[hidden], .dir-empty[hidden] { display: none; }
+.doc-card__qual { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--t-small); }
 
 .dir-empty {
   padding: var(--s5);
@@ -436,23 +441,22 @@
 .dir-empty p { max-width: var(--measure); }
 .dir-empty__title { margin-bottom: var(--s1); font-size: var(--t-h3); font-weight: 700; }
 .dir-empty .btn { margin-top: var(--s2); }
-/* One column, so the filter can slide rows straight up into place (site.js) */
-.dir-grid { grid-template-columns: minmax(0, 1fr); }
+.dir-sort { max-width: 20rem; margin-bottom: var(--s3); }
+.dir-sort select { min-height: var(--tap-md); }
 
-/* ---------- Doctor profile (doctor.php) ---------- */
-.doctor-head { padding-bottom: var(--s5); }
-.doctor-head__row { display: flex; align-items: center; gap: var(--s5); margin-top: var(--s3); }
-.doctor-head__body { min-width: 0; overflow-wrap: anywhere; }
-.doctor-head h1 { margin: 0 0 var(--s2); }
-.doctor-head__spec { margin: 0; font-size: var(--t-lead); font-weight: 700; }
-.doctor-head__qual { margin: var(--s1) 0 0; color: var(--muted); }
-.doctor-head__fee { margin: var(--s3) 0 0; font-weight: 700; }
-.doctor-head__fee span { color: var(--muted); font-weight: 400; }
-.doctor-head__now { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-start: var(--s2); color: var(--green); }
-@media (max-width: 29.99rem) {
-  .doctor-head__row > .shield { --s: 80px; }
-  .doctor-head__row { gap: var(--s4); }
-}
+/* ---------- Doctor profile (doctor.php): a mist band with a big avatar, then the sessions as day rows ---------- */
+.doc-hero { padding-bottom: var(--s6); }
+.doc-hero__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s6); margin-top: var(--s3); }
+.doc-hero__row > .shield { --s: 160px; }
+.doc-hero__body { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
+.doc-hero h1 { margin: 0 0 var(--s2); }
+.doc-hero__spec { margin: 0; font-size: var(--t-lead); font-weight: 700; }
+.doc-hero__qual { margin: var(--s1) 0 0; color: var(--muted); }
+.doc-hero__fee { margin: var(--s3) 0 0; font-weight: 700; }
+.doc-hero__fee span { color: var(--muted); font-weight: 400; }
+.doc-hero__now { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-start: var(--s2); color: var(--green); }
+.doc-hero__actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+@media (min-width: 40rem) { .doc-hero__row > .shield { --s: 240px; } }
 
 .doctor-book h2 { margin: 0 0 var(--s2); }
 .doctor-book__hint { margin: 0 0 var(--s4); max-width: var(--measure); color: var(--muted); overflow-wrap: anywhere; }
@@ -466,6 +470,11 @@
   flex: 1; flex-direction: column; gap: 0; min-height: 5.5rem; padding: var(--s2) var(--s2);
   border-radius: var(--r-md); font-weight: 400;
 }
+.date-chips--rows { grid-template-columns: minmax(0, 1fr); max-width: 40rem; }
+.date-chips--rows .date-chip { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s3); min-height: var(--tap-md); padding: var(--s2) var(--s4); text-align: start; }
+.date-chips--rows .date-chip__top { min-width: 4.5rem; }
+.date-chips--rows .date-chip__sub { flex: 1; }
+.date-chip__book { margin-inline-start: auto; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--red); color: var(--paper); font-size: var(--t-small); font-weight: 700; }
 .date-chip__top { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
 .date-chip__day { font-size: var(--t-lead); font-weight: 800; line-height: max(1.25, var(--lh-min)); }
 .date-chip__sub { font-size: var(--t-small); color: var(--green); font-weight: 700; overflow-wrap: anywhere; }

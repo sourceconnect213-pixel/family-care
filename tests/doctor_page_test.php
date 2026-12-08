@@ -102,3 +102,21 @@ test('Sinhala page uses t() strings and the Sinhala day names', function () use 
     assert_true(strpos($r->body, 'See more dates') === false, 'no English fallback for the new keys');
     $web->get("doctor.php?id=$demoId&lang=en");
 });
+
+test('the profile has a doc-hero with an lg shield, h1, Call to book and Directions (secondary, not red), and session rows with Book', function () use ($web, $demoId) {
+    $r = $web->get("doctor.php?id=$demoId");
+    $doc = new DOMDocument(); libxml_use_internal_errors(true); $doc->loadHTML('<?xml encoding="utf-8"?>' . $r->body);
+    $x = new DOMXPath($doc);
+    $c = fn($k) => 'contains(concat(" ", normalize-space(@class), " "), " ' . $k . ' ")';
+    assert_same(1, $x->query('//*[' . $c('doc-hero') . ']//*[' . $c('shield--lg') . ']')->length);
+    assert_same(1, $x->query('//*[' . $c('doc-hero') . ']//h1')->length);
+    $call = $x->query('//*[' . $c('doc-hero') . ']//a[starts-with(@href,"tel:")]');
+    assert_same(1, $call->length, 'Call to book');
+    assert_true(strpos($call->item(0)->getAttribute('class'), 'btn--red') === false, 'Call is not red');
+    $dir = $x->query('//*[' . $c('doc-hero') . ']//a[contains(@href,"google.com/maps")]');
+    assert_same(1, $dir->length, 'Directions');
+    assert_true(strpos($dir->item(0)->getAttribute('class'), 'btn--red') === false, 'Directions is not red');
+    $rows = $x->query('//ul[' . $c('date-chips--rows') . ']//a[contains(@href,"book.php?doctor=' . $demoId . '&date=")]');
+    assert_true($rows->length >= 10, 'session rows link to book.php');
+    assert_contains(trim($rows->item(0)->textContent), 'Book');
+});

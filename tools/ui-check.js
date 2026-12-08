@@ -484,7 +484,7 @@ async function doctorsFlip() {
     const top1 = (await last.boundingBox()).y;
     check(top1 < top0 - 1, where, `typing "${name}" did not move its row up (${top0} -> ${top1})`);
     if (reduce) check(got.all === 0, where, `${got.all} row animations under reduced motion`);
-    else check(got.anims.some(k => /translateY/.test(k)), where, `the row moved without a transform animation: ${JSON.stringify(got.anims)}`);
+    else check(got.anims.some(k => /translate/.test(k)), where, `the row moved without a transform animation: ${JSON.stringify(got.anims)}`);
     await ctx.close();
   }
   console.log('flow doctors filter');
@@ -643,7 +643,7 @@ async function bookingTaps() {
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   await page.goto(new URL('doctors.php', audit.base).href);
-  const card = page.locator('.dir-card').filter({ has: page.locator('a.btn--red[href*="book.php"]') }).first();
+  const card = page.locator('.doc-card').filter({ has: page.locator('a.btn--red[href*="book.php"]') }).first();
   const id = new URL(await card.locator('.doc-tile__name a').getAttribute('href'), audit.base).searchParams.get('id');
   await page.goto(new URL(`book.php?doctor=${id}`, audit.base).href, { waitUntil: 'load' });
 

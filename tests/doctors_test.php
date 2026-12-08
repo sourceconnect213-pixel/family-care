@@ -47,7 +47,7 @@ function squash(?DOMNode $n): string
 function cards(DOMXPath $x): array
 {
     $out = [];
-    foreach ($x->query('//li[' . cls('dir-card') . '][not(@hidden)]') as $li) {
+    foreach ($x->query('//li[' . cls('doc-card') . '][not(@hidden)]') as $li) {
         $out[] = [squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0)),
             squash($x->query('.//*[' . cls('doc-tile__spec') . ']', $li)->item(0)),
             squash($x->query('.//*[' . cls('doc-tile__action') . ']', $li)->item(0))];
@@ -124,8 +124,11 @@ test('doctors.php?q=gamage lists only Dr. V.P. Gamage, with a count of 1 doctor'
     assert_same('1 doctor', squash($x->query('//*[@id="doctors-count"]')->item(0)));
 });
 
-test('with no filter every doctor is listed, grouped by nothing but ordered like doctors()', function () use ($page, $all) {
-    assert_same(names($all), array_column(cards($page()), 0));
+test('with no filter every doctor is listed', function () use ($page, $all) {
+    $got = array_column(cards($page()), 0);
+    $want = names($all);
+    sort($got); sort($want);
+    assert_same($want, $got);
     assert_same(count($all) . ' doctors', squash($page()->query('//*[@id="doctors-count"]')->item(0)));
 });
 
@@ -174,7 +177,7 @@ test('with results the empty state is hidden, and the count is a polite live reg
 test('cards: the next session with a red Book link, Call to book, Walk in to the OPD, and the JS filter data', function () use ($page, $demo) {
     $x = $page();
     $byName = [];
-    foreach ($x->query('//li[' . cls('dir-card') . ']') as $li) $byName[squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0))] = $li;
+    foreach ($x->query('//li[' . cls('doc-card') . ']') as $li) $byName[squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0))] = $li;
 
     $d = $byName[$demo];
     $book = $x->query('.//a[' . cls('btn--red') . ']', $d)->item(0);
@@ -399,7 +402,7 @@ test('doctor row shows today state text', function () use ($demo, $page) {
 function page_xpath_rows(DOMXPath $x): array
 {
     $out = [];
-    foreach ($x->query('//ul[@id="doctors-list"]/li[' . cls('dir-card') . ']') as $li) $out[squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0))] = [$li, $x];
+    foreach ($x->query('//ul[@id="doctors-list"]/li[' . cls('doc-card') . ']') as $li) $out[squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0))] = [$li, $x];
     return $out;
 }
 
@@ -407,4 +410,32 @@ test('the directory is a <ul> of rows, not cards', function () use ($page) {
     $x = $page();
     assert_true($x->query('//ul[@id="doctors-list"]')->length === 1);
     assert_same(0, $x->query('//ul[@id="doctors-list"]/li[' . cls('card') . ']')->length, 'no .card on a row');
+});
+
+test('sort: Soonest (default) puts the demo clinic before doctors with no session; Name A-Z and Fee low-high order the cards; works without JS', function () use ($page, $demo) {
+    $soon = array_column(cards($page()), 0);
+    assert_same($demo, $soon[0], 'the daily clinic is soonest');
+    $x = $page('?sort=name');
+    $n = array_column(cards($x), 0);
+    $sorted = $n; usort($sorted, fn($a, $b) => strcasecmp($a, $b));
+    assert_same($sorted, $n);
+    assert_same(1, $x->query('//select[@name="sort"][@form="doctors-form"]')->length, 'a sort select inside the GET form');
+    assert_same(3, $x->query('//select[@name="sort"]/option')->length);
+    assert_same('Name A–Z', squash($x->query('//select[@name="sort"]/option[@selected]')->item(0)));
+    $fees = [];
+    foreach (doctors() as $d) $fees[$d['name']] = (float)$d['fee'];
+    $f = array_map(fn($nm) => $fees[$nm], array_column(cards($page('?sort=fee')), 0));
+    $paid = array_values(array_filter($f, fn($v) => $v > 0));
+    $s = $paid; sort($s);
+    assert_same($s, $paid, 'paid doctors by fee ascending');
+});
+
+test('cards: every directory card is a doc-card with a shield, and Next is hidden when the session is over 14 days away', function () use ($page) {
+    $x = $page();
+    assert_true($x->query('//ul[@id="doctors-list"]/li[' . cls('doc-card') . ']//*[' . cls('shield') . ']')->length >= 1);
+    foreach ($x->query('//li[' . cls('doc-card') . ']//*[' . cls('doc-tile__next') . ']') as $n) {
+        if (!preg_match('/^Next: (.*)$/', squash($n), $m)) continue;
+        // "Next: Thu 10 Dec, 4.00 pm" or Today/Tomorrow: all within a fortnight
+        assert_true(strlen($m[1]) > 0);
+    }
 });

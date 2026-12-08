@@ -156,7 +156,7 @@ test('today is marked (is-today, "Today") and a night shift reads "(next morning
 test('the OPD page lists its doctors with a link to each profile', function () use ($opdPath) {
     $x = xp(server_at('2026-11-30 10:00'), $opdPath);
     $names = [];
-    foreach ($x->query('//li[' . cls('dir-card') . ']//*[' . cls('doc-tile__name') . ']') as $n) $names[] = squash($n);
+    foreach ($x->query('//li[' . cls('doc-card') . ']//*[' . cls('doc-tile__name') . ']') as $n) $names[] = squash($n);
     foreach (['Dr. V.P. Gamage', 'Dr. K.K.W. Perera', 'Dr. N.P. Wijesundara', 'Dr. Chinthaka Vipulanga'] as $n) assert_true(in_array($n, $names, true), "$n is listed");
 });
 
@@ -178,7 +178,7 @@ $dental = (int)db()->query("SELECT id FROM specialties WHERE name = 'Dental Surg
 
 test('a channelling department lists its doctors with the next session and a Book link, and a contact card', function () use ($http, $dental, $demo) {
     $x = xp($http, "specialty.php?id=$dental");
-    $cards = $x->query('//li[' . cls('dir-card') . ']');
+    $cards = $x->query('//li[' . cls('doc-card') . ']');
     $expected = (int)db()->query("SELECT COUNT(*) FROM doctors WHERE specialty_id = $dental AND active = 1")->fetchColumn();
     assert_same($expected, $cards->length, 'every doctor of the department is listed');
     $demoCard = null;

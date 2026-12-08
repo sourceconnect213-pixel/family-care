@@ -127,7 +127,7 @@ require __DIR__ . '/includes/header.php';
       <?php foreach ([[$walkin, 'opd.doctors'], [$channel, $walkin ? 'dept.specialists' : 'dept.doctors']] as [$group, $key]): if (!$group) continue; ?>
         <section class="dept-block" aria-labelledby="<?= e($key) ?>-title">
           <h2 id="<?= e($key) ?>-title"><?= e(t($key)) ?></h2>
-          <ul class="home-docs dept-docs">
+          <ul class="dir-grid dept-docs">
             <?php foreach ($group as $d) include __DIR__ . '/includes/doctor_card.php'; ?>
           </ul>
         </section>

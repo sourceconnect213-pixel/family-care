@@ -483,6 +483,12 @@ $s = [
     'callback.thanks'       => 'Thanks. We will call you on {phone} soon.',
     'callback.err_rate'     => 'Too many callback requests from this device in the last 15 minutes. Please call us instead.',
     'callback.err_rate_nophone' => 'Too many callback requests from this device in the last 15 minutes. Please try again later.',
+    // Task 5: doctors directory sort, profile actions
+    'doctors.sort'          => 'Sort by',
+    'doctors.sort_soon'     => 'Soonest available',
+    'doctors.sort_fee'      => 'Fee: low to high',
+    'doctors.sort_name'     => 'Name A–Z',
+    'doctor.directions'     => 'Directions',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
