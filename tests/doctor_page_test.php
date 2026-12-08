@@ -203,3 +203,10 @@ test('portal: a doctor saves services and education', function () use ($base, $s
     $r = $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'MBBS', 'bio' => 'Bio', 'experience_years' => 'abc']);
     assert_contains($r->body, 'Experience must be 0 to 70 years, or empty.');
 });
+
+test('experience 0 renders no experience line, and the section bar needs two sections', function () use ($web, $demoId) {
+    db()->prepare('UPDATE doctors SET experience_years = 0 WHERE id = ?')->execute([$demoId]);
+    assert_not_contains($web->get("doctor.php?id=$demoId")->body, 'experience');
+    $id = doc_id('Dr. V.P. Gamage');
+    assert_not_contains($web->get("doctor.php?id=$id")->body, 'class="doc-sections"');
+});

@@ -53,7 +53,7 @@ if (is_post()) {
             if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
             redirect('doctor_edit.php?id=' . $id);
         }
-        $doc = array_merge($doc ?? [], $data, ['photo' => $oldPhoto]);
+        $doc = array_merge($doc ?? [], $data, ['photo' => $oldPhoto, 'experience_years' => is_string($_POST['experience_years'] ?? null) ? $_POST['experience_years'] : null]);
     }
 
     if ($doc && $action === 'add_session') {

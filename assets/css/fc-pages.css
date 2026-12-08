@@ -472,6 +472,7 @@
 .doctor-details__grid { display: grid; gap: var(--s6); }
 .doctor-details h2 { margin: 0 0 var(--s3); font-size: var(--t-h3); }
 .doctor-times, .doctor-about, .doctor-services, .doctor-education { min-width: 0; }
+.doctor-times, .doctor-about, .doctor-services, .doctor-education { scroll-margin-top: calc(var(--header-compact) + var(--tap) + var(--s3)); }
 .doc-sections { border-bottom: 1px solid var(--line); background: var(--paper); }
 .doc-sections .wrap { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
 .doc-sections a { display: inline-flex; justify-content: center; min-width: var(--tap); align-items: center; min-height: var(--tap); font-weight: 700; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }

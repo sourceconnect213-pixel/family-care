@@ -79,7 +79,7 @@ require __DIR__ . '/includes/header.php';
         <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
         <?php if ($specName !== ''): ?><p class="doc-hero__spec"><?= e($specName) ?></p><?php endif; ?>
         <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doc-hero__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
-        <?php if ($doc['experience_years'] !== null && $doc['experience_years'] !== ''): ?><p class="doc-hero__qual"><?= e(tn('doctor.experience', (int)$doc['experience_years'])) ?></p><?php endif; ?>
+        <?php if ((int)$doc['experience_years'] > 0): ?><p class="doc-hero__qual"><?= e(tn('doctor.experience', (int)$doc['experience_years'])) ?></p><?php endif; ?>
         <?php if (trim((string)$doc['reg_no']) !== ''): ?><p class="doc-hero__qual"><?= e(t('doctor.reg_no', ['no' => $doc['reg_no']])) ?></p><?php endif; ?>
         <?php if ($walkin): ?>
           <p class="doc-hero__fee"><?= e(t('doctors.walk_in')) ?><?php if ($dutyNow): ?> <span class="doc-hero__now"><span class="pulse" aria-hidden="true"></span><?= e(t('status.on_duty')) ?></span><?php endif; ?></p>
@@ -98,7 +98,7 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<?php if ($sections): ?>
+<?php if (count($sections) >= 2): ?>
 <nav class="doc-sections" aria-label="<?= e(t('doctor.sections')) ?>">
   <div class="wrap">
     <?php foreach ($sections as $k => $label): ?><a href="#<?= $k ?>"><?= e($label) ?></a><?php endforeach; ?>
