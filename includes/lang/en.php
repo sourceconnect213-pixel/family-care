@@ -488,7 +488,6 @@ $s = [
     'doctors.sort_soon'     => 'Soonest available',
     'doctors.sort_fee'      => 'Fee: low to high',
     'doctors.sort_name'     => 'Name A–Z',
-    'doctor.directions'     => 'Directions',
     // Change date from My booking (task 10)
     'check.change'          => 'Change date',
     'book.replacing'        => 'You are changing booking {ref}. It stays booked until you confirm the new time.',

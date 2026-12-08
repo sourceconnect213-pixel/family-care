@@ -47,7 +47,7 @@ $hasMore = count($chips) > count($shownChips);
 
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
 $address = trim(setting('address'));
-$directions = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($address) : (string)setting('map_url');
+$directions = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($address) : web_url(setting('map_url'));
 
 $pageTitle = $doc['name'];
 $active = 'doctors';
@@ -76,7 +76,7 @@ require __DIR__ . '/includes/header.php';
         <div class="doc-hero__actions">
           <?php if ($firstOpen): ?><a class="btn btn--red" href="<?= e(base_url('book.php?doctor=' . $id . '&date=' . $firstOpen['date'])) ?>"><?= e(t('home.book')) ?></a><?php endif; ?>
           <?php if ($phone !== ''): ?><a class="btn btn--line" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
-          <?php if ($directions !== ''): ?><a class="btn btn--line" href="<?= e($directions) ?>" target="_blank" rel="noopener"><?= e(t('doctor.directions')) ?></a><?php endif; ?>
+          <?php if ($directions !== ''): ?><a class="btn btn--line" href="<?= e($directions) ?>" target="_blank" rel="noopener"><?= icon('pin') ?><?= e(t('footer.directions')) ?></a><?php endif; ?>
         </div>
       </div>
     </div>

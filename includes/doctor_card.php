@@ -4,7 +4,7 @@
  * $dcSpecs (specialties by id) and $dcToday (ids of the doctors available today, from doctors_available_today()), $dcHidden (true: the card is
  * on the page but hidden because it does not match the filters), $dcNow (the clock for today's state; default time()),
  * $dcNextSession (the next open session, for tests; default next_open_session()), $dcCard (true: the home carousel card, a large
- * avatar over the text, not a directory row).
+ * avatar over the text, not the directory card).
  * A card (.doc-card; the home carousel passes $dcCard): shield, name and specialty, today's state (a dot plus words, doctor_today_state()), the action.
  * The card carries data-name, data-spec, data-specialty and data-today for the page's JavaScript filter, which applies the
  * same rules as filter_doctors(). Channelling: next session and a red Book link, or "Call to book" when there is none.
@@ -30,7 +30,7 @@ $dcStateText = match ($dcState['state'] ?? null) {
     default => '',
 };
 // "Starts 6.00 pm" already says it: no "Next: today, 6.00 pm" under it. A later day, or a later session today, still shows.
-$dcNextSoon = $dcNext && strtotime($dcNext['date']) <= strtotime('today +14 days'); // no "Next:" line for a session more than a fortnight away
+$dcNextSoon = $dcNext && strtotime($dcNext['date']) <= strtotime('today +14 days', $dcNow); // no "Next:" line for a session more than a fortnight away
 $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['date'] === date('Y-m-d', $dcNow)
     && substr($dcNext['schedule']['start_time'], 0, 5) === $dcState['time'];
 ?>

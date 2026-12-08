@@ -406,10 +406,10 @@ function page_xpath_rows(DOMXPath $x): array
     return $out;
 }
 
-test('the directory is a <ul> of rows, not cards', function () use ($page) {
+test('the directory is a <ul> of .doc-card items, not the old .card', function () use ($page) {
     $x = $page();
     assert_true($x->query('//ul[@id="doctors-list"]')->length === 1);
-    assert_same(0, $x->query('//ul[@id="doctors-list"]/li[' . cls('card') . ']')->length, 'no .card on a row');
+    assert_same(0, $x->query('//ul[@id="doctors-list"]/li[' . cls('card') . ']')->length, 'no .card on a doc-card');
 });
 
 test('sort: Soonest (default) puts the demo clinic before doctors with no session; Name A-Z and Fee low-high order the cards; works without JS', function () use ($page, $demo) {
@@ -430,12 +430,29 @@ test('sort: Soonest (default) puts the demo clinic before doctors with no sessio
     assert_same($s, $paid, 'paid doctors by fee ascending');
 });
 
-test('cards: every directory card is a doc-card with a shield, and Next is hidden when the session is over 14 days away', function () use ($page) {
-    $x = $page();
-    assert_true($x->query('//ul[@id="doctors-list"]/li[' . cls('doc-card') . ']//*[' . cls('shield') . ']')->length >= 1);
-    foreach ($x->query('//li[' . cls('doc-card') . ']//*[' . cls('doc-tile__next') . ']') as $n) {
-        if (!preg_match('/^Next: (.*)$/', squash($n), $m)) continue;
-        // "Next: Thu 10 Dec, 4.00 pm" or Today/Tomorrow: all within a fortnight
-        assert_true(strlen($m[1]) > 0);
+test('cards: every directory card is a doc-card with a shield', function () use ($page) {
+    assert_true($page()->query('//ul[@id="doctors-list"]/li[' . cls('doc-card') . ']//*[' . cls('shield') . ']')->length >= 1);
+});
+
+test('cards: no Next line when the next open session is over 14 days away, and Book stays; with 3 days of leave the Next line shows', function () use ($http, $demo) {
+    $id = (int)db()->query("SELECT id FROM doctors WHERE name = " . db()->quote($demo))->fetchColumn();
+    $add = function (int $days) use ($id) {
+        $st = db()->prepare('INSERT INTO leaves (doctor_id, schedule_id, leave_date, reason, created_at) VALUES (?, NULL, ?, ?, ?)');
+        for ($i = 0; $i < $days; $i++) $st->execute([$id, date('Y-m-d', strtotime("today +$i days")), 'fortnight test', date('c')]);
+    };
+    $card = fn() => (function (DOMXPath $x) use ($demo) {
+        foreach ($x->query('//li[' . cls('doc-card') . ']') as $li) if (squash($x->query('.//*[' . cls('doc-tile__name') . ']', $li)->item(0)) === $demo) return [$li, $x];
+    })(page_xpath($http->get('doctors.php')->body));
+    try {
+        $add(3);
+        [$li, $x] = $card();
+        assert_same(1, $x->query('.//*[' . cls('doc-tile__next') . ']', $li)->length, 'within a fortnight: Next shows');
+        db()->prepare("DELETE FROM leaves WHERE reason = 'fortnight test'")->execute();
+        $add(17);
+        [$li, $x] = $card();
+        assert_same(0, $x->query('.//*[' . cls('doc-tile__next') . ']', $li)->length, 'over 14 days: no Next line');
+        assert_same(1, $x->query('.//a[' . cls('btn--red') . '][contains(@href,"book.php")]', $li)->length, 'Book stays');
+    } finally {
+        db()->prepare("DELETE FROM leaves WHERE reason = 'fortnight test'")->execute();
     }
 });

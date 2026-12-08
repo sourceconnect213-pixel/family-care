@@ -484,7 +484,7 @@ async function doctorsFlip() {
     const top1 = (await last.boundingBox()).y;
     check(top1 < top0 - 1, where, `typing "${name}" did not move its row up (${top0} -> ${top1})`);
     if (reduce) check(got.all === 0, where, `${got.all} row animations under reduced motion`);
-    else check(got.anims.some(k => /translate/.test(k)), where, `the row moved without a transform animation: ${JSON.stringify(got.anims)}`);
+    else check(got.anims.some(k => /translate\(/.test(k)), where, `the row moved without a transform animation: ${JSON.stringify(got.anims)}`);
     await ctx.close();
   }
   console.log('flow doctors filter');

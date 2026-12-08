@@ -488,7 +488,6 @@ $s = [
     'doctors.sort_soon'     => 'ඉක්මනින්ම ලබාගත හැකි',
     'doctors.sort_fee'      => 'ගාස්තුව: අඩුවෙන් වැඩියට',
     'doctors.sort_name'     => 'නම A–Z',
-    'doctor.directions'     => 'මාර්ග දර්ශනය',
     // Change date from My booking (task 10)
     'check.change'          => 'දිනය වෙනස් කරන්න',
     'book.replacing'        => 'ඔබ {ref} වෙන්කිරීම වෙනස් කරමින් සිටී. නව වේලාව තහවුරු කරන තුරු එය වෙන් කර ඇති ලෙසම පවතී.',

@@ -186,14 +186,7 @@
 @media (min-width: 64rem) { .dir-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .doc-tile {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "shield body" "action action";
-  column-gap: var(--s4); row-gap: var(--s3);
-  align-items: center;
   min-width: 0;
-  padding-block: var(--s4);
-  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 /* The whole row opens the doctor's profile (the name link covers it); Book / Call / Duty times sits above that cover,
@@ -206,25 +199,16 @@
   .doc-tile__name a:focus-visible { outline: none; }
   .doc-tile:has(.doc-tile__name a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 }
-.doc-tile > .shield { grid-area: shield; align-self: start; }
-.doc-tile__body { grid-area: body; min-width: 0; }
+.doc-tile__body { min-width: 0; }
 .doc-tile__name { margin: 0; font-size: var(--t-body); }
 .doc-tile__name a { display: inline-block; padding-block: 12px; margin-block: -12px; text-decoration: none; } /* 44px to tap */
 .doc-tile__spec { margin: 0; color: var(--muted); font-size: var(--t-small); }
 .doc-tile__next { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--t-small); }
-.doc-tile__action { grid-area: action; justify-self: stretch; }
 /* Today's state: a dot plus words, so it never rests on colour alone. Green while the desk is seeing patients, ink before it starts, muted when full. */
 .today { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0 0; color: var(--ink); font-size: var(--t-small); font-weight: 700; }
 .today__dot { flex: none; width: .625rem; height: .625rem; border-radius: 50%; background: currentColor; }
 .today--seen, .today--in_session { color: var(--green); }
 .today--full { color: var(--muted); }
-@media (max-width: 29.99rem) {
-  .doc-tile > .shield { --s: 48px; } /* the button runs full width under the text on narrow phones; a smaller shield keeps the row short */
-}
-@media (min-width: 40rem) {
-  .doc-tile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "shield body action"; }
-  .doc-tile__action { justify-self: end; }
-}
 
 /* ---------- Specialty tiles (home): a round icon badge, the name, "N doctors". A card, so it may lift (never .btn). Hover and
    keyboard focus fill it with ink; the badge turns white and its icon stays ink; a press sinks it. ---------- */
@@ -280,7 +264,7 @@
 :is(.doc-tile--card, .doc-card) .doc-tile__body + .doc-tile__action { margin-top: var(--s3); }
 @media (hover: hover) {
   :is(.doc-tile--card, .doc-card):hover > .shield { transform: translateY(-2px) rotate(4deg); } /* the avatar wrapper, never .btn */
-  .doc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(15 37 87 / .14); }
+  .doc-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-raise); }
 }
 :is(.doc-tile--card, .doc-card):has(:focus-visible) > .shield { transform: translateY(-2px) rotate(4deg); }
 .carousel__nav { display: none; justify-content: flex-end; gap: var(--s2); }
@@ -415,9 +399,9 @@
 }
 
 /* ==========================================================================
-   Doctors directory (doctors.php): search, chips, live count, then the rows.
-   The rows are .doc-tile (shield, name, specialty, today's state, next session, one action) with a
-   qualifications line. Every row is in the page; the filters hide the ones that do not match.
+   Doctors directory (doctors.php): search, chips, live count, then the cards.
+   The cards are .doc-card (.doc-tile) (shield, name, specialty, today's state, next session, one action) with a
+   qualifications line. Every card is in the page; the filters hide the ones that do not match.
    ========================================================================== */
 .dir h1 { margin-bottom: var(--s2); }
 .dir .lead { margin-bottom: var(--s5); }

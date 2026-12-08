@@ -120,3 +120,22 @@ test('the profile has a doc-hero with an lg shield, h1, Call to book and Directi
     assert_true($rows->length >= 10, 'session rows link to book.php');
     assert_contains(trim($rows->item(0)->textContent), 'Book');
 });
+
+test('Directions: address first; with no address the map_url setting, but only an http(s) one; hidden when neither', function () use ($web, $demoId) {
+    $set = fn(string $k, string $v) => db()->prepare('INSERT OR REPLACE INTO settings (svalue, skey) VALUES (?, ?)')->execute([$v, $k]);
+    $addr = (string)db()->query("SELECT svalue FROM settings WHERE skey = 'address'")->fetchColumn();
+    $map = (string)db()->query("SELECT svalue FROM settings WHERE skey = 'map_url'")->fetchColumn();
+    $dirs = fn() => preg_match_all('/<a class="btn btn--line" href="([^"]+)" target="_blank"/', $web->get("doctor.php?id=$demoId")->body, $m) ? $m[1] : [];
+    try {
+        $set('address', '');
+        $set('map_url', 'https://maps.example.test/care');
+        assert_same(['https://maps.example.test/care'], $dirs(), 'map_url fallback');
+        $set('map_url', 'javascript:alert(1)');
+        assert_same([], $dirs(), 'a javascript: map_url is refused');
+        $set('map_url', '');
+        assert_same([], $dirs(), 'hidden with no address and no map_url');
+    } finally {
+        $set('address', $addr);
+        $set('map_url', $map);
+    }
+});
