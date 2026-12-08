@@ -134,7 +134,6 @@
 .dial__track { fill: none; stroke: var(--paper); stroke-opacity: .12; stroke-width: 12; }
 .dial__arc { fill: none; stroke: var(--amber); stroke-width: 12; stroke-linecap: butt; }
 .dial__hand { stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
-.dial__hand circle { fill: var(--paper); stroke: none; }
 .dial__time { fill: var(--paper); font: 800 30px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: var(--track-head); }
 .dial__time:lang(si) { font-size: 24px; }
 .dial__all { margin-top: var(--s3); color: var(--paper); font-size: var(--t-small); }

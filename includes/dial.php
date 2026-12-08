@@ -79,7 +79,7 @@ function dial_svg(array $data): string
         . '<circle class="dial__ring" cx="160" cy="160" r="140"/>' . $ticks
         . ($data['opd'] ? '<circle class="dial__opd" cx="160" cy="160" r="128"/>' : '')
         . '<circle class="dial__track" cx="160" cy="160" r="108"/>' . $arcs
-        . '<g class="dial__hand" transform="rotate(' . dial_num(dial_angle($data['now'])) . ' 160 160)"><line x1="160" y1="160" x2="160" y2="40"/><circle cx="160" cy="160" r="5"/></g>'
+        . '<g class="dial__hand" transform="rotate(' . dial_num(dial_angle($data['now'])) . ' 160 160)"><line x1="160" y1="78" x2="160" y2="36"/></g>' // starts outside the readout, so it never crosses the time
         . '<text class="dial__time" x="160" y="168" text-anchor="middle">' . e(fmt_time($data['now'])) . '</text>'
         . '<text class="dial__count" x="160" y="196" text-anchor="middle">' . e(tn('dial.doctors', (int)$data['count'])) . '</text>'
         . '</svg>';
