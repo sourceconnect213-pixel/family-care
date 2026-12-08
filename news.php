@@ -6,7 +6,7 @@ $pageTitle = t('news.title');
 $active = 'news';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner dept-banner--plain">
+<header class="dept-banner dept-banner--plain section--mist">
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('news.title')]]) ?>
     <h1><?= e(t('news.title')) ?></h1>
@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
       <div class="card empty-card"><p><?= e(t('news.none')) ?></p></div>
     <?php else: ?>
       <div class="post-grid">
-        <?php foreach ($list as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
+        <?php $pcArrive = true; foreach ($list as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
       </div>
     <?php endif; ?>
   </div>

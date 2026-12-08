@@ -1176,7 +1176,9 @@ async function axe(pages) {
       await page.goto(new URL(key, BASE).href, { waitUntil: 'load' });
       await settle(page);
       await page.addScriptTag({ content: src });
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // scroll arrival dims items below the fold; judge the settled page
       const res = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
+      await page.emulateMedia({ reducedMotion: null });
       for (const v of res.violations) {
         if (!['serious', 'critical'].includes(v.impact)) continue;
         fail(`${label(c)} axe ${key}`, `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);

@@ -38,11 +38,14 @@ $pageTitle = t('tt.page_title');
 $active = 'timetable';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="section tt-page" aria-labelledby="tt-title">
+<header class="section section--mist tt-head">
   <div class="wrap">
     <h1 id="tt-title"><?= e(t('tt.title')) ?></h1>
     <p class="lead"><?= e(t('tt.lead')) ?></p>
-
+  </div>
+</header>
+<section class="section tt-page" aria-labelledby="tt-title">
+  <div class="wrap">
     <nav class="tt-filter" aria-label="<?= e(t('tt.filter')) ?>">
       <ul class="chips">
         <li><a class="chip" href="<?= e($tab(null)) ?>"<?= $specId ? '' : ' aria-current="true"' ?>><?= e(t('tt.all')) ?></a></li>

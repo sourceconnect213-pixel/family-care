@@ -21,7 +21,7 @@ $pageTitle = t('health.title');
 $active = 'health';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="section dir" aria-labelledby="hc-title">
+<section class="section section--mist dir" aria-labelledby="hc-title">
   <div class="wrap">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.health')]]) ?>
     <h1 id="hc-title"><?= e(t('health.title')) ?></h1>

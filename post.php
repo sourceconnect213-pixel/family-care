@@ -16,7 +16,7 @@ $pageTitle = $post['title'];
 $active = 'news';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner dept-banner--plain">
+<header class="dept-banner dept-banner--plain section--mist">
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('news.title'), 'news.php'], [$post['title']]]) ?>
     <h1><?= e($post['title']) ?></h1>
@@ -37,7 +37,7 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 <?php if ($more): ?>
-<section class="section section--wash" aria-labelledby="more-tips">
+<section class="section section--mist" aria-labelledby="more-tips">
   <div class="wrap">
     <h2 id="more-tips"><?= e(t('post.more')) ?></h2>
     <div class="post-grid">

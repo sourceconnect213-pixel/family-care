@@ -116,7 +116,10 @@ async function axeCheck(page, where) {
   if (!axeSrc) return;
   await audit.settle(page);
   await page.addScriptTag({ content: axeSrc });
+  // Scroll arrival (.arrive) dims items still below the fold; contrast is judged on the settled page
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const res = await page.evaluate(tags => window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] }), AXE_TAGS);
+  await page.emulateMedia({ reducedMotion: null });
   let bad = 0;
   for (const v of res.violations) {
     if (!['serious', 'critical'].includes(v.impact)) continue;
@@ -149,6 +152,10 @@ async function sweepPage(page, w, key, where, { publicPage, shot }) {
   await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
   for (const e of w.take()) fail(where, e);
   if (phone) { page.off('response', onImage); check(heavy.length === 0, where, `image over 200 KB: ${heavy.join(', ')}`); }
+  // Every public page has a mist or night section, except the form flows (their own plain card pages)
+  if (publicPage && page.viewportSize().width === 390 && !/^\/?(book|booking|check|reports|callback)\.php/.test(key)) {
+    check(await page.locator('.section--mist, .section--night').count() > 0, where, 'no .section--mist or .section--night');
+  }
   const o = await overflow(page);
   check(o.over <= 1, where, `scrolls sideways by ${o.over} px: ${o.culprits.join(', ')}`);
   if (publicPage) audit.checkControls(await audit.snapshot(page), where, true);

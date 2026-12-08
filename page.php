@@ -13,7 +13,7 @@ $pageTitle = $page['title'];
 $active = 'page-' . $page['slug'];
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner <?= $banner !== '' ? 'dept-banner--photo' : 'dept-banner--plain' ?>">
+<header class="dept-banner <?= $banner !== '' ? 'dept-banner--photo section--night' : 'dept-banner--plain section--mist' ?>">
   <?php if ($banner !== ''): ?><?= $banner ?><span class="dept-banner__shade" aria-hidden="true"></span><?php endif; ?>
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [$page['title']]]) ?>

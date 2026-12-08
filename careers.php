@@ -14,7 +14,7 @@ $pageTitle = t('nav.careers');
 $active = 'careers';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner dept-banner--plain">
+<header class="dept-banner dept-banner--plain section--mist">
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.careers')]]) ?>
     <h1><?= e(t('careers.title')) ?></h1>
@@ -30,7 +30,7 @@ require __DIR__ . '/includes/header.php';
     <?php else: ?>
       <div class="jobs">
         <?php foreach ($jobs as $j): ?>
-          <details class="job acc"<?= $job && (int)$job['id'] === (int)$j['id'] ? ' open' : '' ?>>
+          <div class="arrive"><details class="job acc"<?= $job && (int)$job['id'] === (int)$j['id'] ? ' open' : '' ?>>
             <summary>
               <span class="job__title"><?= e($j['title']) ?></span>
               <span class="job__meta">
@@ -44,14 +44,14 @@ require __DIR__ . '/includes/header.php';
               <?= paragraphs($j['description']) ?>
               <a class="btn btn--ink" href="<?= e(base_url('careers.php?job=' . (int)$j['id'])) ?>#form-job"><?= e(t('careers.apply_job')) ?></a>
             </div>
-          </details>
+          </details></div>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
   </div>
 </section>
 
-<section class="section section--wash" id="form-job">
+<section class="section section--mist" id="form-job">
   <div class="wrap form-split">
     <div class="form-split__intro">
       <h2><?= e(t('careers.form_title')) ?></h2>

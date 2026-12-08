@@ -39,7 +39,7 @@ $pageTitle = t('nav.doctors');
 $active = 'doctors';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="section dir" aria-labelledby="dir-title">
+<section class="section section--mist dir" aria-labelledby="dir-title">
   <div class="wrap">
     <h1 id="dir-title"><?= e(t('doctors.title')) ?></h1>
     <p class="lead"><?= e(t_phone('doctors.lead', setting('phone'))) ?></p>

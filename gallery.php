@@ -7,7 +7,7 @@ $pageTitle = t('media.title');
 $active = 'gallery';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner dept-banner--plain">
+<header class="dept-banner dept-banner--plain section--mist">
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('media.title')]]) ?>
     <h1><?= e(t('media.title')) ?></h1>

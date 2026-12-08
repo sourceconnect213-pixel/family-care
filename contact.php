@@ -13,7 +13,7 @@ $pageTitle = t('contact.title');
 $active = 'contact';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner dept-banner--plain">
+<header class="dept-banner dept-banner--plain section--mist">
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.contact')]]) ?>
     <h1><?= e(t('contact.title')) ?></h1>

@@ -5,7 +5,7 @@
 /* ---------- Layout ---------- */
 .wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--s4); }
 .section { padding-block: var(--s7); }
-.section--mist, .section--wash { background: var(--mist); } /* .section--wash: old name, until its last use goes (v3 Task 6) */
+.section--mist { background: var(--mist); }
 /* Night: only the two sections about time (the dial hero, the 24-hour OPD band) */
 .section--night { background: var(--night); color: var(--paper); }
 .section--night :is(h1, h2, h3, h4, a:not(.btn)) { color: var(--paper); }
@@ -175,7 +175,7 @@
 /* A photo sits inside a thin ink rim, so the shape holds even on a pale photo */
 .shield--photo img { width: 100%; height: 100%; object-fit: cover; clip-path: var(--shield-shape); transform: scale(.9); }
 
-/* On-duty pulse dot (the only automatic motion). <span class="pulse" aria-hidden="true"></span> */
+/* On-duty pulse dot (the only motion that loops). <span class="pulse" aria-hidden="true"></span> */
 .pulse { position: relative; display: inline-block; flex: none; width: .625rem; height: .625rem; border-radius: 50%; background: var(--green); vertical-align: middle; }
 .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; opacity: 0; animation: fc-pulse 2.4s ease-out infinite; }
 @keyframes fc-pulse {
@@ -389,13 +389,13 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
 .sheet__links a[aria-current="page"] { padding-left: var(--s3); border-left: 4px solid var(--ink); }
 .sheet__links--minor a { min-height: var(--tap); font-size: var(--t-body); font-weight: 400; }
 
-/* ---------- Bottom bar: phones only ("Channel a doctor", "Emergency call"; booking summary in Task 9) ----------
+/* ---------- Bottom bar: phones only ("Channel a doctor", "Emergency call"; the booking summary) ----------
    Put .has-bottom-bar on <body> so the last content is not hidden behind it. */
 .bottom-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
   display: flex; gap: var(--s2);
   padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0;
   background: var(--paper);
 }
 .bottom-bar > * { flex: 1 1 0; min-width: 0; }
@@ -431,12 +431,12 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
    what the header gives back, at the same pace, so the page under it never moves */
 .site-header.is-compact { margin-bottom: calc(var(--header-h) - var(--header-compact)); box-shadow: 0 1px 0 var(--line), var(--shadow-raise); }
 .site-header.is-compact .site-header__row { min-height: var(--header-compact); }
-/* 48px down the page (the initial containing block, not the header): past it the header turns compact */
 /* Under 24rem the name wraps beside the logo and the row would outgrow 64px: compact, the logo stands alone
    (the name stays in the link for screen readers) */
 @media (max-width: 23.99rem) {
   .site-header.is-compact .brand__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* Sits 48px down the page (the initial containing block, not the header): once it scrolls away the header turns compact */
 .header-sentinel { position: absolute; top: 48px; left: 0; width: 1px; height: 1px; pointer-events: none; }
 
 /* Logo and name. The name wraps beside the logo rather than push the controls off a 320px screen */
@@ -589,7 +589,7 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   .has-bottom-bar { padding-bottom: 0; }
 }
 
-/* v3 Task 11: call-us / call-me-back strip, above the footer on every public page */
+/* Call-us / call-me-back strip, above the footer on every public page */
 .callback-strip { background: var(--mist); padding-block: var(--s5); }
 .callback-strip__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s4); }
 .callback-strip__text { margin: 0; font-weight: 700; max-width: 40rem; }

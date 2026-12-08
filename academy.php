@@ -46,7 +46,7 @@ require __DIR__ . '/includes/header.php';
   </div>
 </header>
 
-<section class="section" id="courses" aria-labelledby="courses-title">
+<section class="section section--mist" id="courses" aria-labelledby="courses-title">
   <div class="wrap">
     <div class="iht-head">
       <h2 id="courses-title"><?= e(t('iht.courses')) ?></h2>
@@ -62,7 +62,7 @@ require __DIR__ . '/includes/header.php';
     <?php else: ?>
     <div class="courses">
       <?php foreach ($courses as $c): $img = photo_img($c['image'], 'site', '', '(min-width: 64rem) 380px, 100vw'); ?>
-        <article class="card course" data-level="<?= e($c['level']) ?>"<?= $level !== '' && $c['level'] !== $level ? ' hidden' : '' ?>>
+        <article class="card course arrive" data-level="<?= e($c['level']) ?>"<?= $level !== '' && $c['level'] !== $level ? ' hidden' : '' ?>>
           <?php if ($img !== ''): ?><div class="course__img"><?= $img ?></div><?php endif; ?>
           <div class="course__body">
             <p class="course__level"><?= e($c['level']) ?></p>
@@ -89,7 +89,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <?php if ($news): ?>
-<section class="section section--wash" aria-labelledby="iht-news">
+<section class="section" aria-labelledby="iht-news">
   <div class="wrap">
     <h2 id="iht-news"><?= e(t('iht.news', ['short' => $short])) ?></h2>
     <div class="post-grid">

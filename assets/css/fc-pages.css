@@ -755,12 +755,11 @@
 
 /* ==========================================================================
    OPD and department pages (opd.php, specialty.php): spec §6, §8a.
-   Banner (a photo under a dark gradient so the text stays legible, or a plain wash header), then for the
+   Banner (a photo under a dark gradient so the text stays legible, or a plain mist header), then for the
    walk-in OPD the "on duty now" card beside "no booking needed", then the roster (today first on phones),
    intro, what we offer, the doctors (the directory's cards) and the contact card.
    ========================================================================== */
 .dept-banner { position: relative; isolation: isolate; overflow: hidden; padding-block: var(--s5) var(--s6); }
-.dept-banner--plain { background: linear-gradient(var(--wash), var(--paper)); }
 .dept-banner__inner { min-width: 0; overflow-wrap: anywhere; }
 .dept-banner h1 { margin-bottom: var(--s2); }
 .dept-banner .lead { margin-bottom: 0; }
@@ -831,8 +830,8 @@
    Timetable (timetable.php): a day-by-day list (today first) below 64rem, the wide table from 64rem.
    Both are in the page; CSS shows one.
    ========================================================================== */
-.tt-page h1 { margin-bottom: var(--s2); }
-.tt-page .lead { margin-bottom: var(--s5); }
+.tt-head h1 { margin-bottom: var(--s2); }
+.tt-head .lead { margin-bottom: 0; }
 .tt-filter { margin-bottom: var(--s5); }
 .tt-filter .chip { text-align: start; }
 
@@ -982,7 +981,7 @@
 .btn--iht { --btn-bg: var(--iht-from); --btn-bd: var(--iht-from); }
 .iht-hero {
   padding-block: var(--s5) var(--s7);
-  background: linear-gradient(115deg, var(--iht-from) 0%, var(--iht-from) 45%, var(--iht-to) 100%);
+  background: var(--iht-from);
   color: var(--paper);
 }
 .iht-hero :is(h1, .lead, .crumbs ol, .crumbs a, .crumbs li::before, .crumbs [aria-current="page"]) { color: var(--paper); }
@@ -1034,8 +1033,8 @@
 .post-date { margin: var(--s2) 0 0; color: var(--muted); }
 .article { max-width: 46rem; margin-inline: auto; overflow-wrap: anywhere; }
 .article__photo { margin: 0 0 var(--s5); }
-.article__photo img { width: 100%; height: auto; border-radius: var(--r-lg); background: var(--wash); }
-.video { position: relative; margin-bottom: var(--s5); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-lg); background: var(--night); }
+.article__photo img { width: 100%; height: auto; border-radius: var(--r-card); background: var(--wash); }
+.video { position: relative; margin-bottom: var(--s5); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-card); background: var(--night); }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .article .lead { margin-bottom: var(--s5); }
 

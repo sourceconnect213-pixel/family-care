@@ -40,7 +40,7 @@ $pageTitle = $isOpd ? t('opd.crumb') : $specName;
 $active = $isOpd ? 'opd' : 'services';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner <?= $bannerImg !== '' ? 'dept-banner--photo' : 'dept-banner--plain' ?>">
+<header class="dept-banner <?= $bannerImg !== '' ? 'dept-banner--photo section--night' : 'dept-banner--plain section--mist' ?>">
   <?php if ($bannerImg !== ''): ?><?= $bannerImg ?><span class="dept-banner__shade" aria-hidden="true"></span><?php endif; ?>
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.services'), 'services.php'], [$isOpd ? t('opd.crumb') : $specName]]) ?>
@@ -50,7 +50,7 @@ require __DIR__ . '/includes/header.php';
 </header>
 
 <?php if ($walkin): ?>
-<section class="section section--wash opd-top" aria-label="<?= e(t('opd.on_duty')) ?>">
+<section class="section section--mist opd-top" aria-label="<?= e(t('opd.on_duty')) ?>">
   <div class="wrap opd-top__grid">
     <?php if ($onDuty): ?>
       <section class="card duty-card is-on" aria-labelledby="duty-title">

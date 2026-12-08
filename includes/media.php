@@ -149,7 +149,7 @@ function media_tile(array $item): string
         return '';
     }
     $caption = trim((string)$item['caption']);
-    return '<li class="media-tile">' . $media . '<p class="media-tile__title">' . e($title) . '</p>'
+    return '<li class="media-tile arrive">' . $media . '<p class="media-tile__title">' . e($title) . '</p>'
         . ($caption !== '' ? '<p class="media-tile__caption">' . e($caption) . '</p>' : '') . "</li>\n";
 }
 

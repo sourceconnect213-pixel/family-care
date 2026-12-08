@@ -13,7 +13,7 @@ $pageTitle = t('services.title');
 $active = 'services';
 require __DIR__ . '/includes/header.php';
 ?>
-<header class="dept-banner dept-banner--plain">
+<header class="dept-banner dept-banner--plain section--mist">
   <div class="wrap dept-banner__inner">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.services')]]) ?>
     <h1><?= e(t('services.title')) ?></h1>
@@ -26,7 +26,7 @@ require __DIR__ . '/includes/header.php';
     <h2 id="svc-medical"><?= e(t('services.medical')) ?></h2>
     <ul class="svc-grid">
       <?php foreach ($specs as $s): $n = (int)$s['doctor_count']; ?>
-        <li class="svc-card">
+        <li class="svc-card arrive">
           <h3 class="svc-card__title"><a href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>"><?= e(spec_name($s)) ?></a></h3>
           <?php if (trim((string)$s['description']) !== ''): ?><p class="svc-card__text"><?= e($s['description']) ?></p><?php endif; ?>
           <p class="svc-card__count"><?= icon('chevron') ?><?= e(tn('doctors.count', $n)) ?></p>
@@ -36,7 +36,7 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<section class="section section--wash" aria-labelledby="svc-general">
+<section class="section section--mist" aria-labelledby="svc-general">
   <div class="wrap">
     <h2 id="svc-general"><?= e(t('services.general')) ?></h2>
     <ul class="svc-list">
