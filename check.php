@@ -2,7 +2,9 @@
 /**
  * My booking: find a booking by reference and mobile number, then cancel it (spec §6: same check/cancel logic,
  * a clearer result card and a cancel confirmation). Works without JavaScript: "Cancel booking" posts action=ask,
- * which shows the question; "Yes, cancel booking" posts action=cancel.
+ * which shows the question; "Yes, cancel booking" posts action=cancel. "Change date" posts action=change: the same checks
+ * as cancelling, then the booking flow for the same doctor with replace=<ref> (book.php books the new time and cancels
+ * this one in one transaction). The reference and phone checked here are remembered for that flow in the session.
  */
 require __DIR__ . '/includes/functions.php';
 
@@ -30,13 +32,16 @@ if (is_post()) {
         if ($found && hash_equals($found['phone'], $phone)) {
             $a = $found;
             $starts = strtotime($a['appt_date'] . ' ' . $a['start_time']);
-            if ($action === 'ask' || $action === 'cancel') {
+            if ($action === 'ask' || $action === 'cancel' || $action === 'change') {
                 if ($a['status'] !== 'booked') {
                     $error = t_phone('check.only_booked', $hospitalPhone);
                 } elseif ($starts <= time()) {
                     $error = t_phone('check.started', $hospitalPhone);
                 } elseif ($action === 'ask') {
                     $asking = true;
+                } elseif ($action === 'change') {
+                    $_SESSION['book_replace'][$a['ref']] = ['name' => $a['patient_name'], 'phone' => $a['phone'], 'at' => time()];
+                    redirect('book.php?doctor=' . (int)$a['doctor_id'] . '&replace=' . urlencode($a['ref']));
                 } else {
                     cancel_appointment($a, 'patient');
                     flash('success', t('check.cancelled', ['ref' => $a['ref']]));
@@ -93,8 +98,14 @@ require __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="ask">
             <button class="btn btn--line" type="submit" data-busy="<?= e(t('form.busy')) ?>"><?= e(t('check.cancel')) ?></button>
           </form>
+          <?php // Sits beside Cancel; its form is outside the actions so "the form in the actions" stays the Cancel one ?>
+          <button class="btn btn--line" type="submit" form="change-date" data-busy="<?= e(t('form.busy')) ?>"><?= e(t('check.change')) ?></button>
           <button class="btn btn--line" type="button" data-print hidden><?= e(t('confirm.print')) ?></button>
         </div>
+        <form id="change-date" method="post" action="<?= e(base_url('check.php')) ?>">
+          <?= $carry($a) ?>
+          <input type="hidden" name="action" value="change">
+        </form>
       <?php endif; ?>
       <p class="my-booking__links">
         <?php if ($cancelledNow): ?><a class="btn btn--red" href="<?= e(base_url('book.php?doctor=' . (int)$a['doctor_id'])) ?>"><?= icon('calendar') ?><?= e(t('check.book_again')) ?></a><?php endif; ?>
