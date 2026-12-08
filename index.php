@@ -76,6 +76,14 @@ require __DIR__ . '/includes/header.php';
       <a class="home-action" href="<?= e(base_url('check.php')) ?>">
         <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.my_booking')) ?></span> <span class="home-action__sub"><?= e(t('home.booking_sub')) ?></span></span>
       </a>
+      <a class="home-action" href="<?= e(base_url('health-checks.php')) ?>">
+        <?= icon('heart') ?>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health')) ?></span> <span class="home-action__sub"><?= e(t('home.health_sub')) ?></span></span>
+      </a>
+      <a class="home-action" href="<?= e(base_url('reports.php')) ?>">
+        <?= icon('report') ?>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('home.report')) ?></span> <span class="home-action__sub"><?= e(t('home.report_sub')) ?></span></span>
+      </a>
       <?php if ($emergency !== ''): ?>
       <a class="home-action home-action--emergency" href="<?= e(tel($emergency)) ?>">
         <?= icon('phone') ?>

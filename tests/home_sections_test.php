@@ -152,3 +152,17 @@ test('carousel markup: the buttons start disabled and site.js wires [data-carous
     $js = file_get_contents(dirname(__DIR__) . '/assets/js/site.js');
     assert_contains($js, 'data-carousel');
 });
+
+foreach (['en', 'si'] as $lang) {
+    test("home ($lang): service tiles for Health checks and the lab report, each with an icon and a one-line sub-text", function () use ($base, $lang) {
+        lang_as($lang);
+        $x = hs_x((new Client($base))->get("index.php?lang=$lang")->body);
+        foreach (['health-checks.php' => ['nav.health', 'home.health_sub'], 'reports.php' => ['home.report', 'home.report_sub']] as $href => [$title, $sub]) {
+            $a = $x->query('//*[' . hs_c('home-actions') . ']/a[' . hs_c('home-action') . '][@href="' . $href . '"]');
+            assert_same(1, $a->length, $href);
+            assert_same(1, $x->query('.//svg', $a->item(0))->length, "$href icon");
+            assert_same(t($title), trim($x->query('.//*[' . hs_c('home-action__title') . ']', $a->item(0))->item(0)->textContent));
+            assert_same(t($sub), trim($x->query('.//*[' . hs_c('home-action__sub') . ']', $a->item(0))->item(0)->textContent));
+        }
+    });
+}
