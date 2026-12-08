@@ -937,18 +937,42 @@ function doctor_today_state(int $doctorId, int $now): ?array
 }
 
 /**
+ * Day offsets (0 = today on the hospital clock $now, up to 6) on which each doctor has an open session, as doctor id => [offsets].
+ * Today uses doctors_available_today() (a session still running counts); later days count a bookable clinic or an OPD duty
+ * (open or walkin; not full, closed or on leave). The directory cards carry this as data-days and the page's JavaScript
+ * filters on it, so PHP and JavaScript read one list.
+ * @return array<int, int[]>
+ */
+function doctors_open_days(?int $now = null): array
+{
+    $now ??= time();
+    $out = [];
+    foreach (array_keys(doctors_available_today($now)) as $id) $out[$id][] = 0;
+    $midnight = strtotime(date('Y-m-d', $now));
+    for ($i = 1; $i <= 6; $i++) {
+        foreach (sessions_on(date('Y-m-d', strtotime("+$i days", $midnight))) as $r) {
+            if (in_array($r['state'], ['open', 'walkin'], true)) $out[(int)$r['schedule']['doctor_id']][$i] = $i;
+        }
+    }
+    return array_map(fn($d) => array_values(array_unique($d)), $out);
+}
+
+/**
  * The doctors directory filter (doctors.php; the page's JavaScript applies the same rules to the cards).
  * $q matches the doctor's name or the specialty name in the current language (spec_name()), ignoring case;
- * $specialtyId keeps one specialty; $today keeps doctors who are available today (doctors_available_today()).
+ * $specialtyId keeps one specialty; $when is '' (any day), 'today', 'tomorrow' (the next hospital-calendar day) or 'week'
+ * (an open session today or in the next 6 days); $minExp keeps doctors with experience_years >= $minExp (none set counts as 0).
  */
-function filter_doctors(array $doctors, string $q, ?int $specialtyId, bool $today, ?int $now = null): array
+function filter_doctors(array $doctors, string $q, ?int $specialtyId, string $when, ?int $minExp, ?int $now = null): array
 {
     $q = mb_strtolower(trim($q));
     $specs = array_column(specialties(), null, 'id');
-    $availableToday = $today ? doctors_available_today($now) : [];
-    return array_values(array_filter($doctors, function (array $d) use ($q, $specialtyId, $today, $specs, $availableToday): bool {
+    $days = $when !== '' ? doctors_open_days($now) : [];
+    $want = ['today' => [0], 'tomorrow' => [1], 'week' => [0, 1, 2, 3, 4, 5, 6]][$when] ?? [];
+    return array_values(array_filter($doctors, function (array $d) use ($q, $specialtyId, $when, $want, $minExp, $specs, $days): bool {
         if ($specialtyId && (int)$d['specialty_id'] !== $specialtyId) return false;
-        if ($today && !isset($availableToday[(int)$d['id']])) return false;
+        if ($when !== '' && !array_intersect($want, $days[(int)$d['id']] ?? [])) return false;
+        if ($minExp && (int)($d['experience_years'] ?? 0) < $minExp) return false;
         if ($q === '') return true;
         $spec = isset($specs[$d['specialty_id']]) ? spec_name($specs[$d['specialty_id']]) : '';
         return str_contains(mb_strtolower((string)$d['name']), $q) || str_contains(mb_strtolower($spec), $q);

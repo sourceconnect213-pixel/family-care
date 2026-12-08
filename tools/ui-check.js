@@ -477,6 +477,12 @@ async function doctorsFlip() {
     check(shape.tag === 'UL' && shape.rows > 1 && shape.nonLi === 0 && shape.cards === 0, where, `the list is not a <ul> of rows: ${JSON.stringify(shape)}`);
     const o = await overflow(page);
     check(o.over <= 1, where, `scrolls sideways by ${o.over}px at 320: ${o.culprits.join(', ')}`);
+    // Availability chip: "Next 7 days" shows only cards with an open day, and the address keeps the choice
+    await page.locator('.dir-filters [data-when="week"]').click();
+    const wk = await page.evaluate(() => [...document.querySelectorAll('#doctors-list > li:not([hidden])')].map(li => li.dataset.days));
+    check(wk.length > 0 && wk.every(d => d !== ''), where, `"Next 7 days" shows a card with no open day: ${JSON.stringify(wk)}`);
+    check(new URL(page.url()).searchParams.get('when') === 'week', where, 'address does not keep when=week');
+    await page.locator('.dir-filters [data-when=""]').click();
     const last = page.locator('#doctors-list > li:visible').last();
     const name = (await last.getAttribute('data-name')) || '';
     const top0 = (await last.boundingBox()).y;

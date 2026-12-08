@@ -217,7 +217,7 @@ test('render_flash(true) marks only the first message to take focus; the admin p
 test('the directory script keeps lang in the address it writes (history.replaceState)', function () use ($root) {
     $js = (string)file_get_contents("$root/assets/js/site.js");
     assert_contains($js, "if (lang) parts.push('lang=' + lang);");
-    assert_contains($js, "history.replaceState(null, '', url(state.specialty, state.today))");
+    assert_contains($js, "history.replaceState(null, '', url(state.specialty, state.when, state.exp))");
 });
 
 /* ---------- busy labels and the double-submit guard ---------- */

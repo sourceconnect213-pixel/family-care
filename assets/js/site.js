@@ -145,7 +145,8 @@ document.addEventListener('DOMContentLoaded', function () {
 // Doctors directory (doctors.php). Every doctor's card is in the page and the chips are plain links, so the page works
 // without this. Here typing and the chips filter the cards at once, with the same rules as filter_doctors() in PHP:
 // the search text is found in the doctor's name or specialty (ignoring case), a specialty chip keeps one specialty,
-// and "Available today" keeps the cards marked data-today="1". The count is a polite live region, so a screen reader
+// the availability chips keep the cards whose data-days (offsets 0-6 with an open session) hold a wanted day (today 0,
+// tomorrow 1, next 7 days any), and an experience chip keeps data-exp >= the minimum years. The count is a polite live region, so a screen reader
 // hears "3 doctors" as you type. The address is kept in step, so the page can be shared or reloaded as it is.
 // The rows that stay slide up into their new place (FLIP: transform only) and rows that come back fade in (opacity
 // only), over --dur-2; with reduced motion every change is instant.
@@ -163,19 +164,22 @@ document.addEventListener('DOMContentLoaded', function () {
   var path = form.getAttribute('action');
   var lang = (location.search.match(/[?&]lang=(en|si)(?:&|$)/) || [])[1]; // a shared link keeps its language
   var sort = document.getElementById('dir-sort');
-  var state = { q: input.value, specialty: '', today: false };
+  var state = { q: input.value, specialty: '', when: '', exp: '' };
+  var WANT = { today: [0], tomorrow: [1], week: [0, 1, 2, 3, 4, 5, 6] };
   chips.forEach(function (a) {
     if (a.getAttribute('aria-current') !== 'true') return;
     if (a.dataset.chip === 'specialty') state.specialty = a.dataset.id;
-    if (a.dataset.chip === 'today') state.today = true;
+    if (a.dataset.chip === 'today' || a.dataset.chip === 'when') state.when = a.dataset.when;
+    if (a.dataset.chip === 'exp') state.exp = a.dataset.exp === '0' ? '' : a.dataset.exp;
   });
 
-  function url(specialty, today) {
+  function url(specialty, when, exp) {
     var parts = [];
     if (specialty) parts.push('specialty=' + encodeURIComponent(specialty));
     var q = state.q.trim();
     if (q) parts.push('q=' + encodeURIComponent(q));
-    if (today) parts.push('today=1');
+    if (when === 'today') parts.push('today=1'); else if (when) parts.push('when=' + when);
+    if (exp) parts.push('exp=' + exp);
     if (sort && sort.value !== 'soon') parts.push('sort=' + sort.value);
     if (lang) parts.push('lang=' + lang);
     return path + (parts.length ? '?' + parts.join('&') : '');
@@ -195,7 +199,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }) : null;
     cards.forEach(function (card) {
       var show = (!state.specialty || card.dataset.specialty === state.specialty) &&
-        (!state.today || card.dataset.today === '1') &&
+        (!state.when || (card.dataset.days || '').split(' ').some(function (d) { return d !== '' && WANT[state.when].indexOf(+d) !== -1; })) &&
+        (!state.exp || +card.dataset.exp >= +state.exp) &&
         (!q || card.dataset.name.toLowerCase().indexOf(q) !== -1 || card.dataset.spec.toLowerCase().indexOf(q) !== -1);
       card.hidden = !show;
       if (show) n++;
@@ -218,33 +223,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
     chips.forEach(function (a) {
       var kind = a.dataset.chip;
-      var on = kind === 'all' ? !state.specialty : kind === 'today' ? state.today : state.specialty === a.dataset.id;
+      var on = kind === 'all' ? !state.specialty : kind === 'specialty' ? state.specialty === a.dataset.id
+        : kind === 'exp' ? (state.exp || '0') === a.dataset.exp : state.when === a.dataset.when;
       // One source of truth: aria-current (what CSS styles and screen readers announce) follows the filter state; the
       // legacy is-on / aria-pressed markers are never used on these links
       if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
       a.classList.remove('is-on');
       a.removeAttribute('aria-pressed');
-      a.setAttribute('href', kind === 'today' ? url(state.specialty, !state.today) : url(kind === 'all' ? '' : a.dataset.id, state.today));
+      // a chip's link is the filters as they would be after pressing it (an active availability chip links to "any day")
+      var spec = kind === 'all' ? '' : kind === 'specialty' ? a.dataset.id : state.specialty;
+      var when = kind === 'today' || kind === 'when' ? (on ? '' : a.dataset.when) : state.when;
+      var exp = kind === 'exp' ? (a.dataset.exp === '0' ? '' : a.dataset.exp) : state.exp;
+      a.setAttribute('href', url(spec, when, exp));
     });
     Array.prototype.forEach.call(form.querySelectorAll('input[type="hidden"]'), function (h) { h.remove(); });
-    [['specialty', state.specialty], ['today', state.today ? '1' : '']].forEach(function (p) {
+    [['specialty', state.specialty], [state.when === 'today' ? 'today' : 'when', state.when === 'today' ? '1' : state.when], ['exp', state.exp]].forEach(function (p) {
       if (!p[1]) return;
       var h = document.createElement('input');
       h.type = 'hidden'; h.name = p[0]; h.value = p[1];
       form.insertBefore(h, form.querySelector('button'));
     });
-    if (window.history && history.replaceState) history.replaceState(null, '', url(state.specialty, state.today));
+    if (window.history && history.replaceState) history.replaceState(null, '', url(state.specialty, state.when, state.exp));
   }
 
   input.addEventListener('input', function () { state.q = input.value; apply(true); });
   form.addEventListener('submit', function (e) { e.preventDefault(); input.blur(); }); // the list is already filtered
-  if (sort) sort.addEventListener('change', function () { location.href = url(state.specialty, state.today); }); // the order is the server's: reload
+  if (sort) sort.addEventListener('change', function () { location.href = url(state.specialty, state.when, state.exp); }); // the order is the server's: reload
   chips.forEach(function (a) {
     a.addEventListener('click', function (e) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let "open in a new tab" work
       e.preventDefault();
-      if (a.dataset.chip === 'today') state.today = !state.today;
-      else state.specialty = a.dataset.chip === 'all' ? '' : a.dataset.id;
+      var k = a.dataset.chip;
+      if (k === 'today' || k === 'when') state.when = state.when === a.dataset.when ? '' : a.dataset.when;
+      else if (k === 'exp') state.exp = a.dataset.exp === '0' ? '' : a.dataset.exp;
+      else state.specialty = k === 'all' ? '' : a.dataset.id;
       apply(true);
     });
   });

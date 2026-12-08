@@ -61,31 +61,31 @@ $all = doctors();
 $thursday10 = at('2026-12-03 10:00');
 
 test('q=pradeep keeps only Dr. Pradeep', function () use ($all) {
-    assert_same(['Dr. Pradeep'], names(filter_doctors($all, 'pradeep', null, false)));
+    assert_same(['Dr. Pradeep'], names(filter_doctors($all, 'pradeep', null, '', null)));
 });
 
 test('q matches the specialty name, case-insensitively: dental gives Dr. Kaushalya and the demo doctor', function () use ($all, $demo) {
-    assert_same([$demo, 'Dr. Kaushalya'], names(filter_doctors($all, 'DENTAL', null, false)));
+    assert_same([$demo, 'Dr. Kaushalya'], names(filter_doctors($all, 'DENTAL', null, '', null)));
 });
 
 test('a specialty id keeps only that specialty, and an empty q keeps everyone', function () use ($all) {
     $id = (int)db()->query("SELECT id FROM specialties WHERE name = 'Ultrasound Scan'")->fetchColumn();
-    assert_same(['Dr. Krishangar', 'Dr. Vigneshwaraja'], names(filter_doctors($all, '', $id, false)));
-    assert_same(count($all), count(filter_doctors($all, '', null, false)));
+    assert_same(['Dr. Krishangar', 'Dr. Vigneshwaraja'], names(filter_doctors($all, '', $id, '', null)));
+    assert_same(count($all), count(filter_doctors($all, '', null, '', null)));
 });
 
 test('a Sinhala q matches the specialty\'s name_si in Sinhala (and only then)', function () use ($all, $demo) {
     db()->exec("UPDATE specialties SET name_si = 'දන්ත ශල්‍ය' WHERE name = 'Dental Surgeon'");
     try {
-        assert_same([$demo, 'Dr. Kaushalya'], names(in_lang('si', fn() => filter_doctors($all, 'දන්ත', null, false))));
-        assert_same([], filter_doctors($all, 'දන්ත', null, false), 'in English the Sinhala word matches nothing');
+        assert_same([$demo, 'Dr. Kaushalya'], names(in_lang('si', fn() => filter_doctors($all, 'දන්ත', null, '', null))));
+        assert_same([], filter_doctors($all, 'දන්ත', null, '', null), 'in English the Sinhala word matches nothing');
     } finally {
         db()->exec("UPDATE specialties SET name_si = NULL WHERE name = 'Dental Surgeon'");
     }
 });
 
 test('today on Thursday 10:00: Perera has no shift (Mon, Tue, Fri), the OPD night and evening doctors and the demo clinic do', function () use ($all, $demo, $thursday10) {
-    $got = names(filter_doctors($all, '', null, true, $thursday10));
+    $got = names(filter_doctors($all, '', null, 'today', null, $thursday10));
     assert_true(!in_array('Dr. K.K.W. Perera', $got), 'Perera is not on Thursday');
     assert_true(!in_array('Dr. Chinthaka Vipulanga', $got), 'Vipulanga is Sunday night only');
     assert_true(!in_array('Dr. Pradeep', $got), 'no session times');
@@ -93,21 +93,21 @@ test('today on Thursday 10:00: Perera has no shift (Mon, Tue, Fri), the OPD nigh
 });
 
 test('today drops a clinic that has ended, and keeps last night\'s shift after midnight', function () use ($all, $demo) {
-    assert_true(!in_array($demo, names(filter_doctors($all, '', null, true, at('2026-12-03 19:30')))), 'the 16:00–19:00 clinic is over');
-    assert_true(in_array($demo, names(filter_doctors($all, '', null, true, at('2026-12-03 18:00')))), 'still running at 18:00');
-    assert_true(in_array('Dr. Chinthaka Vipulanga', names(filter_doctors($all, '', null, true, at('2026-11-30 00:30')))), 'Sunday night shift runs to 06:00 Monday');
+    assert_true(!in_array($demo, names(filter_doctors($all, '', null, 'today', null, at('2026-12-03 19:30')))), 'the 16:00–19:00 clinic is over');
+    assert_true(in_array($demo, names(filter_doctors($all, '', null, 'today', null, at('2026-12-03 18:00')))), 'still running at 18:00');
+    assert_true(in_array('Dr. Chinthaka Vipulanga', names(filter_doctors($all, '', null, 'today', null, at('2026-11-30 00:30')))), 'Sunday night shift runs to 06:00 Monday');
 });
 
 test('today drops a doctor on leave, and the filters combine', function () use ($all, $demo, $thursday10) {
     $id = (int)db()->query("SELECT id FROM doctors WHERE name = '$demo'")->fetchColumn();
     db()->prepare("INSERT INTO leaves (doctor_id, leave_date, schedule_id, reason, created_at) VALUES (?, '2026-12-03', NULL, 'Away', ?)")->execute([$id, date('Y-m-d H:i:s')]);
     try {
-        assert_true(!in_array($demo, names(filter_doctors($all, '', null, true, $thursday10))));
+        assert_true(!in_array($demo, names(filter_doctors($all, '', null, 'today', null, $thursday10))));
     } finally {
         db()->prepare('DELETE FROM leaves WHERE doctor_id = ?')->execute([$id]);
     }
-    assert_same(['Dr. V.P. Gamage'], names(filter_doctors($all, 'gamage', null, true, $thursday10)));
-    assert_same([], filter_doctors($all, 'perera', null, true, $thursday10));
+    assert_same(['Dr. V.P. Gamage'], names(filter_doctors($all, 'gamage', null, 'today', null, $thursday10)));
+    assert_same([], filter_doctors($all, 'perera', null, 'today', null, $thursday10));
 });
 
 /* ---------- The page over HTTP (no JavaScript involved) ---------- */
@@ -455,4 +455,71 @@ test('cards: no Next line when the next open session is over 14 days away, and B
     } finally {
         db()->prepare("DELETE FROM leaves WHERE reason = 'fortnight test'")->execute();
     }
+});
+
+/* ---------- Task 2: availability and experience filters, card lines, FAQ ---------- */
+
+test('when=tomorrow keeps doctors with an open session on the next calendar day, at any hour of today', function () use ($demo) {
+    $all = doctors();
+    $tomorrowWd = (int)date('w', strtotime('tomorrow'));
+    foreach ([at(date('Y-m-d') . ' 00:30'), at(date('Y-m-d') . ' 23:30')] as $now) {
+        $got = names(filter_doctors($all, '', null, 'tomorrow', null, $now));
+        assert_true(in_array($demo, $got), 'the daily demo clinic');
+        assert_true(!in_array('Dr. Pradeep', $got), 'no session times');
+        assert_same(in_array($tomorrowWd, [1, 2, 5], true), in_array('Dr. K.K.W. Perera', $got), 'Perera works Mon, Tue and Fri');
+    }
+});
+
+test('when=week keeps doctors with an open session in the next 7 days, today included', function () use ($demo) {
+    $all = doctors();
+    $got = names(filter_doctors($all, '', null, 'week', null, time()));
+    assert_true(in_array($demo, $got) && in_array('Dr. K.K.W. Perera', $got) && in_array('Dr. V.P. Gamage', $got));
+    assert_true(!in_array('Dr. Pradeep', $got));
+    foreach (names(filter_doctors($all, '', null, 'today', null, time())) as $n) assert_true(in_array($n, $got), "$n is in week");
+});
+
+test('exp=10 keeps doctors with at least 10 years; none set counts as 0', function () use ($demo) {
+    $pdo = db();
+    $pdo->exec('UPDATE doctors SET experience_years = NULL');
+    $pdo->prepare('UPDATE doctors SET experience_years = 12 WHERE name = ?')->execute([$demo]);
+    $pdo->prepare("UPDATE doctors SET experience_years = 7 WHERE name = 'Dr. Pradeep'")->execute();
+    $all = doctors();
+    assert_same([$demo], names(filter_doctors($all, '', null, '', 10)));
+    $five = names(filter_doctors($all, '', null, '', 5));
+    sort($five);
+    assert_same([$demo, 'Dr. Pradeep'], $five);
+});
+
+test('the page: when and exp chips, today=1 still works, experience chips hide when nobody has experience, card lines, FAQ', function () use ($http, $demo) {
+    $pdo = db();
+    $x = page_xpath($http->get('doctors.php?today=1')->body);
+    $cur = $x->query('//nav//a[@aria-current="true" and @data-when]');
+    assert_same('today', $cur->item(0)->getAttribute('data-when'));
+    $x = page_xpath($http->get('doctors.php?when=tomorrow&exp=10')->body);
+    assert_same(1, $x->query('//a[@data-chip="when"][@data-when="tomorrow"][@aria-current="true"]')->length);
+    assert_same(1, $x->query('//a[@data-chip="exp"][@data-exp="10"][@aria-current="true"]')->length);
+    foreach (cards($x) as $c) assert_same($demo, $c[0], 'only the 12-year doctor shows');
+    $body = $http->get('doctors.php')->body;
+    assert_contains($body, 'Next 7 days');
+    assert_contains($body, '12 years experience');
+    assert_true((bool)preg_match('/Rs. 1,500 consultation fee/', $body), 'fee line');
+    assert_same(4, preg_match_all('/<details class="job acc">/', $body));
+    db()->prepare('UPDATE doctors SET fee = 3000 WHERE name = ?')->execute(['Dr. Pradeep']);
+    assert_contains($http->get('doctors.php')->body, 'Consultation fees run from Rs. 1,500 to Rs. 3,000');
+
+    $pdo->exec('UPDATE doctors SET experience_years = NULL');
+    $body = $http->get('doctors.php')->body;
+    assert_not_contains($body, 'data-chip="exp"');
+    assert_not_contains($body, 'years experience');
+
+    $pdo->exec('UPDATE doctors SET fee = 0');
+    assert_not_contains($http->get('doctors.php')->body, 'What is the consultation fee?');
+    $pdo->prepare('UPDATE doctors SET fee = 2500 WHERE name = ?')->execute([$demo]);
+    $body = $http->get('doctors.php')->body;
+    assert_contains($body, 'The consultation fee is Rs. 2,500.');
+    assert_not_contains($body, 'run from');
+    assert_contains($body, 'Rs. 2,500 consultation fee');
+    $si = $http->get('doctors.php?lang=si')->body;
+    assert_contains($si, 'ගාස්තුව ');
+    assert_contains($si, 'ඉදිරි දින 7');
 });

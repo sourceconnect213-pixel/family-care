@@ -6,7 +6,7 @@
  * $dcNextSession (the next open session, for tests; default next_open_session()), $dcCard (true: the home carousel card, a large
  * avatar over the text, not the directory card).
  * A card (.doc-card; the home carousel passes $dcCard): shield, name and specialty, today's state (a dot plus words, doctor_today_state()), the action.
- * The card carries data-name, data-spec, data-specialty and data-today for the page's JavaScript filter, which applies the
+ * The card carries data-name, data-spec, data-specialty, data-today, data-days (offsets 0-6 with an open session, from $dcDays) and data-exp for the page's JavaScript filter, which applies the
  * same rules as filter_doctors(). Channelling: next session and a red Book link, or "Call to book" when there is none.
  * OPD (walk-in): "Walk in to the OPD" and a link to the duty times.
  */
@@ -34,12 +34,14 @@ $dcNextSoon = $dcNext && strtotime($dcNext['date']) <= strtotime('today +14 days
 $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['date'] === date('Y-m-d', $dcNow)
     && substr($dcNext['schedule']['start_time'], 0, 5) === $dcState['time'];
 ?>
-<li class="doc-tile <?= $dcCard ? 'doc-tile--card' : 'doc-card' ?>" data-name="<?= e($d['name']) ?>" data-spec="<?= e($dcSpec) ?>" data-specialty="<?= (int)$d['specialty_id'] ?>" data-today="<?= isset($dcToday[$dcId]) ? '1' : '0' ?>"<?= $dcHidden ? ' hidden' : '' ?>>
+<li class="doc-tile <?= $dcCard ? 'doc-tile--card' : 'doc-card' ?>" data-name="<?= e($d['name']) ?>" data-spec="<?= e($dcSpec) ?>" data-specialty="<?= (int)$d['specialty_id'] ?>" data-today="<?= isset($dcToday[$dcId]) ? '1' : '0' ?>"<?= isset($dcDays) ? ' data-days="' . e(implode(' ', $dcDays)) . '"' : '' ?> data-exp="<?= (int)$d['experience_years'] > 0 ? (int)$d['experience_years'] : '' ?>"<?= $dcHidden ? ' hidden' : '' ?>>
   <?= shield($d, $dcCard ? 'lg' : 'md') ?>
   <div class="doc-tile__body">
     <h3 class="doc-tile__name"><a href="<?= e($dcProfile) ?>"><?= e($d['name']) ?></a></h3>
     <?php if ($dcSpec !== ''): ?><p class="doc-tile__spec"><?= e($dcSpec) ?></p><?php endif; ?>
     <?php if (!$dcCard && trim((string)$d['qualifications']) !== ''): ?><p class="doc-card__qual"><?= e($d['qualifications']) ?></p><?php endif; ?>
+    <?php if (!$dcCard && (int)($d['experience_years'] ?? 0) > 0): ?><p class="doc-card__qual"><?= e(tn('doctor.experience', (int)$d['experience_years'])) ?></p><?php endif; ?>
+    <?php if (!$dcCard && (float)($d['fee'] ?? 0) > 0): ?><p class="doc-card__qual"><?= e(t('doctors.fee_line', ['fee' => fmt_price((float)$d['fee'])])) ?></p><?php endif; ?>
     <?php if ($dcStateText !== ''): ?><p class="doc-tile__today today today--<?= e($dcState['state']) ?>"><span class="today__dot" aria-hidden="true"></span><?= e($dcStateText) ?></p><?php endif; ?>
     <?php if ($dcWalkIn): ?>
       <p class="doc-tile__next"><?= e(t('doctors.walk_in')) ?></p>

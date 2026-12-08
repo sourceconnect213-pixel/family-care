@@ -409,6 +409,8 @@
 .dir-filters .chips { margin-bottom: var(--s2); }
 .dir-filters .chip { text-align: start; }
 
+.dir-faq { margin-top: var(--s8); }
+.dir-faq h2 { margin: 0 0 var(--s4); font-size: var(--t-h3); }
 .dir-count { margin: 0 0 var(--s4); color: var(--muted); font-size: var(--t-small); font-weight: 700; }
 
 .doc-card[hidden], .dir-empty[hidden] { display: none; }
