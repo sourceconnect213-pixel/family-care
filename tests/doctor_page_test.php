@@ -139,3 +139,67 @@ test('Directions: address first; with no address the map_url setting, but only a
         $set('map_url', $map);
     }
 });
+
+test('doctor_lines trims, drops blanks and stops at 30', function () {
+    assert_same(['a', 'b'], doctor_lines("  a \r\n\n b\n"));
+    assert_same([], doctor_lines(null));
+    assert_same(30, count(doctor_lines(implode("\n", range(1, 40)))));
+});
+
+test('a doctor with all details shows experience, SLMC number, section bar, service chips and education', function () use ($web, $demoId) {
+    db()->prepare('UPDATE doctors SET experience_years = 12, reg_no = ?, services = ?, education = ?, bio = ? WHERE id = ?')
+        ->execute(['12345', "Scaling\nRoot canal", "MBBS (Colombo)\nMD", 'About text', $demoId]);
+    $r = $web->get("doctor.php?id=$demoId");
+    assert_contains($r->body, '12 years experience');
+    assert_contains($r->body, 'SLMC Reg. No. 12345');
+    foreach (['about', 'timings', 'services', 'education'] as $k) {
+        assert_contains($r->body, 'href="#' . $k . '"');
+        assert_contains($r->body, 'id="' . $k . '"');
+    }
+    assert_contains($r->body, '<li class="chip">Root canal</li>');
+    assert_contains($r->body, '<li>MBBS (Colombo)</li>');
+    $si = $web->get("doctor.php?id=$demoId&lang=si");
+    assert_contains($si->body, '12 වසරක පළපුරුද්ද');
+    assert_contains($si->body, 'SLMC ලියාපදිංචි අංකය 12345');
+});
+
+test('a doctor with no details shows no labels and no empty section links', function () use ($web) {
+    $r = $web->get('doctor.php?id=' . doc_id('Dr. V.P. Gamage'));
+    foreach (['experience', 'SLMC Reg', 'href="#services"', 'href="#education"', 'href="#about"'] as $x) assert_not_contains($r->body, $x);
+    $id = (int)db()->query("SELECT id FROM doctors WHERE experience_years IS NULL AND booking_mode = 'channel' LIMIT 1")->fetchColumn();
+    if ($id) assert_not_contains($web->get("doctor.php?id=$id")->body, 'years experience');
+});
+
+function detail_login(string $base, string $area, array $cred): Client
+{
+    $c = new Client($base);
+    assert_same(302, $c->post("$area/login.php", ['csrf' => $c->get("$area/login.php")->csrf(), 'username' => $cred[0], 'password' => $cred[1]])->code);
+    return $c;
+}
+
+test('admin: experience must be an integer 0 to 70 or empty', function () use ($base, $seed, $demoId) {
+    $c = detail_login($base, 'admin', $seed['admin']);
+    $save = function (string $exp) use ($c, $demoId) {
+        $page = $c->get("admin/doctor_edit.php?id=$demoId");
+        return $c->post('admin/doctor_edit.php', ['csrf' => $page->csrf(), 'action' => 'save', 'id' => (string)$demoId, 'name' => 'Demo doctor (preview only)',
+            'fee' => '1500', 'active' => '1', 'booking_mode' => 'channel', 'experience_years' => $exp, 'reg_no' => 'R1', 'services' => 'S', 'education' => 'E']);
+    };
+    foreach (['-1', 'abc', '71', '1.5'] as $bad) {
+        $r = $save($bad);
+        assert_same(200, $r->code, $bad);
+        assert_contains($r->body, 'Experience must be 0 to 70 years, or empty.');
+    }
+    foreach (['', '0', '70'] as $ok) assert_same(302, $save($ok)->code, "'$ok'");
+    assert_same('70', (string)db()->query("SELECT experience_years FROM doctors WHERE id = $demoId")->fetchColumn());
+    assert_same('E', (string)db()->query("SELECT education FROM doctors WHERE id = $demoId")->fetchColumn());
+});
+
+test('portal: a doctor saves services and education', function () use ($base, $seed, $demoId) {
+    $p = detail_login($base, 'portal', $seed['doctor']);
+    $page = $p->get('portal/profile.php');
+    assert_same(302, $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'MBBS', 'bio' => 'Bio', 'experience_years' => '9', 'reg_no' => '777', 'services' => "One\nTwo", 'education' => 'Uni'])->code);
+    $row = db()->query("SELECT experience_years, reg_no, services, education FROM doctors WHERE id = $demoId")->fetch();
+    assert_same([9, '777', "One\nTwo", 'Uni'], [(int)$row['experience_years'], $row['reg_no'], $row['services'], $row['education']]);
+    $r = $p->post('portal/profile.php', ['csrf' => $page->csrf(), 'qualifications' => 'MBBS', 'bio' => 'Bio', 'experience_years' => 'abc']);
+    assert_contains($r->body, 'Experience must be 0 to 70 years, or empty.');
+});

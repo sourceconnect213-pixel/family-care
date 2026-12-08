@@ -522,6 +522,13 @@ $s = [
     'health.show_all'       => 'Show all',
     'health.soon'           => 'Health checks are coming soon. Call {phone} to ask about tests.',
     'health.soon_nophone'   => 'Health checks are coming soon. Please ask at the hospital about tests.',
+    'doctor.experience_one'   => '{n} year experience',
+    'doctor.experience_other' => '{n} years experience',
+    'doctor.reg_no'           => 'SLMC Reg. No. {no}',
+    'doctor.sections'         => 'On this page',
+    'doctor.sec_timings'      => 'Timings',
+    'doctor.sec_services'     => 'Services',
+    'doctor.sec_education'    => 'Education',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

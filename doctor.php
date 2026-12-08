@@ -45,6 +45,19 @@ if (!$walkin && $schedules) {
 $shownChips = $more ? $chips : array_slice($chips, 0, DOCTOR_CHIPS);
 $hasMore = count($chips) > count($shownChips);
 
+// Weekly timings: one row per weekday, its sessions side by side
+$byDay = [];
+foreach ($schedules as $s) $byDay[(int)$s['weekday']][] = $s;
+$services = doctor_lines($doc['services'] ?? '');
+$education = doctor_lines($doc['education'] ?? '');
+$hasBio = trim((string)$doc['bio']) !== '';
+$sections = array_filter([
+    'about' => $hasBio ? t('doctor.about') : null,
+    'timings' => $schedules ? t('doctor.sec_timings') : null,
+    'services' => $services ? t('doctor.sec_services') : null,
+    'education' => $education ? t('doctor.sec_education') : null,
+]);
+
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
 $address = trim(setting('address'));
 $directions = $address !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($address) : web_url(setting('map_url'));
@@ -66,6 +79,8 @@ require __DIR__ . '/includes/header.php';
         <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
         <?php if ($specName !== ''): ?><p class="doc-hero__spec"><?= e($specName) ?></p><?php endif; ?>
         <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doc-hero__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
+        <?php if ($doc['experience_years'] !== null && $doc['experience_years'] !== ''): ?><p class="doc-hero__qual"><?= e(tn('doctor.experience', (int)$doc['experience_years'])) ?></p><?php endif; ?>
+        <?php if (trim((string)$doc['reg_no']) !== ''): ?><p class="doc-hero__qual"><?= e(t('doctor.reg_no', ['no' => $doc['reg_no']])) ?></p><?php endif; ?>
         <?php if ($walkin): ?>
           <p class="doc-hero__fee"><?= e(t('doctors.walk_in')) ?><?php if ($dutyNow): ?> <span class="doc-hero__now"><span class="pulse" aria-hidden="true"></span><?= e(t('status.on_duty')) ?></span><?php endif; ?></p>
         <?php elseif ((float)$doc['fee'] > 0): ?>
@@ -82,6 +97,14 @@ require __DIR__ . '/includes/header.php';
     </div>
   </div>
 </section>
+
+<?php if ($sections): ?>
+<nav class="doc-sections" aria-label="<?= e(t('doctor.sections')) ?>">
+  <div class="wrap">
+    <?php foreach ($sections as $k => $label): ?><a href="#<?= $k ?>"><?= e($label) ?></a><?php endforeach; ?>
+  </div>
+</nav>
+<?php endif; ?>
 
 <section class="section doctor-book" aria-labelledby="doctor-book-title">
   <div class="wrap">
@@ -125,27 +148,39 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section doctor-details">
   <div class="wrap doctor-details__grid">
-    <div class="doctor-times">
+    <div class="doctor-times" id="timings">
       <h2><?= e(t($walkin ? 'doctor.duty' : 'doctor.weekly')) ?></h2>
       <?php if (!$schedules): ?>
         <p class="doctor-times__none"><?= e(t_phone('doctor.times_unlisted', setting('phone'))) ?></p>
       <?php else: ?>
         <table class="mini-table">
           <tbody>
-          <?php foreach ($schedules as $s): ?>
+          <?php foreach ($byDay as $wd => $rows): $rooms = array_unique(array_filter(array_map(fn($s) => trim((string)$s['room']), $rows))); ?>
             <tr>
-              <th scope="row"><?= e(t('day_' . (int)$s['weekday'])) ?></th>
-              <td><?= e($range($s)) ?><?= trim((string)$s['room']) !== '' ? '<small>' . e($s['room']) . '</small>' : '' ?></td>
+              <th scope="row"><?= e(t('day_' . $wd)) ?></th>
+              <td><?= e(implode(', ', array_map($range, $rows))) ?><?= $rooms ? '<small>' . e(implode(', ', $rooms)) . '</small>' : '' ?></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
         </table>
       <?php endif; ?>
     </div>
-    <?php if (trim((string)$doc['bio']) !== ''): ?>
-      <div class="doctor-about">
+    <?php if ($hasBio): ?>
+      <div class="doctor-about" id="about">
         <h2><?= e(t('doctor.about')) ?></h2>
         <div class="prose"><p><?= nl2br(e($doc['bio'])) ?></p></div>
+      </div>
+    <?php endif; ?>
+    <?php if ($services): ?>
+      <div class="doctor-services" id="services">
+        <h2><?= e(t('doctor.sec_services')) ?></h2>
+        <ul class="chips doc-chips"><?php foreach ($services as $l): ?><li class="chip"><?= e($l) ?></li><?php endforeach; ?></ul>
+      </div>
+    <?php endif; ?>
+    <?php if ($education): ?>
+      <div class="doctor-education" id="education">
+        <h2><?= e(t('doctor.sec_education')) ?></h2>
+        <ul class="doc-list"><?php foreach ($education as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
       </div>
     <?php endif; ?>
   </div>

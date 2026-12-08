@@ -25,6 +25,7 @@ if (is_post()) {
             'booking_mode'   => ($_POST['booking_mode'] ?? '') === 'walkin' ? 'walkin' : 'channel',
             'avatar'         => is_string($_POST['avatar'] ?? null) ? $_POST['avatar'] : (isset($_POST['avatar']) ? '' : ($doc['avatar'] ?? 'coat')),
         ];
+        $data += doctor_detail_input($_POST, $errors);
         if (!in_array($data['avatar'], DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
@@ -40,12 +41,12 @@ if (is_post()) {
 
         if (!$errors) {
             if ($doc) {
-                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=? WHERE id=?')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $id]);
+                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=?, experience_years=?, reg_no=?, services=?, education=? WHERE id=?')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $id]);
                 flash('success', 'Doctor details saved.');
             } else {
-                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar) VALUES (?,?,?,?,?,?,?,?,?,?)')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode'], $data['avatar']]);
+                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar, experience_years, reg_no, services, education) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education']]);
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
@@ -146,6 +147,10 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
     </label>
     <label class="span-2">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" placeholder="MBBS (Colombo), MD"></label>
     <label class="span-4">About the doctor <textarea name="bio" rows="3"><?= e($doc['bio'] ?? '') ?></textarea></label>
+    <label class="span-1">Experience (years) <input name="experience_years" inputmode="numeric" maxlength="2" value="<?= e((string)($doc['experience_years'] ?? '')) ?>" placeholder="12"></label>
+    <label class="span-2">SLMC registration no. <input name="reg_no" maxlength="30" value="<?= e($doc['reg_no'] ?? '') ?>"></label>
+    <label class="span-2">Services <span class="help">(one per line)</span><textarea name="services" rows="4" maxlength="3000"><?= e($doc['services'] ?? '') ?></textarea></label>
+    <label class="span-2">Education <span class="help">(one per line)</span><textarea name="education" rows="4" maxlength="3000"><?= e($doc['education'] ?? '') ?></textarea></label>
     <div class="span-2 photo-field">
       <?php if ($doc): ?><?= doctor_avatar($doc) ?><?php endif; ?>
       <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>

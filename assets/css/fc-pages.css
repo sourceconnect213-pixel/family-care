@@ -471,12 +471,21 @@
 
 .doctor-details__grid { display: grid; gap: var(--s6); }
 .doctor-details h2 { margin: 0 0 var(--s3); font-size: var(--t-h3); }
-.doctor-times, .doctor-about { min-width: 0; }
+.doctor-times, .doctor-about, .doctor-services, .doctor-education { min-width: 0; }
+.doc-sections { border-bottom: 1px solid var(--line); background: var(--paper); }
+.doc-sections .wrap { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.doc-sections a { display: inline-flex; justify-content: center; min-width: var(--tap); align-items: center; min-height: var(--tap); font-weight: 700; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+.doc-sections a:hover { border-bottom-color: var(--ink); }
+.doc-chips .chip { cursor: default; text-align: start; overflow-wrap: anywhere; }
+.doc-chips .chip:hover { border-color: var(--line); }
+.doc-list { margin: 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+.doc-list li { margin-block: var(--s1); }
 .mini-table { width: 100%; border-collapse: collapse; }
 .mini-table th, .mini-table td { padding: var(--s3) 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 .mini-table th { width: 40%; padding-inline-end: var(--s3); font-weight: 700; }
 .mini-table small { display: block; color: var(--muted); font-size: var(--t-small); }
 @media (min-width: 52rem) {
+  .doc-sections { position: sticky; top: var(--header-compact); z-index: 5; }
   .doctor-details__grid { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--s8); align-items: start; }
 }
 

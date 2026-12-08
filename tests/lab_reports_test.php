@@ -24,8 +24,8 @@ function lab_upload(Client $c, string $file, string $phone = '077 123 4567'): Re
         'patient_name' => 'Lab Patient', 'phone' => $phone, 'test_name' => 'Full blood count'], ['report' => $file]);
 }
 
-test('the migration creates lab_reports at schema version 13', function () {
-    assert_same('13', setting('schema_version'));
+test('the migration creates lab_reports at schema version 14', function () {
+    assert_same('14', setting('schema_version'));
     db()->query('SELECT id, ref, patient_name, phone, test_name, file, created_at FROM lab_reports')->fetchAll();
     assert_true(true);
 });

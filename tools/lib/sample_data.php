@@ -86,6 +86,12 @@ function seed_sample_data(PDO $pdo): array
         VALUES ('Demo doctor (preview only)', ?, 'Not a real doctor', ?, 1500, 1, ?, 'channel', 'demo', 1, ?)")
         ->execute([$dental, 'This profile only exists in the online preview, to show how booking works. Patient leaflet: ' . SAMPLE_LONG_URL, date('Y-m-d H:i:s'), password_hash('preview-only', PASSWORD_DEFAULT)]);
     $demoId = (int)$pdo->lastInsertId();
+    // Optional profile details, so the preview shows the experience line, section bar, service chips and education list
+    $det = $pdo->prepare('UPDATE doctors SET experience_years = ?, reg_no = ?, services = ?, education = ? WHERE id = ?');
+    $det->execute([12, '12345', "Root canal treatment\nScaling and polishing\nChild dental care\nTooth extraction", "MBBS (Colombo)\nMS (Dental Surgery), PGIM Colombo", $demoId]);
+    foreach ($pdo->query("SELECT id FROM doctors WHERE booking_mode = 'channel' AND id <> $demoId ORDER BY id LIMIT 2")->fetchAll(PDO::FETCH_COLUMN) as $k => $did) {
+        $det->execute([[8, 21][$k], (string)(20000 + $did), "Consultation\nFollow-up care", "MBBS (Colombo)", $did]);
+    }
     $sst = $pdo->prepare("INSERT INTO schedules (doctor_id, weekday, start_time, end_time, max_patients, minutes_per_patient, room, active) VALUES (?, ?, '16:00', '19:00', 20, 9, 'Room 2', 1)");
     foreach ([0, 1, 2, 3, 4, 5, 6] as $w) $sst->execute([$demoId, $w]);
     // An article body with a very long unbroken URL (the layout must wrap it)

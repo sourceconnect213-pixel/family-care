@@ -275,6 +275,30 @@ function specialties(): array
     return db()->query('SELECT * FROM specialties ORDER BY sort_order, name')->fetchAll();
 }
 
+/** Lines of a free-text doctor field: split on newlines, trimmed, blanks dropped, at most 30 */
+function doctor_lines(?string $text): array
+{
+    $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string)$text)), fn($l) => $l !== ''));
+    return array_slice($lines, 0, 30);
+}
+
+/** The four optional doctor detail fields from a POST (admin and portal share it); adds to $errors when experience is not 0-70 */
+function doctor_detail_input(array $post, array &$errors): array
+{
+    $str = fn($k) => is_string($post[$k] ?? null) ? trim($post[$k]) : '';
+    $exp = $str('experience_years');
+    if ($exp !== '' && !(ctype_digit($exp) && (int)$exp <= 70)) {
+        $errors[] = 'Experience must be 0 to 70 years, or empty.';
+        $exp = '';
+    }
+    return [
+        'experience_years' => $exp === '' ? null : (int)$exp,
+        'reg_no'           => mb_substr($str('reg_no'), 0, 30),
+        'services'         => mb_substr($str('services'), 0, 3000),
+        'education'        => mb_substr($str('education'), 0, 3000),
+    ];
+}
+
 function get_doctor(int $id, bool $activeOnly = true): ?array
 {
     $sql = 'SELECT d.*, s.name AS specialty FROM doctors d LEFT JOIN specialties s ON s.id = d.specialty_id WHERE d.id = ?';
