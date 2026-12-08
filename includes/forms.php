@@ -61,17 +61,21 @@ function handle_enquiry(string $kind, array $opts = []): array
         $v['message'] ?: null, $file, $fileName, 'new', client_ip(), date('Y-m-d H:i:s'),
     ]);
 
-    // Text the hospital's official number about it (if SMS is set up)
-    $official = setting('official_number');
-    if ($official !== '' && setting('notify_enquiries') === '1' && setting('sms_provider', 'off') !== 'off') {
-        // SMS texts stay English whatever language the visitor is reading (spec §7)
-        $text = in_lang('en', fn() => 'New ' . strtolower(ENQUIRY_KINDS[$kind]) . ($refTitle ? " ($refTitle)" : '') . ": {$v['name']}, {$v['phone']}. See Admin > Inbox.");
-        after_response(fn() => send_sms($official, $text, 'official_enquiry'));
-    }
+    notify_enquiry_sms($kind, $v['name'], $v['phone'], $refTitle);
 
     $_SESSION['sent_' . $kind] = true;
     $self = strtok($_SERVER['REQUEST_URI'] ?? 'index.php', '#');
     redirect($self . '#form-' . $formKind);
+}
+
+/** Text the hospital's official number about a new enquiry (if SMS is set up); used by every form and the call-back strip */
+function notify_enquiry_sms(string $kind, string $name, string $phone, ?string $refTitle = null): void
+{
+    $official = setting('official_number');
+    if ($official === '' || setting('notify_enquiries') !== '1' || setting('sms_provider', 'off') === 'off') return;
+    // SMS texts stay English whatever language the visitor is reading (spec §7)
+    $text = in_lang('en', fn() => 'New ' . strtolower(ENQUIRY_KINDS[$kind]) . ($refTitle ? " ($refTitle)" : '') . ": $name, $phone. See Admin > Inbox.");
+    after_response(fn() => send_sms($official, $text, 'official_enquiry'));
 }
 
 /** True once, right after this kind of form was sent */

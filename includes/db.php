@@ -670,6 +670,8 @@ function db_migrate_v13(PDO $pdo): void
 {
     db_add_column($pdo, 'packages', 'report_hours', 'INT');
     db_add_column($pdo, 'packages', 'tag', 'VARCHAR(20)');
+    // Old v4 sample packages (sample prices) must not go public as real health checks; matches only their note marker
+    $pdo->exec("UPDATE packages SET active = 0 WHERE note LIKE '%(Sample package and price%'");
     $pdo->exec("UPDATE settings SET svalue = '13' WHERE skey = 'schema_version'");
 }
 

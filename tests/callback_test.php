@@ -69,3 +69,26 @@ test('the sixth request in 15 minutes is blocked, and the inbox shows the first'
 test('the strip is absent where the page has its own phone field', function () use ($base) {
     foreach (['book.php', 'check.php', 'booking.php'] as $p) assert_not_contains((new Client($base))->get($p)->body, 'callback-strip');
 });
+
+test('a call-back goes through the same official-number SMS notice as the forms, only when SMS is on', function () use ($base, $send) {
+    db()->exec('DELETE FROM login_attempts');
+    db()->exec('DELETE FROM sms_log');
+    db()->exec("UPDATE settings SET svalue = '0771110000' WHERE skey = 'official_number'");
+    db()->exec("UPDATE settings SET svalue = 'off' WHERE skey = 'sms_provider'");
+    $send(new Client($base), ['phone' => '0713334444', 'name' => 'Off Caller']);
+    usleep(300000);
+    assert_same(0, (int)db()->query("SELECT COUNT(*) FROM sms_log WHERE kind = 'official_enquiry'")->fetchColumn(), 'SMS off: nothing sent');
+    assert_same(1, (int)db()->query("SELECT COUNT(*) FROM enquiries WHERE name = 'Off Caller'")->fetchColumn(), 'and the callback is still saved');
+    db()->exec("UPDATE settings SET svalue = 'notify_lk' WHERE skey = 'sms_provider'");
+    db()->exec("UPDATE settings SET svalue = '1' WHERE skey = 'notify_enquiries'");
+    putenv('FC_SMS_MOCK_URL=http://127.0.0.1:9/');
+    $send(new Client($base), ['phone' => '0715556666', 'name' => 'On Caller']);
+    $sms = [];
+    for ($i = 0; $i < 30 && !$sms; $i++) {
+        $sms = db()->query("SELECT message FROM sms_log WHERE kind = 'official_enquiry' AND message LIKE '%On Caller%'")->fetchAll();
+        if (!$sms) usleep(100000);
+    }
+    assert_same(1, count($sms), 'SMS on: the official number is texted');
+    assert_true(str_starts_with($sms[0]['message'], 'New call back'), $sms[0]['message']);
+    db()->exec("UPDATE settings SET svalue = 'off' WHERE skey = 'sms_provider'");
+});

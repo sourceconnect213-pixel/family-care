@@ -52,7 +52,11 @@ Colours come from the logo: navy blue `#0B2265` and red `#E30613`.
 ## Requirements
 
 - PHP 8.1 or newer with `pdo_sqlite` (standard on most cPanel hosting) and `gd`
-- Apache (the included `.htaccess` files protect the database) or any PHP-capable server
+- Apache (the included `.htaccess` files protect the database and `uploads/private/`, which holds CVs and patient lab reports). On any other server (nginx, for example) you must deny `data/` and `uploads/private/` yourself, or the files can be downloaded. nginx example:
+
+```
+location ~ ^/(data|uploads/private)/ { deny all; }
+```
 
 No database server is needed: data is stored in `data/family_care.sqlite`, created automatically on first visit. To use MySQL instead, set `DB_DRIVER` to `mysql` in `includes/config.php`, fill in the connection details and create an empty database. The tables are created for you.
 
@@ -81,7 +85,16 @@ The public site was redesigned in phase 1: a white and royal-blue look, red used
 
 **Admin → Settings → Translations.** The main admin reviews the Sinhala wording here: search for a text, edit the Sinhala, and mark it reviewed (or filter to what is not yet reviewed). Edits are saved in the database and override `si.php` without a code change. Keep every `{placeholder}` (for example `{ref}` or `{n}`) exactly as in English, because the site fills those in; a translation that drops or renames one is rejected. Specialty names in Sinhala are edited in Admin → Specialties.
 
-**Photos.** There is no stock photography in the code. Add real photos through the admin panel: the home page and About photos in Admin → Website → Home page (with alternative text), a doctor's photo in Admin → Doctors (or by the doctor in the portal profile). Uploads are checked as real images and kept in `uploads/` (not in git). Until a photo is added the site shows a clean placeholder.
+**Photos.** There is no stock photography in the code. Add real photos through the admin panel: the home page and About photos in Admin → Website → Home page (with alternative text), a doctor's photo in Admin → Doctors (or by the doctor in the portal profile). Uploads are checked as real images and kept in `uploads/` (not in git). Until a photo is added the site shows a cartoon picture (see Doctor pictures).
+
+**Doctor pictures.** A doctor without a photo shows a cartoon picture: male, female or white coat. Staff choose it in Admin → Doctors & sessions → the doctor, and the doctor can choose it in Portal → My profile. Everyone starts on the white coat; no gender is ever guessed from a name. An uploaded photo always replaces the cartoon.
+
+**More patient pages.**
+
+- **Lab reports** (`reports.php`): staff upload a report in Admin → Lab reports; the patient gets a report number and downloads the file with that number and their phone number.
+- **Health checks** (`health-checks.php`): packages are managed in Admin → Health checks; the page says "coming soon" until any are added.
+- **Change date** in My booking (`booking.php`): a patient moves a booking to another date; the new booking is made and the old one cancelled together.
+- **Call me back**: a strip above the footer on public pages; the number lands in Admin → Inbox as a "Call back" and, if SMS is on, the official number gets a text.
 
 **Photos & videos.** Admin → Photos & videos lets staff add three kinds of item, which appear on the Photos & videos page (and the home page when "On the home page" is ticked): a photo, a video file, or a YouTube or Facebook link. Links are accepted only from youtube.com, youtu.be, m.youtube.com, facebook.com (also m.facebook.com and web.facebook.com, and the share links its Share button copies) and fb.watch. A video file is limited to the lower of 25 MB and the server's `upload_max_filesize` (the form shows the actual limit), and needs a poster picture. A YouTube tile's thumbnail image loads from `i.ytimg.com` when the page opens; the YouTube player itself loads only when someone taps the tile. Photos, posters and uploaded video files are kept in `uploads/site/` (not in git), so back that folder up too.
 
@@ -140,6 +153,9 @@ index.php, doctors.php, doctor.php, timetable.php   public pages
 services.php, page.php, news.php, post.php          services, information pages, health tips
 opd.php, specialty.php                              OPD duty roster, department pages
 careers.php, contact.php                             forms that go to Admin → Inbox
+callback.php                                        the call-me-back strip (saves to Admin → Inbox)
+reports.php                                         patients download lab reports
+health-checks.php                                   health check packages
 academy.php                                         IHT Academy courses and applications
 book.php, booking.php, check.php                    booking, confirmation, check/cancel
 admin/                                              admin panel
@@ -152,7 +168,7 @@ includes/                                           config, database, shared fun
 assets/                                             CSS, JS, logo
 data/                                               SQLite database (not in git)
 uploads/doctors/, uploads/site/                     doctor and website photos (not in git)
-uploads/private/                                    CVs sent through Careers: blocked from the web, staff download them in the Inbox
+uploads/private/                                    CVs sent through Careers and patient lab reports: blocked from the web, staff download CVs in the Inbox
 ```
 
 ## Back-ups

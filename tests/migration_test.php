@@ -123,3 +123,13 @@ test('v11 adds doctors.avatar defaulting to coat', function () {
     assert_same(0, (int)$pdo->query("SELECT COUNT(*) FROM doctors WHERE avatar <> 'coat'")->fetchColumn());
     db_migrate_v11($pdo); // harmless to run twice
 });
+
+test('v13 turns the old sample health checks off and leaves real ones alone', function () {
+    $pdo = db();
+    $pdo->exec("INSERT INTO packages (name, price, note, active) VALUES ('Old sample', 1, 'x (Sample package and price: edit in Admin → Health checks.)', 1), ('Real check', 2, 'Fasting needed', 1)");
+    db_migrate_v13($pdo);
+    db_migrate_v13($pdo); // harmless to run twice
+    assert_same(0, (int)$pdo->query("SELECT active FROM packages WHERE name = 'Old sample'")->fetchColumn());
+    assert_same(1, (int)$pdo->query("SELECT active FROM packages WHERE name = 'Real check'")->fetchColumn());
+    $pdo->exec("DELETE FROM packages WHERE name IN ('Old sample', 'Real check')");
+});

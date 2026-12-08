@@ -19,6 +19,7 @@ if (login_blocked($key)) {
     } else {
         db()->prepare('INSERT INTO enquiries (kind, name, phone, status, ip, created_at) VALUES (?,?,?,?,?,?)')
             ->execute(['callback', $name !== '' ? $name : $phone, $phone, 'new', client_ip(), date('Y-m-d H:i:s')]);
+        notify_enquiry_sms('callback', $name !== '' ? $name : $phone, $phone);
         flash('success', t('callback.thanks', ['phone' => $phone]));
     }
 }
