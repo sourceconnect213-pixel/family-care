@@ -11,6 +11,8 @@ seed_sample_data(db());
 // Distinct numbers, so each one is checked on its own
 db()->prepare("UPDATE settings SET svalue = ? WHERE skey = ?")->execute(['+94 11 222 3333', 'emergency_phone']);
 db()->prepare("UPDATE settings SET svalue = ? WHERE skey = ?")->execute(['+94 11 444 5555', 'phone']);
+db()->prepare("UPDATE settings SET svalue = ? WHERE skey = ?")->execute(['https://www.facebook.com/example', 'facebook_url']);
+db()->prepare("UPDATE settings SET svalue = ? WHERE skey = ?")->execute(['javascript:alert(1)', 'instagram_url']); // not http(s): never linked
 
 $base = start_server();
 $en = (new Client($base))->get('index.php');
@@ -124,6 +126,39 @@ test('the footer has the phones, address, hours, page links, the IHT line and bo
     foreach (['doctors.php', 'opd.php', 'timetable.php', 'check.php', 'academy.php', 'contact.php', 'page.php?slug=about'] as $href) {
         assert_xpath($x, '//footer//a[@href="' . $href . '"]');
     }
+});
+
+test('the header has the emergency number as a tel: link with a spoken label', function () use ($en, $si) {
+    assert_same('Emergency call +94 11 222 3333', xtext(page_xpath($en->body), '//header//a[contains(@class, "site-header__emergency")][@href="tel:+94112223333"]'));
+    assert_same('හදිසි ඇමතුම +94 11 222 3333', xtext(page_xpath($si->body), '//header//a[contains(@class, "site-header__emergency")][@href="tel:+94112223333"]'));
+});
+
+test('the footer phone band lists the emergency number first, before the channelling number', function () use ($en) {
+    $x = page_xpath($en->body);
+    $hrefs = [];
+    foreach ($x->query('//footer//*[contains(@class, "site-footer__hotlines")]//a') as $a) $hrefs[] = $a->getAttribute('href');
+    assert_same(['tel:+94112223333', 'tel:+94114445555'], array_slice($hrefs, 0, 2));
+});
+
+test('the footer links only the social pages entered as http(s) addresses', function () use ($en, $si) {
+    foreach ([[$en, 'Follow us'], [$si, 'අපව අනුගමනය කරන්න']] as [$page, $heading]) {
+        $x = page_xpath($page->body);
+        assert_same($heading, xtext($x, '//footer//h2[@id="footer-follow"]'));
+        assert_same('Facebook', xtext($x, '//footer//ul[contains(@class, "site-footer__social")]'));
+        assert_xpath($x, '//footer//a[@href="https://www.facebook.com/example"][@rel="noopener"]');
+    }
+    assert_same(0, page_xpath($en->body)->query('//a[contains(@href, "javascript:")]')->length);
+});
+
+test('with no social pages entered, the footer has no "Follow us" heading', function () use ($base) {
+    $pdo = db();
+    $pdo->exec("UPDATE settings SET svalue = '' WHERE skey IN ('facebook_url', 'instagram_url')");
+    try {
+        $body = (new Client($base))->get('index.php')->body;
+    } finally {
+        $pdo->exec("UPDATE settings SET svalue = 'https://www.facebook.com/example' WHERE skey = 'facebook_url'");
+    }
+    assert_same(0, page_xpath($body)->query('//*[@id="footer-follow"]')->length);
 });
 
 test('the page links the three new stylesheets and the web fonts, and no longer links style.css', function () use ($en) {

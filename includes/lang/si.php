@@ -37,6 +37,7 @@ $s = [
     'footer.find_us'        => 'අප වෙත පැමිණෙන්න',
     'footer.directions'     => 'යන මාර්ගය බලන්න',
     'footer.hours'          => 'විවෘත වේලාවන්',
+    'footer.follow'         => 'අපව අනුගමනය කරන්න',
     'footer.patients'       => 'රෝගීන් සඳහා',
     'footer.hospital'       => 'රෝහල',
     'footer.iht'            => '{academy}, {hospital} හි හෙදියන්, රැකබලා ගන්නන් සහ සෞඛ්‍ය සේවකයින් පුහුණු කරයි.',

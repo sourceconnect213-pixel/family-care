@@ -77,6 +77,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 12) db_migrate_v12($pdo);
     if ($version < 13) db_migrate_v13($pdo);
     if ($version < 14) db_migrate_v14($pdo);
+    if ($version < 15) db_migrate_v15($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -685,6 +686,18 @@ function db_migrate_v14(PDO $pdo): void
     db_add_column($pdo, 'doctors', 'education', 'TEXT');
     $pdo->exec("UPDATE settings SET svalue = '14' WHERE skey = 'schema_version'");
 }
+
+/** Version 15: the hospital's social media pages, linked from the footer when filled in (Admin → Settings) */
+function db_migrate_v15(PDO $pdo): void
+{
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?, '')");
+    foreach (array_diff(array_keys(SOCIAL_LINKS), $have) as $k) $st->execute([$k]);
+    $pdo->exec("UPDATE settings SET svalue = '15' WHERE skey = 'schema_version'");
+}
+
+/** Social media settings and the name the footer shows for each, in footer order */
+const SOCIAL_LINKS = ['facebook_url' => 'Facebook', 'youtube_url' => 'YouTube', 'instagram_url' => 'Instagram', 'tiktok_url' => 'TikTok'];
 
 /** The need tags a health check can carry; the public chips and the admin form use this fixed list */
 const PACKAGE_TAGS = ['diabetes', 'heart', 'women', 'seniors', 'fullbody'];

@@ -1,7 +1,7 @@
 <?php
 /**
- * Page chrome, part 2 of 2 (spec §5): closes <main>, then the footer (phones, address and hours,
- * page links, the IHT line, sign-in links) and the phone-only bottom bar. Uses $fcHospital and $fcAsset
+ * Page chrome, part 2 of 2 (spec §5): closes <main>, then the footer (the phone numbers in a band across
+ * the top, address, hours and social links, page links, the IHT line, sign-in links) and the phone-only bottom bar. Uses $fcHospital and $fcAsset
  * from includes/header.php, which every page requires first.
  *
  * A page may set $bottomBar (HTML for one element with the class .bottom-bar) before requiring this file:
@@ -14,6 +14,8 @@ $fcWhatsapp = sms_number(setting('whatsapp'));
 // Nothing is shown for contact details the hospital has not entered yet
 $fcHasPhone = setting('phone') !== '' || $fcEmergency !== '' || setting('lab_phone') !== '' || $fcWhatsapp !== null;
 $fcHasCall = $fcHasPhone || setting('email') !== '';
+$fcSocial = []; // name => link, only the pages the hospital has entered (http(s) only)
+foreach (SOCIAL_LINKS as $k => $name) if (($u = web_url(setting($k))) !== '') $fcSocial[$name] = $u;
 $fcPatients = [
     ['doctors.php', t('nav.doctors')],
     ['opd.php', t('nav.opd')],
@@ -53,37 +55,36 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
 
 <footer class="site-footer">
   <div class="wrap">
+    <?php if ($fcHasCall): ?>
+    <section class="site-footer__hotlines" aria-labelledby="footer-call">
+      <h2 class="site-footer__heading" id="footer-call"><?= e(t($fcHasPhone ? 'footer.call_us' : 'footer.contact')) ?></h2>
+      <?php if ($fcHasPhone): ?>
+      <ul class="phone-list">
+        <?php if ($fcEmergency !== ''): ?>
+        <li><a class="phone-link phone-link--emergency" href="<?= e(tel($fcEmergency)) ?>"><span class="phone-link__label"><?= e(t('chrome.emergency')) ?></span> <span class="phone-link__number"><?= e($fcEmergency) ?></span></a></li>
+        <?php endif; ?>
+        <?php if (setting('phone') !== ''): ?>
+        <li><a class="phone-link" href="<?= e(tel(setting('phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_main')) ?></span> <span class="phone-link__number"><?= e(setting('phone')) ?></span></a></li>
+        <?php endif; ?>
+        <?php if (setting('lab_phone') !== ''): ?>
+        <li><a class="phone-link" href="<?= e(tel(setting('lab_phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_lab')) ?></span> <span class="phone-link__number"><?= e(setting('lab_phone')) ?></span></a></li>
+        <?php endif; ?>
+        <?php if ($fcWhatsapp !== null): ?>
+        <li><a class="phone-link" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><span class="phone-link__label"><?= e(t('footer.whatsapp')) ?></span> <span class="phone-link__number"><?= e(setting('whatsapp')) ?></span></a></li>
+        <?php endif; ?>
+      </ul>
+      <?php endif; ?>
+      <?php if (setting('email') !== ''): ?>
+        <p class="site-footer__email"><?= e(t('footer.email')) ?>: <a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></p>
+      <?php endif; ?>
+    </section>
+    <?php endif; ?>
     <a class="brand" href="<?= e(base_url('index.php')) ?>">
       <img class="brand__logo" src="<?= e(base_url('assets/img/logo.png')) ?>" alt="" width="40" height="51">
       <span class="brand__text"><span class="brand__name"><?= e(setting('hospital_name')) ?></span> <span class="brand__town"><?= e(setting('hospital_town')) ?></span></span>
     </a>
 
     <div class="site-footer__grid">
-      <?php if ($fcHasCall): ?>
-      <section class="site-footer__col" aria-labelledby="footer-call">
-        <h2 class="site-footer__heading" id="footer-call"><?= e(t($fcHasPhone ? 'footer.call_us' : 'footer.contact')) ?></h2>
-        <?php if ($fcHasPhone): ?>
-        <ul class="phone-list">
-          <?php if (setting('phone') !== ''): ?>
-          <li><a class="phone-link" href="<?= e(tel(setting('phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_main')) ?></span> <span class="phone-link__number"><?= e(setting('phone')) ?></span></a></li>
-          <?php endif; ?>
-          <?php if ($fcEmergency !== ''): ?>
-          <li><a class="phone-link phone-link--emergency" href="<?= e(tel($fcEmergency)) ?>"><span class="phone-link__label"><?= e(t('chrome.emergency')) ?></span> <span class="phone-link__number"><?= e($fcEmergency) ?></span></a></li>
-          <?php endif; ?>
-          <?php if (setting('lab_phone') !== ''): ?>
-            <li><a class="phone-link" href="<?= e(tel(setting('lab_phone'))) ?>"><span class="phone-link__label"><?= e(t('footer.phone_lab')) ?></span> <span class="phone-link__number"><?= e(setting('lab_phone')) ?></span></a></li>
-          <?php endif; ?>
-          <?php if ($fcWhatsapp !== null): ?>
-            <li><a class="phone-link" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><span class="phone-link__label"><?= e(t('footer.whatsapp')) ?></span> <span class="phone-link__number"><?= e(setting('whatsapp')) ?></span></a></li>
-          <?php endif; ?>
-        </ul>
-        <?php endif; ?>
-        <?php if (setting('email') !== ''): ?>
-          <p class="site-footer__email"><?= e(t('footer.email')) ?>: <a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a></p>
-        <?php endif; ?>
-      </section>
-      <?php endif; ?>
-
       <section class="site-footer__col" aria-labelledby="footer-visit">
         <h2 class="site-footer__heading" id="footer-visit"><?= e(t('footer.find_us')) ?></h2>
         <?php if (trim(setting('address')) !== ''): ?><address class="site-footer__address"><?= nl2br(e(setting('address'))) ?></address><?php endif; ?>
@@ -92,6 +93,12 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
         <?php endif; ?>
         <h2 class="site-footer__heading" id="footer-hours"><?= e(t('footer.hours')) ?></h2>
         <p class="site-footer__hours"><?= nl2br(e(setting('opening_hours'))) ?></p>
+        <?php if ($fcSocial): ?>
+        <h2 class="site-footer__heading" id="footer-follow"><?= e(t('footer.follow')) ?></h2>
+        <ul class="site-footer__links site-footer__social" aria-labelledby="footer-follow">
+          <?php foreach ($fcSocial as $name => $url): ?><li><a href="<?= e($url) ?>" rel="noopener"><?= e($name) ?></a></li><?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
       </section>
 
       <nav class="site-footer__col" aria-labelledby="footer-patients">

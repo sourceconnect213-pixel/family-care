@@ -37,6 +37,7 @@ $s = [
     'footer.find_us'        => 'Find us',
     'footer.directions'     => 'Get directions',
     'footer.hours'          => 'Opening hours',
+    'footer.follow'         => 'Follow us',
     'footer.patients'       => 'For patients',
     'footer.hospital'       => 'The hospital',
     'footer.iht'            => 'The {academy} trains nurses, carers and health workers at {hospital}.',

@@ -481,6 +481,8 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 /* The word "Menu" shows from 40rem until the main pages join the row; screen readers always hear it */
 .menu-button__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .site-header__cta { display: none; }
+/* The emergency number beside "Channel a doctor" on wide screens (phones have it in the bottom bar) */
+.site-header__emergency { display: none; }
 
 /* Where the menu's close link points without JavaScript: fixed, so going there never scrolls the page,
    and placed just before the menu button, so Tab carries on from there */
@@ -494,6 +496,13 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   :root { --header-h: 88px; }
   .site-header__row { gap: var(--s4); }
   .site-header__cta { display: inline-flex; }
+  .site-header__emergency {
+    display: inline-flex; align-items: center; gap: var(--s2);
+    min-height: var(--tap); padding-inline: var(--s2);
+    color: var(--red); font-weight: 800; font-variant-numeric: tabular-nums;
+    text-decoration: none; white-space: nowrap;
+  }
+  .site-header__emergency:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 }
 @media (min-width: 80rem) {
   .site-nav:not(:lang(si)) { display: block; }
@@ -548,7 +557,10 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .site-footer__links a:hover, .site-footer__directions:hover, .site-footer__signin a:hover { text-decoration: underline; }
 .site-footer__directions { font-weight: 700; }
 
-.phone-list { display: grid; gap: var(--s3); }
+/* The phone numbers: a band across the top of the footer, emergency first */
+.site-footer__hotlines { padding-bottom: var(--s5); margin-bottom: var(--s6); border-bottom: 1px solid var(--rule); }
+.site-footer__email { margin-bottom: 0; }
+.phone-list { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s7); }
 .phone-link { display: inline-flex; flex-direction: column; min-height: var(--tap); color: var(--ink); text-decoration: none; }
 .phone-link__label { color: var(--line); font-size: var(--t-small); }
 .phone-link__number { font-size: 1.375rem; font-weight: 800; line-height: max(1.25, var(--lh-min)); font-variant-numeric: tabular-nums; white-space: nowrap; }

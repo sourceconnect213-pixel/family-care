@@ -77,6 +77,7 @@ $fcMore['health'] = ['health-checks.php', t('nav.health')];
       <a class="lang-switch" href="<?= e(lang_url($fcOther)) ?>" hreflang="<?= $fcOther ?>" lang="<?= $fcOther ?>" data-keep-scroll><?= e(t('lang.' . $fcOther)) ?></a>
       <span class="menu-anchor" id="menu-closed"></span>
       <a class="menu-button" href="#menu"><?= icon('menu') ?><span class="menu-button__label"><?= e(t('nav.menu')) ?></span></a>
+      <?php if (setting('emergency_phone') !== ''): ?><a class="site-header__emergency" href="<?= e(tel(setting('emergency_phone'))) ?>"><?= icon('phone') ?><span class="sr-only"><?= e(t('chrome.emergency_call')) ?></span> <?= e(setting('emergency_phone')) ?></a><?php endif; ?>
       <a class="btn btn--red site-header__cta" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
     </div>
   </div>
