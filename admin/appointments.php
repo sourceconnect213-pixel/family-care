@@ -172,7 +172,9 @@ admin_header('Appointments', 'appointments');
           <?php if ($r['notes']): ?><br><small class="note"><?= e($r['notes']) ?></small><?php endif; ?>
         </td>
         <td data-label="Doctor &amp; session"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
-        <td data-label="Ref"><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small></td>
+        <td data-label="Ref"><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small>
+          <?php if ($rInv = appointment_invoice((int)$r['id'])): ?><br><a href="invoice.php?id=<?= (int)$rInv['id'] ?>"><?= e($rInv['invoice_no']) ?></a> <span class="badge badge--<?= e($rInv['status']) ?>"><?= e(INVOICE_STATUSES[$rInv['status']] ?? '') ?></span><?php endif; ?>
+          <br><a href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1" target="_blank">Doctor slip</a></td>
         <td data-label="Status"><?= status_badge($r['status']) ?></td>
         <td data-label="Change status">
           <form method="post" class="inline-status">

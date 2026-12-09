@@ -11,6 +11,9 @@
 .section--night :is(h1, h2, h3, h4, a:not(.btn)) { color: var(--paper); }
 .section--night :is(.lead, .muted) { color: var(--line); }
 .section--night :focus-visible { outline-color: var(--paper); }
+/* Sky: the light bands (home hero, 24-hour OPD band) */
+.section--sky { background: linear-gradient(180deg, var(--sky) 0%, var(--sky-2) 100%); color: var(--ink); }
+.section--sky :is(.lead, .muted) { color: var(--muted); }
 @media (min-width: 40rem) {
   .wrap { padding-inline: var(--s5); }
 }
@@ -389,7 +392,7 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
 .sheet__links a[aria-current="page"] { padding-left: var(--s3); border-left: 4px solid var(--ink); }
 .sheet__links--minor a { min-height: var(--tap); font-size: var(--t-body); font-weight: 400; }
 
-/* ---------- Bottom bar: phones only ("Channel a doctor", "Emergency call"; the booking summary) ----------
+/* ---------- Bottom bar: phones and tablets ("Emergency call" red, "Channel a doctor" outlined; the booking summary) ----------
    Put .has-bottom-bar on <body> so the last content is not hidden behind it. */
 .bottom-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
@@ -483,6 +486,8 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .site-header__cta { display: none; }
 /* The emergency number beside "Channel a doctor" on wide screens (phones have it in the bottom bar) */
 .site-header__emergency { display: none; }
+/* "My account" (patients sign in): a small outline button on wide screens; on smaller ones it is in the menu */
+.site-header__account { display: none; }
 
 /* Where the menu's close link points without JavaScript: fixed, so going there never scrolls the page,
    and placed just before the menu button, so Tab carries on from there */
@@ -505,6 +510,11 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   .site-header__emergency:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 }
 @media (min-width: 80rem) {
+  .site-header__account {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s3);
+    border: 1px solid var(--ink); border-radius: var(--r-sm); color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .site-header__account:hover, .site-header__account[aria-current] { background: var(--mist); }
   .site-nav:not(:lang(si)) { display: block; }
   .menu-button:not(:lang(si)) { padding-inline: var(--s2); }
   .menu-button__label:not(:lang(si)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -608,3 +618,17 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .callback-strip__fields { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .callback-strip__field input { min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; min-width: 14rem; }
 @media print { .callback-strip { display: none; } }
+
+/* ---------- WhatsApp: a floating round button (bottom right, above the phone bottom bar) ---------- */
+.wa-float {
+  position: fixed; right: var(--s4); bottom: calc(var(--s4) + 72px); z-index: 40;
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: #128C4A; color: var(--paper); box-shadow: 0 6px 20px rgb(15 37 87 / .24);
+}
+.wa-float:hover { background: #0E7A4D; }
+.wa-float .icon { width: 28px; height: 28px; }
+@media (min-width: 64rem) { .wa-float { bottom: var(--s5); right: var(--s5); } }
+@media print { .wa-float { display: none; } }
+.call--whatsapp .icon { color: #0E7A4D; }
+
+.fees__note { margin: var(--s2) 0 0; color: var(--muted); font-size: var(--t-small); }

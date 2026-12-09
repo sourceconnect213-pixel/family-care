@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/tools/lib/sample_data.php';
 
 set_test_contact(db());
 $seed = seed_sample_data(db());
+seed_sample_packages(db());
 $base = start_server();
 $pub = new Client($base);
 $admin = new Client($base);
@@ -21,7 +22,7 @@ $good = ['action' => 'save', 'name' => 'Test Check', 'price' => '3000', 'tests' 
 $count = fn() => (int)db()->query('SELECT COUNT(*) FROM packages')->fetchColumn();
 
 test('migration v13 adds report_hours and tag; six sample packages seed', function () {
-    assert_same('15', setting('schema_version'));
+    assert_same('17', setting('schema_version'));
     db()->query('SELECT report_hours, tag FROM packages')->fetchAll();
     assert_same(6, (int)db()->query('SELECT COUNT(*) FROM packages')->fetchColumn());
 });

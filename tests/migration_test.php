@@ -1,11 +1,11 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins schema version 15: fresh databases have it, and an older database keeps its data when upgraded.
+// Pins schema version 17: fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
-test('a fresh database is at version 15 with the translations table and specialties.name_si', function () {
-    assert_same('15', setting('schema_version'));
+test('a fresh database is at version 17 with the translations table and specialties.name_si', function () {
+    assert_same('17', setting('schema_version'));
     $pdo = db();
     $pdo->query('SELECT tkey, si, reviewed, updated_at FROM translations')->fetchAll();
     $pdo->query('SELECT name_si FROM specialties')->fetchAll();
@@ -15,7 +15,7 @@ test('a fresh database is at version 15 with the translations table and specialt
 });
 
 foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $from) {
-    test("a version $from database keeps its booking when upgraded to version 15", function () use ($from) {
+    test("a version $from database keeps its booking when upgraded to version 17", function () use ($from) {
         $script = __DIR__ . '/fixtures/upgrade_scenario.php';
         $base = tempnam(sys_get_temp_dir(), 'fc-mig-');
         $db = $base . '.sqlite';
@@ -32,7 +32,7 @@ foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $from) {
         };
         $run(['build', (string)$from]);
         $r = json_decode($run(['upgrade']), true);
-        assert_same(15, $r['version']);
+        assert_same(17, $r['version']);
         $byRef = array_column($r['appointments'], null, 'ref');
         assert_same('Upgrade Patient', $byRef['FCUPG0001']['patient_name'] ?? null);
     });
@@ -47,7 +47,7 @@ foreach ([
     7 => ['from' => 6, 'sql' => ['ALTER TABLE doctors ADD COLUMN must_change_password INT NOT NULL DEFAULT 0']],
     8 => ['from' => 7, 'sql' => ['CREATE TABLE translations (tkey VARCHAR(100) PRIMARY KEY, si TEXT NULL, reviewed INT NOT NULL DEFAULT 0, updated_at VARCHAR(19))', 'ALTER TABLE specialties ADD COLUMN name_si VARCHAR(255)']],
 ] as $v => $case) {
-    test("a version {$case['from']} database whose v$v changes are already partly applied still upgrades to version 15", function () use ($case) {
+    test("a version {$case['from']} database whose v$v changes are already partly applied still upgrades to version 17", function () use ($case) {
         $script = __DIR__ . '/fixtures/upgrade_scenario.php';
         $base = tempnam(sys_get_temp_dir(), 'fc-mig-');
         $db = $base . '.sqlite';
@@ -68,7 +68,7 @@ foreach ([
         $pdo = null;
         $r = json_decode($run(['upgrade']), true);
         assert_true(is_array($r), 'the upgrade printed JSON');
-        assert_same(15, $r['version']);
+        assert_same(17, $r['version']);
         $byRef = array_column($r['appointments'], null, 'ref');
         assert_same('Upgrade Patient', $byRef['FCUPG0001']['patient_name'] ?? null);
         // accounts from before roles existed keep full access, even when the role column came from a half-finished run
@@ -145,7 +145,7 @@ test('v14 adds the four optional doctor columns, harmless to run twice', functio
         db_migrate_v14($pdo);
         db_migrate_v14($pdo);
     } finally {
-        $pdo->exec("UPDATE settings SET svalue = '15' WHERE skey = 'schema_version'");
+        $pdo->exec("UPDATE settings SET svalue = '17' WHERE skey = 'schema_version'");
     }
     foreach (['experience_years', 'reg_no', 'services', 'education'] as $c) assert_true(db_has_column($pdo, 'doctors', $c), $c);
 });
@@ -162,4 +162,31 @@ test('v15 adds the empty social media settings once and keeps a filled one, vers
     assert_same(1, (int)$pdo->query("SELECT COUNT(*) FROM settings WHERE skey = 'youtube_url'")->fetchColumn());
     assert_same('15', $get('schema_version'));
     $pdo->exec("UPDATE settings SET svalue = '' WHERE skey = 'facebook_url'");
+    db_migrate_v16($pdo);
+});
+
+test('v16 adds the front desk tables, renames Ultrasound Scan to Radiologist, version 16, harmless twice', function () {
+    $pdo = db();
+    db_migrate_v16($pdo);
+    db_migrate_v16($pdo);
+    foreach (['patients', 'otp_codes', 'lab_tests', 'invoices', 'invoice_items', 'payments', 'doctor_faqs'] as $t) {
+        $pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn();
+    }
+    foreach ([['appointments', 'patient_id'], ['lab_reports', 'invoice_id'], ['doctors', 'title'], ['doctors', 'pending']] as [$t, $c]) assert_true(db_has_column($pdo, $t, $c), "$t.$c");
+    assert_same(0, (int)$pdo->query("SELECT COUNT(*) FROM specialties WHERE name = 'Ultrasound Scan'")->fetchColumn());
+    assert_same(1, (int)$pdo->query("SELECT COUNT(*) FROM specialties WHERE name = 'Radiologist'")->fetchColumn());
+    assert_same('5000', setting('online_channel_price'));
+    assert_same('16', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
+    db_migrate_v17($pdo);
+});
+
+test('v17 adds the reviews table and sign-in codes by SMS, version 17, harmless twice', function () {
+    $pdo = db();
+    $pdo->exec("DELETE FROM settings WHERE skey = 'otp_channel'");
+    db_migrate_v17($pdo);
+    db_migrate_v17($pdo);
+    $pdo->query('SELECT id, name, detail, quote, lang, doctor_id, active, sort_order FROM testimonials')->fetchAll();
+    assert_same('sms', $pdo->query("SELECT svalue FROM settings WHERE skey = 'otp_channel'")->fetchColumn());
+    assert_same(1, (int)$pdo->query("SELECT COUNT(*) FROM settings WHERE skey = 'otp_channel'")->fetchColumn());
+    assert_same('17', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
 });

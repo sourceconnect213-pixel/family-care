@@ -2,9 +2,12 @@
 require __DIR__ . '/_layout.php';
 $me = require_admin();
 $pdo = db();
-$isMain = $me['role'] === 'main';
+$isMain = in_array($me['role'], ['main', 'dev'], true);
+$isDev = $me['role'] === 'dev';
+// Roles this account may give: only the development team can make (or change) development team accounts
+$giveRoles = $isDev ? ADMIN_ROLES : array_diff_key(ADMIN_ROLES, ['dev' => 1]);
 
-$mainCount = fn() => (int)$pdo->query("SELECT COUNT(*) FROM admins WHERE role = 'main'")->fetchColumn();
+$mainCount = fn() => (int)$pdo->query("SELECT COUNT(*) FROM admins WHERE role IN ('main', 'dev')")->fetchColumn();
 
 if (is_post()) {
     verify_csrf();
@@ -30,12 +33,13 @@ if (is_post()) {
     $st = $pdo->prepare('SELECT * FROM admins WHERE id = ?');
     $st->execute([$id]);
     $target = $st->fetch();
+    if ($target && $target['role'] === 'dev' && !$isDev) { flash('error', 'Only the development team can change a development team account.'); redirect('account.php'); }
 
     if ($action === 'add') {
         $u = strtolower(trim((string)($_POST['username'] ?? '')));
         $n = trim((string)($_POST['name'] ?? ''));
         $p = (string)($_POST['password'] ?? '');
-        $role = isset(ADMIN_ROLES[$_POST['role'] ?? '']) ? $_POST['role'] : 'staff';
+        $role = isset($giveRoles[$_POST['role'] ?? '']) ? $_POST['role'] : 'staff';
         $exists = $pdo->prepare('SELECT 1 FROM admins WHERE username = ?');
         $exists->execute([$u]);
         if (!preg_match('/^[a-z0-9._-]{3,30}$/', $u)) flash('error', 'Username: 3–30 letters, numbers, dots or dashes.');
@@ -46,8 +50,8 @@ if (is_post()) {
             $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?,?)')->execute([$u, $n, password_hash($p, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $role]);
             flash('success', ADMIN_ROLES[$role] . " account created for $n. Give them the username and password in person.");
         }
-    } elseif ($target && $action === 'role' && isset(ADMIN_ROLES[$_POST['role'] ?? ''])) {
-        if ($target['role'] === 'main' && $_POST['role'] !== 'main' && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
+    } elseif ($target && $action === 'role' && isset($giveRoles[$_POST['role'] ?? ''])) {
+        if (in_array($target['role'], ['main', 'dev'], true) && !in_array($_POST['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
         else {
             $pdo->prepare('UPDATE admins SET role = ? WHERE id = ?')->execute([$_POST['role'], $id]);
             flash('success', $target['name'] . ' is now ' . strtolower(ADMIN_ROLES[$_POST['role']]) . '.');
@@ -61,19 +65,19 @@ if (is_post()) {
         }
     } elseif ($target && $action === 'delete') {
         if ($id === (int)$me['id']) flash('error', 'You can\'t remove your own account.');
-        elseif ($target['role'] === 'main' && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
+        elseif (in_array($target['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
         else { $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$id]); flash('success', 'Account removed.'); }
     }
     redirect('account.php');
 }
 
-$admins = $isMain ? $pdo->query("SELECT id, username, name, role, created_at, last_login_at FROM admins ORDER BY role = 'main' DESC, name")->fetchAll() : [];
+$admins = $isMain ? $pdo->query("SELECT id, username, name, role, created_at, last_login_at FROM admins ORDER BY role IN ('dev', 'main') DESC, name")->fetchAll() : [];
 admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
 ?>
 <?php if ($isMain): ?>
 <section class="panel">
   <h2>Who can sign in to the admin panel</h2>
-  <p class="muted"><strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
+  <p class="muted"><strong>Development team</strong>: full access to everything. <strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Reception</strong>: the front desk only (patients, appointments, invoices, payments, the day summary). <strong>Lab &amp; nurses</strong>: lab orders, lab test prices and lab reports only. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
   <div class="table-scroll">
   <table class="table table--stack">
     <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Reset password</th><th></th></tr></thead>
@@ -87,7 +91,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
             <?= csrf_field() ?><input type="hidden" name="action" value="role"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">
             <label class="sr-only" for="role-<?= (int)$a['id'] ?>">Role for <?= e($a['name']) ?></label>
             <select id="role-<?= (int)$a['id'] ?>" name="role">
-              <?php foreach (ADMIN_ROLES as $k => $l): ?><option value="<?= e($k) ?>"<?= $a['role'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+              <?php foreach ($giveRoles as $k => $l): ?><option value="<?= e($k) ?>"<?= $a['role'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
             </select>
             <button class="btn btn--ghost btn--small" type="submit">Save</button>
           </form>

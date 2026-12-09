@@ -20,7 +20,7 @@ $availableToday = doctors_available_today($now);
 $sort = in_array($_GET['sort'] ?? '', ['fee', 'name'], true) ? $_GET['sort'] : 'soon';
 $all = doctors();
 $nexts = [];
-foreach ($all as $d) $nexts[(int)$d['id']] = $d['booking_mode'] === 'walkin' ? null : next_open_session((int)$d['id']);
+foreach ($all as $d) $nexts[(int)$d['id']] = $d['booking_mode'] !== 'channel' ? null : next_open_session((int)$d['id']);
 $soon = fn(array $d): string => ($n = $nexts[(int)$d['id']]) ? $n['date'] . $n['schedule']['start_time'] : '9'; // none sorts last
 usort($all, match ($sort) {
     'fee' => fn($a, $b) => [(float)$a['fee'] <= 0, (float)$a['fee'], $a['name']] <=> [(float)$b['fee'] <= 0, (float)$b['fee'], $b['name']],

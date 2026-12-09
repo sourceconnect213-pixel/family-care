@@ -2,7 +2,7 @@
 require __DIR__ . '/_layout.php';
 
 if (admin_count() === 0) redirect('setup.php');
-if (current_admin()) redirect('index.php');
+if ($fcMe = current_admin()) redirect(ROLE_PAGES[$fcMe['role']][0] ?? 'index.php');
 
 $error = '';
 
@@ -19,7 +19,7 @@ if (is_post()) {
             $_SESSION['admin_id'] = (int)$admin['id'];
             $_SESSION['admin_seen'] = time();
             db()->prepare('UPDATE admins SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $admin['id']]);
-            redirect('index.php');
+            redirect(ROLE_PAGES[$admin['role']][0] ?? 'index.php');
         }
         login_failed();
         $error = 'Wrong username or password.';

@@ -8,6 +8,7 @@
 /** Stroke icons on a 24 px grid, drawn for this site. Names are part of the page templates' contract. */
 const UI_ICONS = [
     'calendar' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    'chat'     => '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.6 19z"/><path d="M9 10h6M9 13.5h4"/>',
     'phone'    => '<path d="M6.6 3.5h2.7a1 1 0 0 1 .95.68l1.05 3.2a1 1 0 0 1-.37 1.13L9.2 9.75a12.5 12.5 0 0 0 5.05 5.05l1.24-1.73a1 1 0 0 1 1.13-.37l3.2 1.05a1 1 0 0 1 .68.95v2.7a2 2 0 0 1-2.1 2A16.6 16.6 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/>',
     'search'   => '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
     'chevron'  => '<path d="m9 5 7 7-7 7"/>',
@@ -18,6 +19,7 @@ const UI_ICONS = [
     'pin'      => '<path d="M12 21.5s-7-6.1-7-11.8a7 7 0 0 1 14 0c0 5.7-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.5"/>',
     'alert'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
     'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
+    'download' => '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
     'play'     => '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
     // Specialty icons (home tiles): simple outlines, one idea each
     'cross'       => '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
@@ -307,12 +309,25 @@ function session_when(array $r, ?int $now = null): string
  * The fees of a booking: doctor's fee, hospital charge and the total to pay at the counter (book.php steps 2 and 3,
  * includes/appointment_ticket.php). A doctor whose fee is not set (0) shows "Ask at the counter for fees" instead.
  */
-function booking_fees(float $doctorFee): string
+function booking_fees(float $doctorFee, bool $online = false, ?array $invoice = null): string
 {
-    if ($doctorFee <= 0) return '<p class="fees fees--ask">' . e(t('doctor.fee_ask')) . '</p>';
-    $charge = (float)setting('hospital_fee');
     $row = fn(string $label, float $amount, string $class = ''): string => '<div' . ($class !== '' ? ' class="' . $class . '"' : '') . '><dt>'
         . e($label) . '</dt><dd>' . e(fmt_price($amount)) . '</dd></div>';
+    // A booking with an invoice shows what the invoice says (loyalty discount included)
+    if ($invoice) {
+        $out = '<dl class="fees">';
+        if ((float)$invoice['discount'] > 0) $out .= $row(t('fees.discount', ['pct' => (int)$invoice['discount_pct']]), -(float)$invoice['discount']);
+        $out .= $row(t('book.fee_total'), (float)$invoice['total'], 'fees__total') . '</dl>';
+        return $out . (($invoice['source'] ?? '') === 'online' ? '<p class="fees__note">' . e(t('online.note', ['price' => fmt_price((float)$invoice['subtotal'])])) . '</p>' : '');
+    }
+    // Online channelling: one price for the consultation and the medicine, paid at reception
+    $onlinePrice = (float)setting('online_channel_price', '5000');
+    if ($online && $onlinePrice > 0) {
+        return '<dl class="fees">' . $row(t('online.title'), $onlinePrice) . $row(t('book.fee_total'), $onlinePrice, 'fees__total') . '</dl>'
+            . '<p class="fees__note">' . e(t('online.note', ['price' => fmt_price($onlinePrice)])) . '</p>';
+    }
+    if ($doctorFee <= 0) return '<p class="fees fees--ask">' . e(t('doctor.fee_ask')) . '</p>';
+    $charge = (float)setting('hospital_fee');
     return '<dl class="fees">' . $row(t('book.fee_doctor'), $doctorFee) . $row(t('book.fee_hospital'), $charge)
         . $row(t('book.fee_total'), $doctorFee + $charge, 'fees__total') . '</dl>';
 }

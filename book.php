@@ -69,7 +69,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
     $doc = get_doctor((int)$get('doctor'));
     if (!$doc) $notFound();
     $id = (int)$doc['id'];
-    $walkin = $doc['booking_mode'] === 'walkin';
+    $walkin = $doc['booking_mode'] !== 'channel'; // walk-in OPD, or appointments only (reception books those)
     $days = $walkin ? [] : upcoming_sessions($id);
     $openDates = array_keys(array_filter($days, fn(array $rows): bool => (bool)array_filter($rows, fn($r) => $r['state'] === 'open')));
     $want = $get('date');
@@ -98,7 +98,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
     <?= $replacing ?>
 
     <?php if ($walkin): ?>
-      <div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e(t('book.err_walkin')) ?></span></div>
+      <div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e($doc['booking_mode'] === 'appointment' ? t_phone('book.err_appointment', setting('phone')) : t('book.err_walkin')) ?></span></div>
       <a class="btn btn--line" href="<?= e(base_url('opd.php')) ?>"><?= e(t('doctor.walk_in_link')) ?></a>
     <?php elseif ($chosen === null): ?>
       <p class="book-hint"><?= e(t('doctor.no_open', ['n' => (int)setting('booking_days_ahead', '30')])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
@@ -298,7 +298,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <?php if ($p['gender'] !== ''): ?><div><dt><?= e(t('book.gender_short')) ?></dt><dd><?= e($genders[$p['gender']]) ?></dd></div><?php endif; ?>
           <?php if ($p['notes'] !== ''): ?><div><dt><?= e(t('book.note_short')) ?></dt><dd class="facts__note"><?= nl2br(e($p['notes'])) ?></dd></div><?php endif; ?>
         </dl>
-        <?= booking_fees((float)$doc['fee']) ?>
+        <?= booking_fees((float)$doc['fee'], true) ?>
       </section>
       <form class="review__actions" method="post" action="<?= e($formAction) ?>" data-progress>
         <?= csrf_field() ?>
@@ -333,7 +333,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
             <div class="facts__number"><dt><?= e(t('book.number')) ?></dt><dd><strong><?= e(t('book.number_n', ['n' => $number])) ?></strong><small><?= e(t('book.about', ['time' => $est])) ?></small></dd></div>
           <?php endif; ?>
         </dl>
-        <?= booking_fees((float)$doc['fee']) ?>
+        <?= booking_fees((float)$doc['fee'], true) ?>
         <a class="book-summary__change" href="<?= e(base_url($step1)) ?>"><?= icon('calendar') ?><?= e(t('book.change_time')) ?></a>
       </aside>
 

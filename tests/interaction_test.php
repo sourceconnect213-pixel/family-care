@@ -123,7 +123,7 @@ test('the same fee looks the same on the profile, step 2, step 3, the confirmati
         $c = new Client($base);
         $c->get("index.php?lang=$lang");
         $fee = in_lang($lang, fn() => fmt_price(1500));
-        $total = in_lang($lang, fn() => fmt_price(1500 + (float)setting('hospital_fee')));
+        $total = in_lang($lang, fn() => fmt_price((float)setting('online_channel_price'))); // online bookings: one price
         $profile = $c->get("doctor.php?id=$demo");
         assert_contains($profile->body, e($fee));
         assert_not_contains($profile->body, '1,500.00');
@@ -131,10 +131,8 @@ test('the same fee looks the same on the profile, step 2, step 3, the confirmati
         assert_contains($c->get("book.php?schedule=$sid&date=$date")->body, e($total));
         [$ref] = book($c, $demo, '071555000' . $i);
         $confirm = $c->get("booking.php?ref=$ref&new=1");
-        assert_contains($confirm->body, e($fee));
         assert_contains($confirm->body, e($total));
-        assert_not_contains($confirm->body, '1,500.00');
-        assert_not_contains($confirm->body, '2,100.00');
+        assert_not_contains($confirm->body, '5,000.00');
     }
 });
 

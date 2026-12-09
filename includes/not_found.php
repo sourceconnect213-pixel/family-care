@@ -21,6 +21,12 @@ $nfMore = [
     <span class="not-found__mark" aria-hidden="true"></span>
     <h1><?= e($nfTitle) ?></h1>
     <p class="lead"><?= e($nfText) ?></p>
+    <form class="home-search not-found__search" action="<?= e(base_url('doctors.php')) ?>" method="get" role="search">
+      <label class="sr-only" for="nf-q"><?= e(t('home.search_label')) ?></label>
+      <?= icon('search') ?>
+      <input id="nf-q" type="search" name="q" placeholder="<?= e(t('home.search_hint')) ?>" autocomplete="off" enterkeyhint="search">
+      <button class="btn" type="submit"><?= e(t('home.search')) ?></button>
+    </form>
     <p><a class="btn btn--ink btn--lg" href="<?= e($nfLink) ?>"><?= e($nfLinkText) ?></a></p>
     <h2 class="not-found__more"><?= e(t('nf.more')) ?></h2>
     <ul class="home-links not-found__links">

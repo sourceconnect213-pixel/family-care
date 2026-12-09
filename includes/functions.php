@@ -178,21 +178,49 @@ function require_admin(): array
         redirect('login.php');
     }
     $_SESSION['admin_seen'] = time();
+    // Reception and lab accounts open only their own pages; anything else sends them to their first page
+    $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (!admin_can($page, $a['role'])) {
+        flash('error', 'Your account can\'t open that page.');
+        redirect(ROLE_PAGES[$a['role']][0] ?? 'index.php');
+    }
     return $a;
 }
 
-const ADMIN_ROLES = ['main' => 'Main admin', 'staff' => 'Staff'];
+/**
+ * Admin roles. dev: the development team, full access (and the only role that can manage other dev accounts);
+ * main: everything for the hospital; reception: the front desk (patients, invoices, payments, day summary);
+ * lab: nurses and laboratory staff (lab test prices, lab orders and reports only); staff: day-to-day work.
+ */
+const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'reception' => 'Reception', 'lab' => 'Lab & nurses', 'staff' => 'Staff'];
+
+/** Roles that may open only some pages: the first page is where they land after signing in */
+const ROLE_PAGES = [
+    'reception' => ['reception.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'account.php', 'logout.php'],
+    'lab' => ['lab_orders.php', 'lab_reports.php', 'lab_tests.php', 'account.php', 'logout.php'],
+];
+
+/** May this role open this admin page (a file name like "settings.php")? Main-only pages are checked by require_main() */
+function admin_can(string $page, string $role): bool
+{
+    return !isset(ROLE_PAGES[$role]) || in_array($page, ROLE_PAGES[$role], true);
+}
 
 function is_main_admin(): bool
 {
-    return (current_admin()['role'] ?? '') === 'main';
+    return in_array(current_admin()['role'] ?? '', ['main', 'dev'], true);
+}
+
+function is_dev_admin(): bool
+{
+    return (current_admin()['role'] ?? '') === 'dev';
 }
 
 /** Pages only the main admin may open: staff accounts, doctor logins, hospital settings, SMS */
 function require_main(): array
 {
     $a = require_admin();
-    if ($a['role'] !== 'main') {
+    if (!in_array($a['role'], ['main', 'dev'], true)) {
         flash('error', 'Only the main admin can open that page.');
         redirect('index.php');
     }
@@ -219,6 +247,57 @@ function save_doctor_login(int $doctorId, string $username, string $password, bo
     // A password chosen by the admin is temporary: the doctor picks their own at first sign-in
     if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 1 WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
     return null;
+}
+
+/** Patient reviews shown in the current language (or both), newest order first within sort_order; $doctorId narrows to one doctor */
+function testimonials(?int $doctorId = null): array
+{
+    $sql = "SELECT * FROM testimonials WHERE active = 1 AND (lang = '' OR lang = ?)" . ($doctorId ? ' AND doctor_id = ?' : '') . ' ORDER BY sort_order, id DESC LIMIT 12';
+    $st = db()->prepare($sql);
+    $st->execute($doctorId ? [current_lang(), $doctorId] : [current_lang()]);
+    return $st->fetchAll();
+}
+
+/** A doctor's questions and answers, shown on their public page and edited in the doctor portal */
+function doctor_faqs(int $doctorId): array
+{
+    $st = db()->prepare('SELECT * FROM doctor_faqs WHERE doctor_id = ? ORDER BY sort_order, id');
+    $st->execute([$doctorId]);
+    return $st->fetchAll();
+}
+
+/**
+ * A doctor asks for a portal account (portal/register.php). It waits, hidden from the website and unable to sign in,
+ * until the main admin or the development team approves it in Admin -> Doctor logins.
+ * @return array [?int id, array errors]
+ */
+function register_doctor_request(array $in): array
+{
+    $errors = [];
+    $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 120));
+    $title = trim(mb_substr((string)($in['title'] ?? ''), 0, 120));
+    $phone = normalize_phone((string)($in['phone'] ?? ''));
+    $username = strtolower(trim((string)($in['username'] ?? '')));
+    $password = (string)($in['password'] ?? '');
+    $spec = (int)($in['specialty_id'] ?? 0);
+    if (mb_strlen($name) < 3) $errors['name'] = 'Enter your full name, for example Dr. A. B. Perera.';
+    if (!valid_phone($phone)) $errors['phone'] = 'Enter a 10-digit mobile number, for example 0771234567.';
+    if ($spec && !get_specialty($spec)) $spec = 0;
+    if (!preg_match('/^[a-z0-9._-]{3,30}$/', $username)) $errors['username'] = 'Username: 3–30 letters, numbers, dots or dashes.';
+    else {
+        $taken = db()->prepare('SELECT 1 FROM doctors WHERE username = ?');
+        $taken->execute([$username]);
+        if ($taken->fetchColumn()) $errors['username'] = 'That username is taken. Try another.';
+    }
+    if (strlen($password) < 8) $errors['password'] = 'Password must be at least 8 characters.';
+    elseif ($password !== (string)($in['password2'] ?? '')) $errors['password2'] = 'The two passwords are not the same.';
+    if ($errors) return [null, $errors];
+    db()->prepare("INSERT INTO doctors (name, title, phone, specialty_id, qualifications, bio, fee, active, created_at, booking_mode, username, password_hash, login_enabled, must_change_password, pending)
+        VALUES (?,?,?,?,?, '', 0, 0, ?, 'channel', ?, ?, 0, 0, 1)")->execute([
+        $name, $title !== '' ? $title : null, $phone, $spec ?: null, trim(mb_substr((string)($in['qualifications'] ?? ''), 0, 200)),
+        date('Y-m-d H:i:s'), $username, password_hash($password, PASSWORD_DEFAULT),
+    ]);
+    return [(int)db()->lastInsertId(), []];
 }
 
 /** Easy-to-read temporary password, e.g. "Kp7m-Q2xw-9Rt" */
@@ -541,6 +620,7 @@ function normalize_phone(string $phone): string
 {
     $digits = preg_replace('/\D+/', '', $phone);
     if (str_starts_with($digits, '94') && strlen($digits) === 11) $digits = '0' . substr($digits, 2);
+    if (strlen($digits) === 9 && $digits[0] === '7') $digits = '0' . $digits; // typed after a "+94" prefix: 77 123 4567
     return $digits;
 }
 
@@ -592,6 +672,10 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             return ['ok' => false, 'error' => booking_state_error($state['state'])];
         }
 
+        if ($source === 'online' && doctor_mode((int)$sch['doctor_id']) === 'appointment') {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => t_phone('book.err_appointment', setting('phone'))];
+        }
         if ($source === 'online') {
             $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE schedule_id = ? AND appt_date = ? AND phone = ? AND status <> 'cancelled'");
             $st->execute([$scheduleId, $date, $patient['phone']]);
@@ -617,6 +701,8 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $patient['age'] !== '' ? (int)$patient['age'] : null, $patient['gender'] ?: null,
             $patient['notes'] ?: null, 'booked', $source, client_ip(), date('Y-m-d H:i:s'),
         ]);
+        // the patient (registered on their first visit) and the channelling invoice, in the same transaction
+        attach_appointment_to_frontdesk((int)$pdo->lastInsertId(), $patient, $source === 'admin' ? (int)(current_admin()['id'] ?? 0) ?: null : null);
         if ($old && !cancel_appointment($old, 'patient', "changed to $ref")) {
             throw new RuntimeException("Booking {$old['ref']} changed before it could be cancelled"); // the catch rolls the new one back
         }
@@ -704,6 +790,8 @@ function cancel_appointment(array $a, string $by, string $note = ''): bool
 }
 
 require_once __DIR__ . '/sms.php';
+require_once __DIR__ . '/whatsapp.php';
+require_once __DIR__ . '/frontdesk.php';
 
 /* ---------- doctor login ---------- */
 

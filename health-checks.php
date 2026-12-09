@@ -10,6 +10,8 @@ $q = trim(input_str($_GET, 'q'));
 $list = health_packages($tag, $q);
 $soon = !$list && $tag === '' && $q === ''; // nothing published yet: no search, chips or count
 $phone = setting('phone');
+$labTests = lab_tests(); // the lab's price list (Admin → Lab tests)
+$waLab = sms_number(setting('whatsapp'));
 
 /** health-checks.php with the given tag (and the current search) */
 $url = function (string $forTag) use ($q): string {
@@ -89,4 +91,24 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
   </div>
 </section>
+<?php if ($labTests): ?>
+<section class="section lab-prices" aria-labelledby="lab-prices-title">
+  <div class="wrap">
+    <div class="home-head">
+      <div>
+        <h2 id="lab-prices-title"><?= e(t('labprice.title')) ?></h2>
+        <p class="muted"><?= e(t('labprice.sub')) ?></p>
+      </div>
+      <?php if ($waLab): ?><a class="btn btn--red" href="https://wa.me/<?= e($waLab) ?>?text=<?= rawurlencode(t('labprice.wa_text')) ?>" rel="noopener"><?= icon('chat') ?><?= e(t('labprice.book')) ?></a><?php endif; ?>
+    </div>
+    <div class="table-scroll"><table class="data-table lab-prices__table">
+      <thead><tr><th scope="col"><?= e(t('labprice.test')) ?></th><th scope="col" class="lab-prices__price"><?= e(t('account.col_price')) ?></th></tr></thead>
+      <tbody>
+        <?php foreach ($labTests as $lt): ?><tr><td><?= e($lt['name']) ?></td><td class="lab-prices__price"><?= e(fmt_price((float)$lt['price'])) ?></td></tr><?php endforeach; ?>
+      </tbody>
+    </table></div>
+    <p class="muted"><?= e(t('labprice.note')) ?></p>
+  </div>
+</section>
+<?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

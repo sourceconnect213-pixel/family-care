@@ -34,7 +34,7 @@ function hs_c(string $c): string
 test('every specialty in the database gets an icon that exists', function () {
     foreach (specialties() as $s) assert_true(isset(UI_ICONS[specialty_icon($s)]), $s['name'] . ' -> ' . specialty_icon($s));
     $map = ['Cardiologist' => 'heart', 'Paediatrician' => 'child', 'Dental Surgeon' => 'tooth', 'ENT Surgeon' => 'ear', 'Eye Surgeon' => 'eye',
-        'Dermatologist' => 'skin', 'Obstetrician & Gynaecologist' => 'female', 'Ultrasound Scan' => 'scan', 'Neurologist' => 'brain',
+        'Dermatologist' => 'skin', 'Obstetrician & Gynaecologist' => 'female', 'Radiologist' => 'scan', 'Neurologist' => 'brain',
         'Nephrologist' => 'kidney', 'Orthopaedic Surgeon' => 'bone', 'Chest Physician' => 'lungs', 'Gastroenterologist' => 'stomach',
         'Neonatologist' => 'baby', 'Resident Surgeon' => 'cross', 'Behavioural Clinic' => 'cross', 'General Physician' => 'stethoscope', 'Something Unheard Of' => 'cross'];
     foreach ($map as $name => $icon) assert_same($icon, specialty_icon(['name' => $name]), $name);
@@ -102,15 +102,16 @@ test('home: carousel cards are keyboard reachable: one name link and one action 
     }
 });
 
-test('home: the OPD band is a night section with "OPD open 24 hours", the duty doctor and the walk-in note', function () use ($base) {
+test('home: the OPD band is a light (sky) section with "OPD open 24 hours", the duty doctor and the walk-in note', function () use ($base) {
     foreach (['en', 'si'] as $lang) {
         $x = hs_x((new Client($base))->get("index.php?lang=$lang")->body);
-        $band = $x->query('//section[' . hs_c('opd-band') . '][' . hs_c('section--night') . ']');
+        $band = $x->query('//section[' . hs_c('opd-band') . '][' . hs_c('section--sky') . ']');
         assert_same(1, $band->length, "$lang band");
         lang_as($lang);
         assert_contains($band->item(0)->textContent, t('home.opd_title'));
         assert_contains($band->item(0)->textContent, t('home.opd_walkin'));
         assert_same(1, $x->query('.//a[contains(@href,"opd.php")]', $band->item(0))->length);
+        assert_contains($band->item(0)->textContent, t('home.opd_today'));
         lang_as(null);
     }
 });
@@ -157,7 +158,8 @@ foreach (['en', 'si'] as $lang) {
     test("home ($lang): service tiles for Health checks and the lab report, each with an icon and a one-line sub-text", function () use ($base, $lang) {
         lang_as($lang);
         $x = hs_x((new Client($base))->get("index.php?lang=$lang")->body);
-        foreach (['health-checks.php' => ['nav.health', 'home.health_sub'], 'reports.php' => ['home.report', 'home.report_sub']] as $href => [$title, $sub]) {
+        // no packages yet, so Health checks says "Coming soon"
+        foreach (['health-checks.php' => ['nav.health', health_packages() ? 'home.health_sub' : 'home.health_soon'], 'reports.php' => ['home.report', 'home.report_sub']] as $href => [$title, $sub]) {
             $a = $x->query('//*[' . hs_c('home-actions') . ']/a[' . hs_c('home-action') . '][@href="' . $href . '"]');
             assert_same(1, $a->length, $href);
             assert_same(1, $x->query('.//svg', $a->item(0))->length, "$href icon");
@@ -172,5 +174,5 @@ test('home: Emergency stays the third tile, before Health checks and the lab rep
     $hrefs = [];
     foreach ($x->query('//*[' . hs_c('home-actions') . ']/a') as $a) $hrefs[] = $a->getAttribute('href');
     assert_true(str_starts_with($hrefs[2] ?? '', 'tel:'), 'third tile is the emergency call: ' . implode(' ', $hrefs));
-    assert_same(['health-checks.php', 'reports.php'], array_slice($hrefs, 3));
+    assert_same(['doctors.php', 'health-checks.php', 'reports.php'], array_slice($hrefs, 3), 'then online channelling, health checks and reports');
 });

@@ -186,9 +186,15 @@ test('gallery: published items only, video players not loaded until tap', functi
         assert_contains($r->body, '<dialog');
     }
     assert_contains((new Client($base))->get('gallery.php?lang=si')->body, 'ඡායාරූප සහ වීඩියෝ');
-    // the sample photos open their full image without JavaScript
+    // a photo opens its full image without JavaScript (no sample photos ship: add one the way the admin does)
+    $im = imagecreatetruecolor(800, 600);
+    $jpg = tempnam(sys_get_temp_dir(), 'fc-ph-') . '.jpg';
+    imagejpeg($im, $jpg);
+    $saved = save_site_image(['tmp_name' => $jpg, 'error' => UPLOAD_ERR_OK, 'size' => filesize($jpg), 'name' => 'x.jpg']);
+    @unlink($jpg);
+    $pdo->prepare("INSERT INTO media (kind, title, file, on_home, published, sort_order, created_at) VALUES ('photo', 'Test photo', ?, 0, 1, 99, ?)")->execute([$saved['name'] ?? $saved[0] ?? '', date('Y-m-d H:i:s')]);
     assert_true((bool)preg_match('#<a[^>]+href="[^"]*uploads/site/[a-f0-9]{20}\.jpg"[^>]*data-lightbox#', (new Client($base))->get('gallery.php')->body), 'photo links to its full image');
-    $pdo->exec("DELETE FROM media WHERE title IN ('Test hidden video', 'Test shown video', 'Test facebook video')");
+    $pdo->exec("DELETE FROM media WHERE title IN ('Test hidden video', 'Test shown video', 'Test facebook video', 'Test photo')");
 });
 
 test('gallery is linked from the footer and the menu sheet', function () use ($base) {
@@ -217,10 +223,8 @@ test('home band only when items are ticked', function () use ($base) {
     foreach ($saved as $r) $st->execute([$r['on_home'], $r['id']]);
 });
 
-test('sample data adds 4 photos and one video link', function () {
-    $kinds = db()->query("SELECT kind, COUNT(*) n FROM media WHERE title NOT LIKE 'Test %' GROUP BY kind ORDER BY kind")->fetchAll(PDO::FETCH_KEY_PAIR);
-    assert_same(['photo' => 4, 'video_link' => 1], array_map('intval', $kinds));
-    assert_same('aqz-KE-bpKQ', db()->query("SELECT video_id FROM media WHERE kind = 'video_link' AND title NOT LIKE 'Test %'")->fetchColumn());
+test('sample data adds no photos or videos: the hospital adds its own', function () {
+    assert_same(0, (int)db()->query("SELECT COUNT(*) FROM media WHERE title NOT LIKE 'Test %'")->fetchColumn());
 });
 
 test('uploads .htaccess serves mp4 and webm as static files and runs no scripts', function () {

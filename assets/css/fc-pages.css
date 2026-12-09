@@ -436,6 +436,11 @@
 .doc-hero__body { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
 .doc-hero h1 { margin: 0 0 var(--s2); }
 .doc-hero__spec { margin: 0; font-size: var(--t-lead); font-weight: 700; }
+.doc-hero__post { margin: 0 0 var(--s1); font-weight: 700; color: var(--blue); }
+.doc-tile__post { margin: 0; font-size: .9375rem; font-weight: 700; color: var(--blue); }
+.doctor-faq .faq { border-bottom: 1px solid var(--line); padding-block: var(--s3); }
+.doctor-faq .faq summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: flex; align-items: center; }
+.doctor-faq .faq .prose { margin-top: var(--s2); }
 .doc-hero__qual { margin: var(--s1) 0 0; color: var(--muted); }
 .doc-hero__fee { margin: var(--s3) 0 0; font-weight: 700; }
 .doc-hero__fee span { color: var(--muted); font-weight: 400; }
@@ -1132,3 +1137,116 @@ video.media-tile__media { object-fit: contain; }
 .hc-steps__text { display: flex; flex-direction: column; min-width: 0; line-height: max(1.3, var(--lh-min)); }
 .hc-steps__text span { color: var(--muted); font-size: var(--t-small); }
 @media (min-width: 48rem) { .hc-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   Light colours (v4): the board and the dial on the light hero. White panel, ink text, blue numbers;
+   red stays for Book and emergency only, amber only on the navy footer.
+   ========================================================================== */
+.board { background: var(--paper); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(15 37 87 / .08); }
+.board :focus-visible { outline-color: var(--ink); }
+.board a, .board__title, .board__name, .board__subtitle, .board__tag--seen { color: var(--ink); }
+.board__date, .board__what, .board__note, .board__tag--full, .board__tag--off { color: var(--muted); }
+.board__row, .board__sep { border-top-color: var(--line); }
+.board__time, .board .token-num { color: var(--blue); }
+.board__tag--next, .board__tag--tonight { border-color: var(--line); color: var(--ink); }
+.board__tag--book { background: var(--ink); color: var(--paper); }
+.board .board__tag--book { color: var(--paper); }
+.board__tag--book:hover { background: var(--night); }
+.dial__ring, .dial__tick { stroke: var(--muted); }
+.dial__hour, .dial__count { fill: var(--muted); }
+.dial__track { stroke: var(--ink); stroke-opacity: .08; }
+.dial__arc { stroke: var(--blue); }
+.dial__hand { stroke: var(--ink); }
+.dial__time { fill: var(--ink); }
+.dial__all { color: var(--ink); }
+.opd-band__phone { font-family: var(--font-display); font-size: var(--t-h2); font-weight: 800; color: var(--blue); text-decoration: none; }
+
+/* Today at OPD service (home OPD band) and the online channelling tile */
+.opd-today { width: 100%; max-width: 40rem; padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.opd-today__title { margin: 0 0 var(--s2); font-size: var(--t-h3); }
+.opd-today__list { margin: 0; padding: 0; list-style: none; }
+.opd-today__list li { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); padding-block: var(--s2); border-top: 1px solid var(--line); }
+.opd-today__list li:first-child { border-top: 0; }
+.opd-today__time { min-width: 11rem; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
+.price-chip { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border-radius: var(--r-pill); background: var(--sky); color: var(--blue); font-size: var(--t-small); font-weight: 800; white-space: nowrap; }
+.home-action--online { border-color: var(--blue); }
+
+/* ---------- Patient account (account.php) ---------- */
+.account h2 { margin-top: var(--s7); }
+.account__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s4); }
+.account__head h1 { margin-bottom: var(--s2); }
+.account__due { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); margin-top: var(--s5); border-left: 6px solid var(--green); }
+.account__due--owe { border-left-color: #E59A00; }
+.otp-input { max-width: 12rem; font-size: 1.5rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.linkish { background: none; border: 0; padding: 0; min-height: var(--tap); color: var(--blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.pill { display: inline-block; padding: .15em .7em; border-radius: 999px; font-size: .875rem; font-weight: 700; line-height: 1.6; }
+.pill--blue { background: var(--sky-2); color: var(--ink); }
+.pill--amber { background: #FFF1D6; color: var(--ink); }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.data-table { width: 100%; border-collapse: collapse; background: #fff; }
+.data-table th, .data-table td { padding: var(--s3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.data-table th { font-size: .875rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.data-table .owe { font-weight: 800; }
+.report-list { list-style: none; padding: 0; display: grid; gap: var(--s3); }
+.report-list__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.report-list__item small { display: block; }
+
+/* ---------- Home: popular searches under the search box ---------- */
+.popular { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s3) 0 0; }
+.popular__label { font-size: .9375rem; color: var(--muted); font-weight: 700; }
+.popular__chip { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 700; text-decoration: none; }
+.popular__chip:hover { border-color: var(--ink); text-decoration: underline; }
+
+/* ---------- Home: "What our patients say" slider (scroll-snap; JS adds arrows, dots and a 6 s autoplay) ---------- */
+.reviews__head { display: block; text-align: center; }
+.reviews__head .muted { margin: var(--s2) 0 0; }
+.reviews__frame { position: relative; margin-top: var(--s5); }
+.reviews__track { display: flex; gap: var(--s4); margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+.reviews__track::-webkit-scrollbar { display: none; }
+.reviews__track:focus { outline: 3px solid var(--ink); outline-offset: 2px; }
+.review { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; padding: var(--s4) var(--s6); text-align: center; }
+.review__quote { margin: 0; max-width: 44rem; font-size: clamp(1.125rem, 1rem + .6vw, 1.375rem); line-height: 1.55; font-weight: 700; }
+.review__quote p::before { content: "\201C"; } .review__quote p::after { content: "\201D"; }
+.review__who { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0 0; text-align: left; }
+.review__who small { display: block; color: var(--muted); }
+.review__avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--sky-2); color: var(--ink); font-weight: 800; font-size: 1.25rem; }
+.reviews__arrow { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-top: calc(var(--tap) / -2); border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
+.reviews__arrow:hover { border-color: var(--ink); }
+.reviews__arrow--prev { left: 0; } .reviews__arrow--prev .icon { transform: scaleX(-1); }
+.reviews__arrow--next { right: 0; }
+.reviews__arrow[hidden], .reviews__controls[hidden] { display: none; }
+.reviews__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s3); margin-top: var(--s4); }
+.reviews__dots { display: flex; gap: 0; }
+.reviews__dot { position: relative; width: var(--tap); height: var(--tap); border: 0; background: none; cursor: pointer; }
+.reviews__dot::after { content: ""; position: absolute; inset: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--line); }
+.reviews__dot[aria-current="true"]::after { background: var(--ink); width: 12px; height: 12px; margin: -6px; }
+.reviews__pause { min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--ink); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+@media (max-width: 40rem) { .review { padding-inline: var(--s2); } .reviews__arrow { display: none; } }
+
+/* ---------- Home: your bills and reports on your phone (the brief's app / SMS band) ---------- */
+.app-band__grid { display: grid; gap: var(--s6); align-items: center; }
+@media (max-width: 47.99rem) { .app-band__phone { display: none; } }
+@media (max-width: 39.99rem) { .popular__chip:nth-of-type(n+3) { display: none; } } /* phones: the board must still reach the first screen */
+.app-band__phone { justify-self: center; width: 180px; height: 320px; padding: 14px; border: 6px solid var(--ink); border-radius: 32px; background: var(--paper); box-shadow: var(--shadow-raise); }
+.app-band__screen { display: flex; flex-direction: column; justify-content: center; gap: var(--s3); height: 100%; padding: var(--s3); border-radius: 18px; background: var(--sky); }
+.app-band__bubble { padding: var(--s2) var(--s3); border-radius: 12px 12px 12px 2px; background: var(--paper); font-size: .8125rem; line-height: 1.4; }
+.app-band__code { align-self: center; font-size: 1.5rem; font-weight: 800; letter-spacing: .15em; color: var(--blue); }
+.app-band__form { display: grid; gap: var(--s3); max-width: 34rem; margin-top: var(--s4); }
+.app-band__form .btn { justify-self: start; }
+.app-band__note { margin-top: var(--s2); }
+.prefix-input { display: flex; align-items: stretch; }
+.prefix-input__pre { white-space: nowrap; display: grid; place-items: center; padding: 0 var(--s3); border: 2px solid var(--ink); border-right: 0; border-radius: var(--r-sm) 0 0 var(--r-sm); background: var(--mist); font-weight: 700; }
+.prefix-input input { flex: 1 1 auto; min-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+@media (min-width: 48rem) {
+  .app-band__grid { grid-template-columns: auto minmax(0, 1fr); gap: var(--s8); }
+  .app-band__form { grid-template-columns: 1fr 1fr; align-items: end; }
+  .app-band__form .btn { grid-column: 1 / -1; }
+}
+.verified { display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--green); color: var(--paper); vertical-align: .1em; }
+.verified .icon { width: .7em; height: .7em; }
+.doctor-review { margin: 0 0 var(--s4); padding: var(--s4); border-left: 4px solid var(--sky-2); background: var(--mist); border-radius: var(--r-sm); }
+.doctor-review p { margin: 0 0 var(--s2); }
+.doctor-review footer { color: var(--muted); }
+.not-found__search { max-width: 36rem; margin: var(--s4) 0; }
+.lab-prices__price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lab-prices .home-head { align-items: flex-start; }

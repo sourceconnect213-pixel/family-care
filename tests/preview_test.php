@@ -120,32 +120,13 @@ test('Sinhala preview files point their shared files one level up (css, js, cale
     assert_contains((string)file_get_contents("$site/si/index.html"), '../admin/login.html');
 });
 
-test('the home page shows its home photo (in About) with a description, and every uploads/ file a page uses was copied', function () use ($site) {
-    $home = (string)file_get_contents("$site/index.html");
-    assert_true((bool)preg_match('#<img src="uploads/site/' . sample_photo_name('home') . '"[^>]*\balt="[^"]+"#', $home), 'home photo with alt, in About');
+test('the preview has no sample photos or videos, and every uploads/ file a page uses was copied', function () use ($site) {
+    assert_true(!is_dir("$site/assets/sample"), 'assets/sample is gone');
+    assert_true(!is_dir(dirname(__DIR__) . '/assets/sample'), 'no sample photos in the source');
     foreach (array_filter(preview_files($site), fn($f) => str_ends_with($f, '.html')) as $f) {
-        $dir = dirname("$site/$f");
         $html = (string)file_get_contents("$site/$f");
-        preg_match_all('#(?:src|srcset|href)="([^"]*uploads/[^"]*)"#', $html, $m);
-        foreach ($m[1] as $v) {
-            foreach (preg_split('/,\s*/', html_entity_decode($v)) as $part) {
-                $file = preg_replace('/\s+\d+w$/', '', trim($part));
-                assert_true(is_file("$dir/$file"), "$f: $file is missing");
-            }
-        }
+        assert_not_contains($html, 'uploads/site/', "$f uses an uploaded photo");
+        assert_not_contains($html, 'youtube.com/watch?v=aqz', "$f has the sample video");
     }
-    assert_true(!is_dir("$site/assets/sample"), 'assets/sample is source only');
     assert_true(is_file("$site/assets/img/avatars/doctor-coat.webp"), 'image sub-folders are copied');
-});
-
-test('department, academy and article pages show their sample banner', function () use ($site) {
-    // Paediatrician has no department page yet (no doctor listed), so its photo is seeded but not shown
-    $depts = '';
-    foreach (glob("$site/dept-*.html") as $f) $depts .= file_get_contents($f);
-    foreach (['dept-opd', 'dept-obgyn', 'dept-ultrasound'] as $x) assert_contains($depts, 'uploads/site/' . sample_photo_name($x));
-    assert_contains((string)file_get_contents("$site/academy.html"), 'uploads/site/' . sample_photo_name('academy-nursing'));
-    $posts = '';
-    foreach (glob("$site/post-*.html") as $f) $posts .= file_get_contents($f);
-    assert_contains($posts, sample_photo_name('post-dengue'));
-    assert_contains($posts, sample_photo_name('post-numbers'));
 });

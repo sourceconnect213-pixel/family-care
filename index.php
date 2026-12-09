@@ -26,11 +26,20 @@ $board = today_board();
 // The OPD band names the doctor on duty now: the board's first "now" row
 $opdNow = null;
 foreach ($board['rows'] as $r) if ($r['kind'] === 'now') { $opdNow = $r['schedule']; break; }
+// "Today at OPD service": every walk-in duty today, in time order (night duties read "9.00 pm – 6.00 am")
+$opdToday = duty_roster()[(int)date('w', page_now())] ?? [];
+$reviews = testimonials();
+$onlinePrice = (float)setting('online_channel_price', '5000');
+$healthSoon = !health_packages();
 
 // Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
 $opdId = opd_specialty_id();
 // The OPD has its own link and board; "medical services" lists the specialist departments only
 $specialtiesInUse = array_values(array_filter(specialties_in_use(), fn($s) => (int)$s['id'] !== $opdId));
+// "Popular searches" under the search box: the departments with the most doctors
+$popular = $specialtiesInUse;
+usort($popular, fn($a, $b) => (int)$b['doctor_count'] <=> (int)$a['doctor_count']);
+$popular = array_slice($popular, 0, 5);
 $specialtyCount = count($specialtiesInUse);
 
 $about = get_page('about');
@@ -44,7 +53,7 @@ $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $ma
 $active = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="home-hero section--night">
+<div class="home-hero section--sky">
   <div class="wrap home-hero__grid">
     <div class="home-hero__intro">
       <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
@@ -56,6 +65,11 @@ require __DIR__ . '/includes/header.php';
         <input id="home-q" type="search" name="q" placeholder="<?= e(t('home.search_hint')) ?>" autocomplete="off" enterkeyhint="search">
         <button class="btn" type="submit" data-busy="<?= e(t('form.busy_search')) ?>"><?= e(t('home.search')) ?></button>
       </form>
+      <?php if ($popular): ?>
+      <p class="popular"><span class="popular__label"><?= e(t('home.popular')) ?></span>
+        <?php foreach ($popular as $s): ?><a class="popular__chip" href="<?= e(base_url('specialty.php?id=' . (int)$s['id'])) ?>"><?= e(spec_name($s)) ?></a><?php endforeach; ?>
+      </p>
+      <?php endif; ?>
     </div>
 
     <?php $dial = dial_data(time()); ?>
@@ -82,9 +96,16 @@ require __DIR__ . '/includes/header.php';
         <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
       </a>
       <?php endif; ?>
+      <?php if ($onlinePrice > 0): ?>
+      <a class="home-action home-action--online" href="<?= e(base_url('doctors.php')) ?>">
+        <?= icon('calendar') ?>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('online.title')) ?> <span class="price-chip"><?= e(money($onlinePrice)) ?></span></span> <span class="home-action__sub"><?= e(t('online.sub')) ?></span></span>
+        <?= icon('chevron') ?>
+      </a>
+      <?php endif; ?>
       <a class="home-action" href="<?= e(base_url('health-checks.php')) ?>">
         <?= icon('heart') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health')) ?></span> <span class="home-action__sub"><?= e(t('home.health_sub')) ?></span></span>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health')) ?></span> <span class="home-action__sub"><?= e(t($healthSoon ? 'home.health_soon' : 'home.health_sub')) ?></span></span>
       </a>
       <a class="home-action" href="<?= e(base_url('reports.php')) ?>">
         <?= icon('report') ?>
@@ -133,13 +154,25 @@ require __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<section class="section section--night opd-band" aria-labelledby="opd-band-title">
+<section class="section section--sky opd-band" aria-labelledby="opd-band-title">
   <div class="wrap opd-band__grid">
     <h2 id="opd-band-title"><?= e(t('home.opd_title')) ?></h2>
     <?php if ($opdNow): ?>
       <p class="opd-band__duty"><span class="pulse" aria-hidden="true"></span><?= e(t('home.opd_on_duty', ['doctor' => $opdNow['doctor_name']])) ?></p>
     <?php endif; ?>
     <p class="lead"><?= e(t('home.opd_walkin')) ?></p>
+    <div class="opd-today">
+      <h3 class="opd-today__title"><?= e(t('home.opd_today')) ?></h3>
+      <?php if ($opdToday): ?>
+        <ul class="opd-today__list">
+          <?php foreach ($opdToday as $s): ?>
+            <li><span class="opd-today__time"><?= e(session_range($s)) ?></span> <strong><?= e($s['doctor_name']) ?></strong></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="muted"><?= e(t('home.opd_today_none')) ?></p>
+      <?php endif; ?>
+    </div>
     <a class="btn" href="<?= e(base_url('opd.php')) ?>"><?= e(t('home.opd_link')) ?></a>
   </div>
 </section>
@@ -190,6 +223,7 @@ require __DIR__ . '/includes/header.php';
         <li><strong><?= count($doctorsAll) ?></strong> <span><?= e(tn('home.stat_doctors', count($doctorsAll))) ?></span></li>
         <li><strong><?= $specialtyCount ?></strong> <span><?= e(tn('home.stat_specialties', $specialtyCount)) ?></span></li>
         <li><strong><?= e(t('home.stat_opd_value')) ?></strong> <span><?= e(t('home.stat_opd')) ?></span></li>
+        <?php if (setting('founded_year') !== ''): ?><li><strong><?= e(setting('founded_year')) ?></strong> <span><?= e(t('home.history', ['year' => setting('founded_year'), 'hospital_year' => setting('hospital_year')])) ?></span></li><?php endif; ?>
       </ul>
       <?php if ($about): ?><a class="btn btn--line" href="<?= e(base_url('page.php?slug=about')) ?>"><?= e(t('home.about_more')) ?></a><?php endif; ?>
     </div>
@@ -224,6 +258,66 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 <?php endif; ?>
+
+<?php if ($reviews): ?>
+<section class="section section--mist reviews" aria-labelledby="reviews-title" data-reviews>
+  <div class="wrap">
+    <div class="home-head reviews__head">
+      <h2 id="reviews-title"><?= e(t('home.reviews_title')) ?></h2>
+      <p class="muted"><?= e(t('home.reviews_sub', ['hospital' => $hospital])) ?></p>
+    </div>
+    <div class="reviews__frame">
+      <button class="reviews__arrow reviews__arrow--prev" type="button" aria-controls="reviews-track" aria-label="<?= e(t('home.reviews_prev')) ?>" hidden><?= icon('chevron') ?></button>
+      <ul class="reviews__track" id="reviews-track" tabindex="0" aria-label="<?= e(t('home.reviews_title')) ?>">
+        <?php foreach ($reviews as $i => $r): ?>
+          <li class="review" id="review-<?= $i + 1 ?>" aria-roledescription="slide" aria-label="<?= e(t('home.review_n', ['n' => $i + 1, 'total' => count($reviews)])) ?>">
+            <blockquote class="review__quote"><p><?= e($r['quote']) ?></p></blockquote>
+            <p class="review__who"><span class="review__avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(trim($r['name']), 0, 1))) ?></span>
+              <span><strong><?= e($r['name']) ?></strong><?php if ($r['detail']): ?> <small><?= e($r['detail']) ?></small><?php endif; ?></span></p>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <button class="reviews__arrow reviews__arrow--next" type="button" aria-controls="reviews-track" aria-label="<?= e(t('home.reviews_next')) ?>" hidden><?= icon('chevron') ?></button>
+    </div>
+    <?php if (count($reviews) > 1): ?>
+    <div class="reviews__controls" hidden>
+      <button class="reviews__pause" type="button" aria-pressed="false" data-pause="<?= e(t('home.reviews_pause')) ?>" data-play="<?= e(t('home.reviews_play')) ?>"><?= e(t('home.reviews_pause')) ?></button>
+      <div class="reviews__dots">
+        <?php foreach ($reviews as $i => $r): ?><button type="button" class="reviews__dot" aria-controls="reviews-track" aria-label="<?= e(t('home.review_n', ['n' => $i + 1, 'total' => count($reviews)])) ?>"<?= $i === 0 ? ' aria-current="true"' : '' ?>></button><?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+  </div>
+</section>
+<?php endif; ?>
+
+<section class="section section--sky app-band" aria-labelledby="app-band-title">
+  <div class="wrap app-band__grid">
+    <div class="app-band__phone" aria-hidden="true">
+      <div class="app-band__screen">
+        <span class="app-band__bubble"><?= e(t('home.app_bubble', ['hospital' => $hospital])) ?></span>
+        <span class="app-band__code">••• •••</span>
+      </div>
+    </div>
+    <div class="app-band__text">
+      <h2 id="app-band-title"><?= e(t('home.app_title')) ?></h2>
+      <p class="lead"><?= e(t('home.app_text')) ?></p>
+      <form class="app-band__form" method="post" action="<?= e(base_url('account.php')) ?>">
+        <?= csrf_field() ?><input type="hidden" name="action" value="send">
+        <div class="field">
+          <label for="app-name"><?= e(t('home.app_name')) ?></label>
+          <input id="app-name" name="name" required maxlength="120" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="app-phone"><?= e(t('book.phone')) ?></label>
+          <div class="prefix-input"><span class="prefix-input__pre" aria-hidden="true">+94</span><input id="app-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="7X XXX XXXX"></div>
+        </div>
+        <button class="btn btn--ink" type="submit" data-busy="<?= e(t('account.sending')) ?>"><?= e(t('home.app_send')) ?></button>
+      </form>
+      <p class="muted app-band__note"><?= e(t(login_code_by_whatsapp() ? 'account.how_wa' : 'account.how')) ?></p>
+    </div>
+  </div>
+</section>
 
 <section class="section section--mist" aria-labelledby="find-title">
   <div class="wrap home-find<?= $mapOk ? ' home-find--map' : '' ?>">

@@ -38,6 +38,8 @@ admin_header('Dashboard', 'dashboard');
 ?>
 <p class="muted"><?= e(fmt_date($today)) ?></p>
 <?php $newMsgs = new_enquiry_count(); ?>
+<?php $drRequests = is_main_admin() ? (int)db()->query('SELECT COUNT(*) FROM doctors WHERE pending = 1')->fetchColumn() : 0; ?>
+<?php if ($drRequests): ?><div class="alert alert--info"><?= $drRequests ?> doctor<?= $drRequests === 1 ? ' has' : 's have' ?> asked for a portal login. <a href="doctor_accounts.php#requests">Review <?= $drRequests === 1 ? 'the request' : 'the requests' ?></a></div><?php endif; ?>
 <div class="tiles">
   <a class="tile<?= $newMsgs ? ' tile--alert' : '' ?>" href="inbox.php"><strong><?= $newMsgs ?></strong><span>New website <?= $newMsgs === 1 ? 'message' : 'messages' ?></span></a>
   <a class="tile" href="appointments.php?date=<?= e($today) ?>"><strong><?= $todayCount ?></strong><span>Patients booked today</span></a>

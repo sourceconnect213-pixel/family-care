@@ -8,53 +8,6 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /** A 70-character URL with no spaces, to prove long words wrap inside cards */
 const SAMPLE_LONG_URL = 'https://example.org/health-information/patient-leaflets/long-link-1234';
 
-const SAMPLE_PHOTOS = ['home', 'about', 'dept-opd', 'dept-paediatrics', 'dept-obgyn', 'dept-ultrasound', 'academy-nursing', 'post-dengue', 'post-numbers'];
-
-/** Fixed upload name for a sample photo: 20 hex characters like a real upload (photo_url() refuses any other name), but the same every run */
-function sample_photo_name(string $x): string
-{
-    return substr(md5("fc-sample-$x"), 0, 20) . '.jpg';
-}
-
-/** Copies assets/sample/<x>.jpg (and its _600 card) into the site uploads under sample_photo_name(); repeat runs overwrite, never pile up */
-function sample_photo(string $x): string
-{
-    if (!is_dir(SITE_UPLOAD_DIR)) mkdir(SITE_UPLOAD_DIR, 0775, true);
-    $name = sample_photo_name($x);
-    foreach ([$x . '.jpg' => $name, $x . '_600.jpg' => photo_card_name($name)] as $from => $to) {
-        copy(dirname(__DIR__, 2) . "/assets/sample/$from", SITE_UPLOAD_DIR . "/$to");
-    }
-    return $name;
-}
-
-/** Sample photos for the preview. Alt text describes the picture only: it is a stock-style image, not the real hospital */
-function seed_sample_photos(PDO $pdo): void
-{
-    $set = $pdo->prepare('UPDATE settings SET svalue = ? WHERE skey = ?');
-    $set->execute([sample_photo('home'), 'hero_image']);
-    $set->execute(['Patients wait in a bright reception while a nurse helps someone at the counter (sample picture)', 'hero_image_alt']);
-    $set->execute([sample_photo('about'), 'about_image']);
-    $set->execute(['A two-storey white and light-blue hospital building with a ramp, palm trees and a three-wheeler outside (sample picture)', 'about_image_alt']);
-    foreach (['OPD' => 'dept-opd', 'Paediatrician' => 'dept-paediatrics', 'Obstetrician & Gynaecologist' => 'dept-obgyn', 'Ultrasound Scan' => 'dept-ultrasound'] as $n => $x) {
-        $pdo->prepare('UPDATE specialties SET image = ? WHERE name = ?')->execute([sample_photo($x), $n]);
-    }
-    $pdo->prepare('UPDATE courses SET image = ? WHERE title = ?')->execute([sample_photo('academy-nursing'), 'Diploma in Nursing']);
-    foreach (['Dengue: when to see a doctor' => 'post-dengue', 'Know your numbers: blood sugar and blood pressure' => 'post-numbers'] as $n => $x) {
-        $pdo->prepare('UPDATE posts SET image = ? WHERE title = ?')->execute([sample_photo($x), $n]);
-    }
-    // Photos & videos (gallery.php and the home band): four sample photos and one video link placeholder.
-    // seed_sample_data() refuses a live database, so these never reach one.
-    $add = $pdo->prepare('INSERT INTO media (kind, title, caption, file, url, video_id, on_home, published, sort_order, created_at) VALUES (?,?,?,?,?,?,1,1,?,?)');
-    $n = 0;
-    foreach ([
-        'home' => ['Reception and waiting area', 'Patients are welcomed at the front desk (sample picture).'],
-        'dept-opd' => ['OPD consultation room', 'Where walk-in patients see the doctor (sample picture).'],
-        'dept-paediatrics' => ['Children\'s clinic', 'A calm room for young patients and parents (sample picture).'],
-        'dept-ultrasound' => ['Ultrasound scan room', 'Scans are done here by appointment (sample picture).'],
-    ] as $x => [$title, $caption]) $add->execute(['photo', $title, $caption, sample_photo_name($x), null, null, ++$n, date('Y-m-d H:i:s')]);
-    $add->execute(['video_link', 'A short tour (sample video)', 'A placeholder video until the hospital adds its own.', null, 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'aqz-KE-bpKQ', ++$n, date('Y-m-d H:i:s')]);
-}
-
 /** Six sample health checks (name, price, tag, report hours, tests one per line) for the preview and the tests */
 function seed_sample_packages(PDO $pdo): void
 {
@@ -97,7 +50,7 @@ function seed_sample_data(PDO $pdo): array
     // An article body with a very long unbroken URL (the layout must wrap it)
     $pdo->prepare("UPDATE posts SET body = COALESCE(body, '') || ? WHERE id = (SELECT MIN(id) FROM posts)")
         ->execute(["\n\nMore reading: " . SAMPLE_LONG_URL]);
-    seed_sample_photos($pdo);
+    // No sample photos or videos: the hospital adds its own in Admin → Photos & videos, Home page and Departments
     $pdo->exec("UPDATE settings SET svalue = 'FCare' WHERE skey = 'sms_sender_id'");
     $pdo->exec("UPDATE settings SET svalue = '0770000000' WHERE skey = 'official_number'");
 
@@ -149,7 +102,16 @@ function seed_sample_data(PDO $pdo): array
         sms_log((int)$a['id'], '94770000000', 'official_booked', "New channelling: {$a['doctor_name']} - No. {$a['number']}, {$a['patient_name']}. Ref {$a['ref']}", 'sent', 'Preview sample');
     }
 
-    seed_sample_packages($pdo);
+    // No sample health checks: the page says "Coming soon" until the hospital adds packages (tests seed their own)
+
+    // Sample lab price list and patient reviews for the preview only, marked as samples (the live site starts with none)
+    $lt = $pdo->prepare('INSERT INTO lab_tests (name, price, active, sort_order) VALUES (?,?,1,?)');
+    foreach ([['Full blood count (FBC)', 650], ['Fasting blood sugar', 300], ['Lipid profile', 1800], ['HbA1c', 1600], ['Urine full report', 350]] as $i => [$n, $pr]) $lt->execute([$n, $pr, $i]);
+    $tm = $pdo->prepare("INSERT INTO testimonials (name, detail, quote, lang, doctor_id, active, sort_order, created_at) VALUES (?,?,?,'',?,1,?,?)");
+    foreach ([
+        ['Sample review', 'Preview only', 'This is how a patient review looks on the home page. The hospital adds real reviews, with permission, in Admin → Patient reviews.', $demoId],
+        ['Sample review', 'Preview only', 'A second sample, to show the slider moving on its own every few seconds. It stops when you point at it or press Pause.', null],
+    ] as $i => [$n, $d, $q, $doc]) $tm->execute([$n, $d, $q, $doc, $i, date('Y-m-d H:i:s')]);
 
     return [
         'demo_doctor_id' => $demoId,

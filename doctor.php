@@ -18,6 +18,7 @@ const DOCTOR_CHIPS = 14;
 $id = (int)$doc['id'];
 $schedules = doctor_schedules($id);
 $walkin = $doc['booking_mode'] === 'walkin';
+$apptOnly = $doc['booking_mode'] === 'appointment'; // patients call or WhatsApp; reception gives the number
 $more = ($_GET['more'] ?? '') === '1';
 $specialty = $doc['specialty_id'] ? get_specialty((int)$doc['specialty_id']) : null;
 $specName = $specialty ? spec_name($specialty) : '';
@@ -30,7 +31,7 @@ $range = fn(array $s): string => fmt_time($s['start_time']) . ' – ' . fmt_time
 
 // One chip per date. Open if any session that day is open; otherwise the state that explains why not.
 $chips = [];
-if (!$walkin && $schedules) {
+if (!$walkin && !$apptOnly && $schedules) {
     foreach (upcoming_sessions($id) as $date => $rows) {
         $open = array_values(array_filter($rows, fn($r) => $r['state'] === 'open'));
         if ($open) {
@@ -51,11 +52,15 @@ foreach ($schedules as $s) $byDay[(int)$s['weekday']][] = $s;
 $services = doctor_lines($doc['services'] ?? '');
 $education = doctor_lines($doc['education'] ?? '');
 $hasBio = trim((string)$doc['bio']) !== '';
+$faqs = doctor_faqs($id);
+$docReviews = testimonials($id);
 $sections = array_filter([
     'timings' => $schedules ? t('doctor.sec_timings') : null,
     'about' => $hasBio ? t('doctor.about') : null,
     'services' => $services ? t('doctor.sec_services') : null,
     'education' => $education ? t('doctor.sec_education') : null,
+    'faq' => $faqs ? t('doctor.sec_faq') : null,
+    'reviews' => $docReviews ? t('home.reviews_title') : null,
 ]);
 
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
@@ -76,7 +81,8 @@ require __DIR__ . '/includes/header.php';
     <div class="doc-hero__row">
       <?= shield($doc, 'lg') ?>
       <div class="doc-hero__body">
-        <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
+        <h1 id="doctor-name"><?= e($doc['name']) ?><?php if (trim((string)$doc['reg_no']) !== ''): ?> <span class="verified" title="<?= e(t('doctor.verified')) ?>"><?= icon('check') ?><span class="sr-only"><?= e(t('doctor.verified')) ?></span></span><?php endif; ?></h1>
+        <?php if (trim((string)($doc['title'] ?? '')) !== ''): ?><p class="doc-hero__post"><?= e($doc['title']) ?></p><?php endif; ?>
         <?php if ($specName !== ''): ?><p class="doc-hero__spec"><?= e($specName) ?></p><?php endif; ?>
         <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doc-hero__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
         <?php if ((int)$doc['experience_years'] > 0): ?><p class="doc-hero__qual"><?= e(tn('doctor.experience', (int)$doc['experience_years'])) ?></p><?php endif; ?>
@@ -114,7 +120,11 @@ require __DIR__ . '/includes/header.php';
     <a class="btn btn--line" href="<?= e(base_url('opd.php')) ?>"><?= e(t('doctor.walk_in_link')) ?></a>
   <?php else: ?>
     <h2 id="doctor-book-title"><?= e(t($chips ? 'doctor.dates_title' : 'home.call_to_book')) ?></h2>
-    <?php if (!$schedules): ?>
+    <?php if ($apptOnly): ?>
+      <p class="doctor-book__hint"><?= e(t_phone('book.err_appointment', $phone)) ?></p>
+      <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
+      <?php if (($wa = sms_number(setting('whatsapp'))) !== null): ?><a class="btn btn--line" href="https://wa.me/<?= e($wa) ?>" rel="noopener"><?= icon('chat') ?><?= e(t('chrome.whatsapp_short')) ?> <?= e(setting('whatsapp')) ?></a><?php endif; ?>
+    <?php elseif (!$schedules): ?>
       <p class="doctor-book__hint"><?= e(t('doctor.no_times', ['doctor' => $doc['name']])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
       <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
     <?php elseif (!$chips): ?>
@@ -181,6 +191,22 @@ require __DIR__ . '/includes/header.php';
       <div class="doctor-education" id="education">
         <h2><?= e(t('doctor.sec_education')) ?></h2>
         <ul class="doc-list"><?php foreach ($education as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
+      </div>
+    <?php endif; ?>
+    <?php if ($faqs): ?>
+      <div class="doctor-faq" id="faq">
+        <h2><?= e(t('doctor.sec_faq')) ?></h2>
+        <?php foreach ($faqs as $f): ?>
+          <details class="faq"><summary><?= e($f['question']) ?></summary><div class="prose"><p><?= nl2br(e($f['answer'])) ?></p></div></details>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+    <?php if ($docReviews): ?>
+      <div class="doctor-reviews" id="reviews">
+        <h2><?= e(t('home.reviews_title')) ?></h2>
+        <?php foreach ($docReviews as $r): ?>
+          <blockquote class="doctor-review"><p><?= e($r['quote']) ?></p><footer><strong><?= e($r['name']) ?></strong><?= $r['detail'] ? ', ' . e($r['detail']) : '' ?></footer></blockquote>
+        <?php endforeach; ?>
       </div>
     <?php endif; ?>
   </div>

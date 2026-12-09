@@ -78,6 +78,8 @@ function db_migrate(PDO $pdo): void
     if ($version < 13) db_migrate_v13($pdo);
     if ($version < 14) db_migrate_v14($pdo);
     if ($version < 15) db_migrate_v15($pdo);
+    if ($version < 16) db_migrate_v16($pdo);
+    if ($version < 17) db_migrate_v17($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -696,6 +698,137 @@ function db_migrate_v15(PDO $pdo): void
     $pdo->exec("UPDATE settings SET svalue = '15' WHERE skey = 'schema_version'");
 }
 
+/**
+ * Version 16: the front desk system. Patient accounts (WhatsApp code sign-in), invoices for channelling and for lab
+ * tests (kept apart), payments, the lab test price list, more staff roles (development team, reception, lab), doctor
+ * FAQs, doctors who request their own login, and the renamed Radiologist department. Purely additive.
+ */
+function db_migrate_v16(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS patients (
+        id $auto,
+        patient_no VARCHAR(12) NOT NULL UNIQUE,
+        name VARCHAR(255) NOT NULL,
+        phone VARCHAR(20) NOT NULL UNIQUE,
+        age INT NULL,
+        gender VARCHAR(10) NULL,
+        nic VARCHAR(20) NULL,
+        loyalty INT NOT NULL DEFAULT 1,
+        created_at VARCHAR(19) NOT NULL,
+        last_login_at VARCHAR(19) NULL
+    )$engine");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS otp_codes (
+        id $auto,
+        phone VARCHAR(20) NOT NULL,
+        name VARCHAR(255) NULL,
+        code_hash VARCHAR(255) NOT NULL,
+        expires_at INT NOT NULL,
+        attempts INT NOT NULL DEFAULT 0,
+        created_at INT NOT NULL
+    )$engine");
+    try { $pdo->exec('CREATE INDEX idx_otp_phone ON otp_codes (phone)'); } catch (PDOException $e) {}
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lab_tests (
+        id $auto,
+        name VARCHAR(255) NOT NULL,
+        price DECIMAL(10,2) NOT NULL DEFAULT 0,
+        active INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0
+    )$engine");
+
+    // kind: channel (doctor appointment) or lab (lab tests). status: unpaid, part, paid, void
+    $pdo->exec("CREATE TABLE IF NOT EXISTS invoices (
+        id $auto,
+        invoice_no VARCHAR(16) NOT NULL UNIQUE,
+        kind VARCHAR(8) NOT NULL,
+        patient_id INT NULL,
+        appointment_id INT NULL,
+        doctor_id INT NULL,
+        subtotal DECIMAL(10,2) NOT NULL DEFAULT 0,
+        discount_pct INT NOT NULL DEFAULT 0,
+        discount DECIMAL(10,2) NOT NULL DEFAULT 0,
+        total DECIMAL(10,2) NOT NULL DEFAULT 0,
+        paid DECIMAL(10,2) NOT NULL DEFAULT 0,
+        status VARCHAR(8) NOT NULL DEFAULT 'unpaid',
+        note TEXT NULL,
+        created_by INT NULL,
+        created_at VARCHAR(19) NOT NULL,
+        printed_at VARCHAR(19) NULL
+    )$engine");
+    foreach (['CREATE INDEX idx_inv_patient ON invoices (patient_id)', 'CREATE INDEX idx_inv_created ON invoices (created_at)', 'CREATE INDEX idx_inv_appt ON invoices (appointment_id)'] as $sql) {
+        try { $pdo->exec($sql); } catch (PDOException $e) {}
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS invoice_items (
+        id $auto,
+        invoice_id INT NOT NULL,
+        lab_test_id INT NULL,
+        description VARCHAR(255) NOT NULL,
+        qty INT NOT NULL DEFAULT 1,
+        price DECIMAL(10,2) NOT NULL DEFAULT 0,
+        FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    )$engine");
+
+    // method: cash or online (bank transfer, card at the counter, online payment)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS payments (
+        id $auto,
+        invoice_id INT NOT NULL,
+        amount DECIMAL(10,2) NOT NULL,
+        method VARCHAR(8) NOT NULL DEFAULT 'cash',
+        admin_id INT NULL,
+        created_at VARCHAR(19) NOT NULL,
+        FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    )$engine");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS doctor_faqs (
+        id $auto,
+        doctor_id INT NOT NULL,
+        question VARCHAR(255) NOT NULL,
+        answer TEXT NOT NULL,
+        sort_order INT NOT NULL DEFAULT 0,
+        FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE
+    )$engine");
+
+    db_add_column($pdo, 'appointments', 'patient_id', 'INT');
+    db_add_column($pdo, 'lab_reports', 'patient_id', 'INT');
+    db_add_column($pdo, 'lab_reports', 'invoice_id', 'INT');
+    db_add_column($pdo, 'lab_reports', 'doctor_id', 'INT');
+    db_add_column($pdo, 'doctors', 'title', 'VARCHAR(120)');           // post, e.g. "Consultant Radiologist"
+    db_add_column($pdo, 'doctors', 'phone', 'VARCHAR(20)');            // only for a doctor's own account request
+    db_add_column($pdo, 'doctors', 'pending', 'INT NOT NULL DEFAULT 0'); // 1: asked for an account, not yet approved
+
+    // Ultrasound scans are done by our radiologists
+    $pdo->prepare("UPDATE specialties SET name = 'Radiologist', name_si = ?, description = ? WHERE name = 'Ultrasound Scan'")
+        ->execute(['විකිරණවේදී', 'Ultrasound scans and imaging by our radiologists.']);
+    $pdo->exec("UPDATE services SET name = 'Radiologist (ultrasound scans)' WHERE name = 'Ultrasound scanning'");
+
+    // Who we are: a dispensary from 1986, a hospital since 2011 (only while the About page still has its sample text)
+    $pdo->prepare("UPDATE pages SET summary = ?, body = ? WHERE slug = 'about' AND body LIKE '%(Sample text%'")->execute([
+        'Caring for Kelaniya since 1986: a family dispensary that grew into a full hospital in 2011.',
+        "Care Hospital began in 1986 as a small family dispensary in Kelaniya. Patients trusted us, the town grew, and so did we. In 2011 the dispensary became a hospital, with specialist channelling, a 24-hour OPD and laboratory, scanning by our radiologists and a pharmacy under one roof.\n\nToday our consultants, nurses and laboratory staff work together so you can be seen, tested and treated in one visit. We keep waiting times short with numbered appointments you can book online, and we keep our charges clear.",
+    ]);
+
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
+    foreach ([
+        'online_channel_price' => '5000', // online channelling: consultation and medicine, paid at reception
+        'loyalty_pct'          => '10',
+        'wa_token'             => '',     // Meta WhatsApp Cloud API
+        'wa_phone_id'          => '',
+        'wa_template'          => '',
+        'wa_lang'              => 'en',
+        'founded_year'         => '1986',
+        'hospital_year'        => '2011',
+    ] as $k => $v) if (!in_array($k, $have, true)) $st->execute([$k, $v]);
+    $pdo->exec("UPDATE settings SET svalue = '0702991777' WHERE skey = 'whatsapp' AND (svalue IS NULL OR svalue = '')");
+
+    $pdo->exec("UPDATE settings SET svalue = '16' WHERE skey = 'schema_version'");
+}
+
 /** Social media settings and the name the footer shows for each, in footer order */
 const SOCIAL_LINKS = ['facebook_url' => 'Facebook', 'youtube_url' => 'YouTube', 'instagram_url' => 'Instagram', 'tiktok_url' => 'TikTok'];
 
@@ -735,4 +868,28 @@ function suggest_doctor_username(string $name, int $exceptId = 0): string
         $taken->execute([$u, $exceptId]);
         if (!$taken->fetchColumn()) return $u;
     }
+}
+
+/**
+ * Version 17: patient reviews for the home page slider (added by staff, shown only when there are some), and the
+ * channel for patient sign-in codes: a normal SMS by default, WhatsApp only when chosen in Hospital settings
+ */
+function db_migrate_v17(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS testimonials (
+        id $auto,
+        name VARCHAR(120) NOT NULL,
+        detail VARCHAR(120) NULL,
+        quote TEXT NOT NULL,
+        lang VARCHAR(2) NOT NULL DEFAULT '',
+        doctor_id INT NULL,
+        active INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0,
+        created_at VARCHAR(19) NOT NULL
+    )$engine");
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('otp_channel', $have, true)) $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)')->execute(['otp_channel', 'sms']);
+    $pdo->exec("UPDATE settings SET svalue = '17' WHERE skey = 'schema_version'");
 }

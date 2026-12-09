@@ -23,10 +23,10 @@ function save_si(Client $c, int $id, string $si): Response
         'description' => 'd', 'intro' => '', 'highlights' => '', 'phone' => '', 'hours' => '', 'location' => '']);
 }
 
-test('migration v8 pre-fills the four named specialties', function () {
-    $got = db()->query("SELECT name, name_si FROM specialties WHERE name IN ('OPD','Ultrasound Scan','Obstetrician & Gynaecologist','Dental Surgeon') ORDER BY name")->fetchAll(PDO::FETCH_KEY_PAIR);
+test('migrations v8 and v16 pre-fill the four named specialties', function () {
+    $got = db()->query("SELECT name, name_si FROM specialties WHERE name IN ('OPD','Radiologist','Obstetrician & Gynaecologist','Dental Surgeon') ORDER BY name")->fetchAll(PDO::FETCH_KEY_PAIR);
     assert_same('OPD', $got['OPD']);
-    assert_same('අල්ට්‍රා සවුන්ඩ් ස්කෑන්', $got['Ultrasound Scan']);
+    assert_same('විකිරණවේදී', $got['Radiologist']);
     assert_same('ප්‍රසව හා නාරිවේද', $got['Obstetrician & Gynaecologist']);
     assert_same('දන්ත ශල්‍ය', $got['Dental Surgeon']);
 });

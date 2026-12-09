@@ -102,9 +102,11 @@ function notify_booking(array $a): void
         $est = fmt_time(estimated_time(['start_time' => $a['start_time'], 'minutes_per_patient' => $a['minutes_per_patient']], (int)$a['number']));
         $date = fmt_date($a['appt_date'], 'D j M');
 
+        $inv = appointment_invoice((int)$a['id']);
+        $price = $inv && (float)$inv['total'] > 0 ? ' Amount ' . money((float)$inv['total']) . ', pay at reception (cash or online).' : '';
         if (setting('sms_to_patient') === '1') {
             send_sms($a['phone'],
-                "Appointment confirmed. {$a['doctor_name']}, $date. Your No. {$a['number']}, est. time $est. Ref {$a['ref']}. Please come 15 min early. - " . sms_signature(),
+                "Appointment confirmed. {$a['doctor_name']}, $date. Your token No. {$a['number']}, est. time $est.$price Ref {$a['ref']}. Please come 15 min early. - " . sms_signature(),
                 'patient_booked', (int)$a['id']);
         }
         $official = setting('official_number');

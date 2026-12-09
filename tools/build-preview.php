@@ -70,6 +70,7 @@ function map_url(string $path): ?string
         'ics.php'                => 'booking-preview.ics',
         'check.php'              => 'check.html',
         'reports.php'            => 'reports.html',
+        'account.php'            => 'account.html',
         'health-checks.php'      => isset($q['tag']) ? 'health-checks-' . preg_replace('/[^a-z]/', '', (string)$q['tag']) . '.html' : 'health-checks.html',
         'opd.php'                => 'opd.html',
         'specialty.php'          => 'dept-' . (int)($q['id'] ?? 0) . '.html',
@@ -86,6 +87,14 @@ function map_url(string $path): ?string
         'admin/doctor_accounts.php' => 'admin/doctor-logins.html',
         'admin/lab_reports.php'  => 'admin/lab_reports.html',
         'admin/packages.php'     => 'admin/packages.html',
+        'admin/reception.php'    => 'admin/reception.html',
+        'admin/testimonials.php' => isset($q['id']) ? 'admin/review-' . (int)$q['id'] . '.html' : (isset($q['new']) ? 'admin/review-new.html' : 'admin/testimonials.html'),
+        'admin/day.php'          => 'admin/day.html',
+        'admin/lab_orders.php'   => 'admin/lab_orders.html',
+        'admin/lab_tests.php'    => 'admin/lab_tests.html',
+        'admin/patient.php'      => 'admin/patient-' . (int)($q['id'] ?? 0) . '.html',
+        'admin/invoice.php'      => 'admin/invoice-' . (int)($q['id'] ?? 0) . (isset($q['print']) ? '-print' : '') . '.html',
+        'admin/slip.php'         => 'admin/slip-' . (int)($q['appointment'] ?? 0) . '.html',
         'admin/media.php'        => isset($q['new']) || isset($q['id']) ? 'admin/media-new.html' : 'admin/media.html',
         'portal/profile.php'     => 'portal/profile.html',
         'services.php'           => 'services.html',
@@ -117,6 +126,7 @@ function map_url(string $path): ?string
         'portal/logout.php'      => 'portal/login.html',
         'portal/timetable.php'   => 'portal/timetable.html',
         'portal/password.php'    => 'portal/password.html',
+        'portal/register.php'    => 'portal/register.html',
     ];
     return isset($map[$file]) ? $map[$file] . $h : null;
 }
@@ -252,7 +262,7 @@ function fetch_lang(string $url, string $lang, ?string $jar = null): string
 
 // Every public page is built twice: English at the root, Sinhala under si/ (admin and portal stay English)
 foreach (['en', 'si'] as $lang) {
-    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'reports.php', 'health-checks.php', 'opd.php', 'careers.php', 'gallery.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
+    foreach (['index.php', 'doctors.php', 'timetable.php', 'check.php', 'reports.php', 'account.php', 'health-checks.php', 'opd.php', 'careers.php', 'gallery.php', 'contact.php', 'academy.php'] as $p) save_page(fetch_lang($p, $lang), map_url($p), $lang);
     foreach (PACKAGE_TAGS as $tg) save_page(fetch_lang("health-checks.php?tag=$tg", $lang), "health-checks-$tg.html", $lang);
     foreach (specialties_in_use() as $sp) save_page(fetch_lang('specialty.php?id=' . (int)$sp['id'], $lang), 'dept-' . (int)$sp['id'] . '.html', $lang);
     foreach ($specIds as $s) {
@@ -293,7 +303,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages', 'reception', 'day', 'lab_orders', 'lab_tests', 'testimonials'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
@@ -305,6 +315,15 @@ foreach ($pdo->query('SELECT id FROM enquiries')->fetchAll(PDO::FETCH_COLUMN) as
 foreach ($pdo->query('SELECT id FROM courses')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/courses.php?id=$id", $adminJar), "admin/course-$id.html");
 foreach ($pdo->query('SELECT id FROM specialties')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/specialty_edit.php?id=$id", $adminJar), "admin/dept-$id.html");
 save_page(fetch('admin/doctor_accounts.php', $adminJar), 'admin/doctor-logins.html');
+save_page(fetch('admin/testimonials.php?new=1', $adminJar), 'admin/review-new.html');
+foreach ($pdo->query('SELECT id FROM testimonials')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/testimonials.php?id=$id", $adminJar), "admin/review-$id.html");
+// Front desk: every patient, invoice (screen and A5 print) and doctor slip the sample booking made
+foreach ($pdo->query('SELECT id FROM patients')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/patient.php?id=$id", $adminJar), "admin/patient-$id.html");
+foreach ($pdo->query('SELECT id FROM invoices')->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    save_page(fetch("admin/invoice.php?id=$id", $adminJar), "admin/invoice-$id.html");
+    save_page(fetch("admin/invoice.php?id=$id&print=1", $adminJar), "admin/invoice-$id-print.html");
+}
+foreach ($pdo->query('SELECT appointment_id FROM invoices WHERE appointment_id IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/slip.php?appointment=$id", $adminJar), "admin/slip-$id.html");
 save_page(fetch('admin/vacancies.php?new=1', $adminJar), 'admin/vacancy-new.html');
 save_page(fetch('admin/media.php?new=1', $adminJar), 'admin/media-new.html');
 save_page(fetch('admin/courses.php?new=1', $adminJar), 'admin/course-new.html');
@@ -314,6 +333,7 @@ save_page(fetch('admin/print.php?date=' . date('Y-m-d', strtotime('+1 day')), $a
 $docJar = "$tmp/doctor.txt";
 $login = fetch('portal/login.php', $docJar);
 save_page($login, 'portal/login.html');
+save_page(fetch('portal/register.php', "$tmp/register.txt"), 'portal/register.html');
 fetch('portal/login.php', $docJar, ['csrf' => csrf_from($login), 'username' => 'demo', 'password' => 'preview-only']);
 // signing in opens the patient list, which marks bookings as seen; reset some so "New" shows
 $pdo->exec('UPDATE appointments SET seen_by_doctor = 0 WHERE doctor_id = ' . $demoId . ' AND id % 3 <> 0');
@@ -336,11 +356,6 @@ function copy_tree(string $from, string $to): void
 }
 foreach (['assets/css', 'assets/js', 'assets/img', 'assets/fonts'] as $d) { // fonts: the self-hosted digits (fc-base.css)
     copy_tree("$root/$d", "$out/$d");
-}
-@mkdir("$out/uploads/site", 0777, true); // the sample photos the pages reference
-foreach (SAMPLE_PHOTOS as $x) {
-    $n = sample_photo_name($x);
-    foreach ([$n, photo_card_name($n)] as $f) copy_or_die(SITE_UPLOAD_DIR . "/$f", "$out/uploads/site/$f");
 }
 file_put_contents("$out/.nojekyll", '');
 file_put_contents("$out/robots.txt", "User-agent: *\nDisallow: /\n");
