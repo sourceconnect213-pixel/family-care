@@ -69,7 +69,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
     $doc = get_doctor((int)$get('doctor'));
     if (!$doc) $notFound();
     $id = (int)$doc['id'];
-    $walkin = $doc['booking_mode'] === 'walkin';
+    $walkin = $doc['booking_mode'] !== 'channel'; // walk-in OPD, or appointments only (reception books those)
     $days = $walkin ? [] : upcoming_sessions($id);
     $openDates = array_keys(array_filter($days, fn(array $rows): bool => (bool)array_filter($rows, fn($r) => $r['state'] === 'open')));
     $want = $get('date');
@@ -98,7 +98,7 @@ if (!$isPost && !$scheduleId && (int)$get('doctor') > 0) {
     <?= $replacing ?>
 
     <?php if ($walkin): ?>
-      <div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e(t('book.err_walkin')) ?></span></div>
+      <div class="alert alert--info" role="status"><?= icon('info') ?> <span><?= e($doc['booking_mode'] === 'appointment' ? t_phone('book.err_appointment', setting('phone')) : t('book.err_walkin')) ?></span></div>
       <a class="btn btn--line" href="<?= e(base_url('opd.php')) ?>"><?= e(t('doctor.walk_in_link')) ?></a>
     <?php elseif ($chosen === null): ?>
       <p class="book-hint"><?= e(t('doctor.no_open', ['n' => (int)setting('booking_days_ahead', '30')])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>

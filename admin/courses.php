@@ -70,7 +70,7 @@ if ($row || isset($_GET['new'])) {
         <label>Photo (optional) <input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
         <?php if ($img): ?><label class="check"><input type="checkbox" name="remove_image" value="1"> Remove photo</label><?php endif; ?>
       </div>
-      <label class="check span-4"><input type="checkbox" name="active" value="1"<?= ($row['active'] ?? 1) ? ' checked' : '' ?>> Show on the <?= e($short) ?> Academy page</label>
+      <label class="check span-4"><input type="checkbox" name="active" value="1"<?= ($row['active'] ?? 1) ? ' checked' : '' ?>> Show on the <?= e($short) ?> Training page</label>
       <div class="span-4"><button class="btn btn--red" type="submit">Save course</button></div>
     </form>
     <?php if ($row): ?>
@@ -81,7 +81,7 @@ if ($row || isset($_GET['new'])) {
 }
 
 $list = $pdo->query('SELECT * FROM courses ORDER BY sort_order, title')->fetchAll();
-admin_header($short . ' Academy', 'courses');
+admin_header($short . ' Training', 'courses');
 ?>
 <p><a class="btn btn--red" href="courses.php?new=1">Add a course</a> <a class="btn btn--ghost" href="../academy.php" target="_blank" rel="noopener">View page</a></p>
 <section class="panel">

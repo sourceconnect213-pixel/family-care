@@ -26,6 +26,10 @@ $board = today_board();
 // The OPD band names the doctor on duty now: the board's first "now" row
 $opdNow = null;
 foreach ($board['rows'] as $r) if ($r['kind'] === 'now') { $opdNow = $r['schedule']; break; }
+// "Today at OPD service": every walk-in duty today, in time order (night duties read "9.00 pm – 6.00 am")
+$opdToday = duty_roster()[(int)date('w', page_now())] ?? [];
+$onlinePrice = (float)setting('online_channel_price', '5000');
+$healthSoon = !health_packages();
 
 // Real numbers only: doctors and specialties are counted; the OPD (24 hours) has its own line, so it isn't counted twice
 $opdId = opd_specialty_id();
@@ -44,7 +48,7 @@ $mapOk = (bool)preg_match('#^https://(www\.)?google\.[a-z.]+/maps/embed\?#', $ma
 $active = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="home-hero section--night">
+<div class="home-hero section--sky">
   <div class="wrap home-hero__grid">
     <div class="home-hero__intro">
       <h1 id="home-title"><?= e(t('home.h1')) ?></h1>
@@ -82,9 +86,16 @@ require __DIR__ . '/includes/header.php';
         <span class="home-action__text"><span class="home-action__title"><?= e(t('chrome.emergency')) ?></span> <span class="home-action__sub"><?= e($emergency) ?></span></span>
       </a>
       <?php endif; ?>
+      <?php if ($onlinePrice > 0): ?>
+      <a class="home-action home-action--online" href="<?= e(base_url('doctors.php')) ?>">
+        <?= icon('calendar') ?>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('online.title')) ?> <span class="price-chip"><?= e(money($onlinePrice)) ?></span></span> <span class="home-action__sub"><?= e(t('online.sub')) ?></span></span>
+        <?= icon('chevron') ?>
+      </a>
+      <?php endif; ?>
       <a class="home-action" href="<?= e(base_url('health-checks.php')) ?>">
         <?= icon('heart') ?>
-        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health')) ?></span> <span class="home-action__sub"><?= e(t('home.health_sub')) ?></span></span>
+        <span class="home-action__text"><span class="home-action__title"><?= e(t('nav.health')) ?></span> <span class="home-action__sub"><?= e(t($healthSoon ? 'home.health_soon' : 'home.health_sub')) ?></span></span>
       </a>
       <a class="home-action" href="<?= e(base_url('reports.php')) ?>">
         <?= icon('report') ?>
@@ -133,13 +144,25 @@ require __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<section class="section section--night opd-band" aria-labelledby="opd-band-title">
+<section class="section section--sky opd-band" aria-labelledby="opd-band-title">
   <div class="wrap opd-band__grid">
     <h2 id="opd-band-title"><?= e(t('home.opd_title')) ?></h2>
     <?php if ($opdNow): ?>
       <p class="opd-band__duty"><span class="pulse" aria-hidden="true"></span><?= e(t('home.opd_on_duty', ['doctor' => $opdNow['doctor_name']])) ?></p>
     <?php endif; ?>
     <p class="lead"><?= e(t('home.opd_walkin')) ?></p>
+    <div class="opd-today">
+      <h3 class="opd-today__title"><?= e(t('home.opd_today')) ?></h3>
+      <?php if ($opdToday): ?>
+        <ul class="opd-today__list">
+          <?php foreach ($opdToday as $s): ?>
+            <li><span class="opd-today__time"><?= e(session_range($s)) ?></span> <strong><?= e($s['doctor_name']) ?></strong></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="muted"><?= e(t('home.opd_today_none')) ?></p>
+      <?php endif; ?>
+    </div>
     <a class="btn" href="<?= e(base_url('opd.php')) ?>"><?= e(t('home.opd_link')) ?></a>
   </div>
 </section>
@@ -190,6 +213,7 @@ require __DIR__ . '/includes/header.php';
         <li><strong><?= count($doctorsAll) ?></strong> <span><?= e(tn('home.stat_doctors', count($doctorsAll))) ?></span></li>
         <li><strong><?= $specialtyCount ?></strong> <span><?= e(tn('home.stat_specialties', $specialtyCount)) ?></span></li>
         <li><strong><?= e(t('home.stat_opd_value')) ?></strong> <span><?= e(t('home.stat_opd')) ?></span></li>
+        <?php if (setting('founded_year') !== ''): ?><li><strong><?= e(setting('founded_year')) ?></strong> <span><?= e(t('home.history', ['year' => setting('founded_year'), 'hospital_year' => setting('hospital_year')])) ?></span></li><?php endif; ?>
       </ul>
       <?php if ($about): ?><a class="btn btn--line" href="<?= e(base_url('page.php?slug=about')) ?>"><?= e(t('home.about_more')) ?></a><?php endif; ?>
     </div>

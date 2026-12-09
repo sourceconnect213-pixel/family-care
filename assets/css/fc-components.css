@@ -11,6 +11,9 @@
 .section--night :is(h1, h2, h3, h4, a:not(.btn)) { color: var(--paper); }
 .section--night :is(.lead, .muted) { color: var(--line); }
 .section--night :focus-visible { outline-color: var(--paper); }
+/* Sky: the light bands (home hero, 24-hour OPD band) */
+.section--sky { background: linear-gradient(180deg, var(--sky) 0%, var(--sky-2) 100%); color: var(--ink); }
+.section--sky :is(.lead, .muted) { color: var(--muted); }
 @media (min-width: 40rem) {
   .wrap { padding-inline: var(--s5); }
 }
@@ -608,3 +611,15 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .callback-strip__fields { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .callback-strip__field input { min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; min-width: 14rem; }
 @media print { .callback-strip { display: none; } }
+
+/* ---------- WhatsApp: a floating round button (bottom right, above the phone bottom bar) ---------- */
+.wa-float {
+  position: fixed; right: var(--s4); bottom: calc(var(--s4) + 72px); z-index: 40;
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: #128C4A; color: var(--paper); box-shadow: 0 6px 20px rgb(15 37 87 / .24);
+}
+.wa-float:hover { background: #0E7A4D; }
+.wa-float .icon { width: 28px; height: 28px; }
+@media (min-width: 64rem) { .wa-float { bottom: var(--s5); right: var(--s5); } }
+@media print { .wa-float { display: none; } }
+.call--whatsapp .icon { color: #0E7A4D; }

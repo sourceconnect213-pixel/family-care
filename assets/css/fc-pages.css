@@ -1132,3 +1132,36 @@ video.media-tile__media { object-fit: contain; }
 .hc-steps__text { display: flex; flex-direction: column; min-width: 0; line-height: max(1.3, var(--lh-min)); }
 .hc-steps__text span { color: var(--muted); font-size: var(--t-small); }
 @media (min-width: 48rem) { .hc-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   Light colours (v4): the board and the dial on the light hero. White panel, ink text, blue numbers;
+   red stays for Book and emergency only, amber only on the navy footer.
+   ========================================================================== */
+.board { background: var(--paper); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(15 37 87 / .08); }
+.board :focus-visible { outline-color: var(--ink); }
+.board a, .board__title, .board__name, .board__subtitle, .board__tag--seen { color: var(--ink); }
+.board__date, .board__what, .board__note, .board__tag--full, .board__tag--off { color: var(--muted); }
+.board__row, .board__sep { border-top-color: var(--line); }
+.board__time, .board .token-num { color: var(--blue); }
+.board__tag--next, .board__tag--tonight { border-color: var(--line); color: var(--ink); }
+.board__tag--book { background: var(--ink); color: var(--paper); }
+.board .board__tag--book { color: var(--paper); }
+.board__tag--book:hover { background: var(--night); }
+.dial__ring, .dial__tick { stroke: var(--muted); }
+.dial__hour, .dial__count { fill: var(--muted); }
+.dial__track { stroke: var(--ink); stroke-opacity: .08; }
+.dial__arc { stroke: var(--blue); }
+.dial__hand { stroke: var(--ink); }
+.dial__time { fill: var(--ink); }
+.dial__all { color: var(--ink); }
+.opd-band__phone { font-family: var(--font-display); font-size: var(--t-h2); font-weight: 800; color: var(--blue); text-decoration: none; }
+
+/* Today at OPD service (home OPD band) and the online channelling tile */
+.opd-today { width: 100%; max-width: 40rem; padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.opd-today__title { margin: 0 0 var(--s2); font-size: var(--t-h3); }
+.opd-today__list { margin: 0; padding: 0; list-style: none; }
+.opd-today__list li { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); padding-block: var(--s2); border-top: 1px solid var(--line); }
+.opd-today__list li:first-child { border-top: 0; }
+.opd-today__time { min-width: 11rem; color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
+.price-chip { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border-radius: var(--r-pill); background: var(--sky); color: var(--blue); font-size: var(--t-small); font-weight: 800; white-space: nowrap; }
+.home-action--online { border-color: var(--blue); }

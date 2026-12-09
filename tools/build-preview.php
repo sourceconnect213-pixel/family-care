@@ -337,11 +337,6 @@ function copy_tree(string $from, string $to): void
 foreach (['assets/css', 'assets/js', 'assets/img', 'assets/fonts'] as $d) { // fonts: the self-hosted digits (fc-base.css)
     copy_tree("$root/$d", "$out/$d");
 }
-@mkdir("$out/uploads/site", 0777, true); // the sample photos the pages reference
-foreach (SAMPLE_PHOTOS as $x) {
-    $n = sample_photo_name($x);
-    foreach ([$n, photo_card_name($n)] as $f) copy_or_die(SITE_UPLOAD_DIR . "/$f", "$out/uploads/site/$f");
-}
 file_put_contents("$out/.nojekyll", '');
 file_put_contents("$out/robots.txt", "User-agent: *\nDisallow: /\n");
 

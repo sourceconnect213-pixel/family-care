@@ -19,7 +19,8 @@ $dcNow ??= time();
 $dcId = (int)$d['id'];
 $dcSpec = isset($dcSpecs[$d['specialty_id']]) ? spec_name($dcSpecs[$d['specialty_id']]) : '';
 $dcWalkIn = ($d['booking_mode'] ?? 'channel') === 'walkin';
-$dcNext = $dcWalkIn ? null : ($dcNextSession ?? next_open_session($dcId));
+$dcApptOnly = ($d['booking_mode'] ?? 'channel') === 'appointment'; // reception books these: no online Book button
+$dcNext = $dcWalkIn || $dcApptOnly ? null : ($dcNextSession ?? next_open_session($dcId));
 $dcProfile = base_url('doctor.php?id=' . $dcId);
 $dcState = doctor_today_state($dcId, $dcNow);
 $dcStateText = match ($dcState['state'] ?? null) {
@@ -45,6 +46,8 @@ $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['da
     <?php if ($dcStateText !== ''): ?><p class="doc-tile__today today today--<?= e($dcState['state']) ?>"><span class="today__dot" aria-hidden="true"></span><?= e($dcStateText) ?></p><?php endif; ?>
     <?php if ($dcWalkIn): ?>
       <p class="doc-tile__next"><?= e(t('doctors.walk_in')) ?></p>
+    <?php elseif ($dcApptOnly): ?>
+      <p class="doc-tile__next"><?= e(t('doctors.appt_only')) ?></p>
     <?php elseif ($dcNextSoon && !$dcNextSaid): ?>
       <p class="doc-tile__next"><?= e(t('home.next', ['when' => session_when($dcNext, $dcNow)])) ?></p>
     <?php endif; ?>

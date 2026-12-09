@@ -18,6 +18,7 @@ const DOCTOR_CHIPS = 14;
 $id = (int)$doc['id'];
 $schedules = doctor_schedules($id);
 $walkin = $doc['booking_mode'] === 'walkin';
+$apptOnly = $doc['booking_mode'] === 'appointment'; // patients call or WhatsApp; reception gives the number
 $more = ($_GET['more'] ?? '') === '1';
 $specialty = $doc['specialty_id'] ? get_specialty((int)$doc['specialty_id']) : null;
 $specName = $specialty ? spec_name($specialty) : '';
@@ -30,7 +31,7 @@ $range = fn(array $s): string => fmt_time($s['start_time']) . ' – ' . fmt_time
 
 // One chip per date. Open if any session that day is open; otherwise the state that explains why not.
 $chips = [];
-if (!$walkin && $schedules) {
+if (!$walkin && !$apptOnly && $schedules) {
     foreach (upcoming_sessions($id) as $date => $rows) {
         $open = array_values(array_filter($rows, fn($r) => $r['state'] === 'open'));
         if ($open) {
@@ -114,7 +115,11 @@ require __DIR__ . '/includes/header.php';
     <a class="btn btn--line" href="<?= e(base_url('opd.php')) ?>"><?= e(t('doctor.walk_in_link')) ?></a>
   <?php else: ?>
     <h2 id="doctor-book-title"><?= e(t($chips ? 'doctor.dates_title' : 'home.call_to_book')) ?></h2>
-    <?php if (!$schedules): ?>
+    <?php if ($apptOnly): ?>
+      <p class="doctor-book__hint"><?= e(t_phone('book.err_appointment', $phone)) ?></p>
+      <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
+      <?php if (($wa = sms_number(setting('whatsapp'))) !== null): ?><a class="btn btn--line" href="https://wa.me/<?= e($wa) ?>" rel="noopener"><?= icon('chat') ?><?= e(t('chrome.whatsapp_short')) ?> <?= e(setting('whatsapp')) ?></a><?php endif; ?>
+    <?php elseif (!$schedules): ?>
       <p class="doctor-book__hint"><?= e(t('doctor.no_times', ['doctor' => $doc['name']])) ?><?php if ($phone !== ''): ?> <?= e(t('doctor.call_us', ['phone' => $phone])) ?><?php endif; ?></p>
       <?php if ($phone !== ''): ?><a class="btn btn--red" href="<?= e(tel($phone)) ?>" aria-label="<?= e(t('home.call_label', ['doctor' => $doc['name'], 'phone' => $phone])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a><?php endif; ?>
     <?php elseif (!$chips): ?>

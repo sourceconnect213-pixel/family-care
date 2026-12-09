@@ -145,6 +145,9 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
   <?php if ($fcEmergency !== ''): ?><a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a><?php endif; ?>
 </nav>
 <?php endif; ?>
+<?php if ($fcWhatsapp !== null): ?>
+<a class="wa-float" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><?= icon('chat') ?><span class="sr-only"><?= e(t('chrome.whatsapp')) ?> <?= e(setting('whatsapp')) ?></span></a>
+<?php endif; ?>
 <script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>
 </body>
 </html>

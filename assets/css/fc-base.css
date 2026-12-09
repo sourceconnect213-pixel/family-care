@@ -32,6 +32,10 @@
   --green: #0E7A4D;
   --night: #0A1A44;
   --amber: #FFC94A;
+  /* Light bands (v4): the hero, the OPD band and the board sit on pale blue with ink text; night is kept for the footer */
+  --sky: #EAF2FD;
+  --sky-2: #D7E7FB;
+  --blue: #1557B0;   /* numbers and highlights on light bands (7.0:1 on --sky) */
   --iht-from: #262F8F; /* IHT Academy page and band only */
   --iht-to: #1A7FD4;
 

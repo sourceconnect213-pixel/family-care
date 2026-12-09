@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/tools/lib/sample_data.php';
 
 set_test_contact(db());
 $seed = seed_sample_data(db());
+seed_sample_packages(db());
 $base = start_server();
 $pub = new Client($base);
 $admin = new Client($base);

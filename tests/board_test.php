@@ -462,10 +462,11 @@ test('home: no invented numbers; doctors and specialties are counted, and the OP
     $x = $home();
     $items = [];
     foreach ($x->query('//ul[' . has_class('home-numbers') . ']/li') as $li) $items[] = trim(preg_replace('/\s+/u', ' ', $li->textContent));
-    assert_same(3, count($items));
+    assert_same(4, count($items));
     assert_same('9 doctors', $items[0], '4 OPD, 4 specialists and the demo doctor');
     assert_same('3 specialties', $items[1], 'scan, VOG and dental; the OPD has its own line');
     assert_contains($items[2], '24 hours');
+    assert_contains($items[3], '1986', 'the year the dispensary opened, a real number');
 });
 
 test('home: the hero has no photo; the home photo shows in the About band, ahead of the About photo', function () use ($home, &$photos) {

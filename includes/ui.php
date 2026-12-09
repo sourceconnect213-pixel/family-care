@@ -8,6 +8,7 @@
 /** Stroke icons on a 24 px grid, drawn for this site. Names are part of the page templates' contract. */
 const UI_ICONS = [
     'calendar' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    'chat'     => '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.6 19z"/><path d="M9 10h6M9 13.5h4"/>',
     'phone'    => '<path d="M6.6 3.5h2.7a1 1 0 0 1 .95.68l1.05 3.2a1 1 0 0 1-.37 1.13L9.2 9.75a12.5 12.5 0 0 0 5.05 5.05l1.24-1.73a1 1 0 0 1 1.13-.37l3.2 1.05a1 1 0 0 1 .68.95v2.7a2 2 0 0 1-2.1 2A16.6 16.6 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/>',
     'search'   => '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
     'chevron'  => '<path d="m9 5 7 7-7 7"/>',

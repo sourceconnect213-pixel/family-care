@@ -592,6 +592,10 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             return ['ok' => false, 'error' => booking_state_error($state['state'])];
         }
 
+        if ($source === 'online' && doctor_mode((int)$sch['doctor_id']) === 'appointment') {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => t_phone('book.err_appointment', setting('phone'))];
+        }
         if ($source === 'online') {
             $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE schedule_id = ? AND appt_date = ? AND phone = ? AND status <> 'cancelled'");
             $st->execute([$scheduleId, $date, $patient['phone']]);

@@ -25,6 +25,10 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap contact-page">
     <div class="contact-info">
       <?php if ($emergency !== ''): ?><a class="call call--emergency" href="<?= e(tel($emergency)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('chrome.emergency')) ?></span><strong class="call__number"><?= e($emergency) ?></strong></span></a><?php endif; ?>
+      <?php if (($wa = sms_number(setting('whatsapp'))) !== null): ?>
+      <a class="call call--whatsapp" href="https://wa.me/<?= e($wa) ?>" rel="noopener"><?= icon('chat') ?><span><span class="call__label"><?= e(t('contact.whatsapp_title')) ?></span><strong class="call__number"><?= e(setting('whatsapp')) ?></strong></span></a>
+      <p class="muted"><?= e(t('contact.whatsapp_text', ['phone' => setting('whatsapp')])) ?></p>
+      <?php endif; ?>
       <?php if ($phone !== ''): ?><a class="call" href="<?= e(tel($phone)) ?>"><?= icon('phone') ?><span><span class="call__label"><?= e(t('footer.phone_main')) ?></span><strong class="call__number"><?= e($phone) ?></strong></span></a><?php endif; ?>
       <dl class="contact-list">
         <?php if (trim(setting('address')) !== ''): ?><div><dt><?= e(t('contact.address')) ?></dt><dd><?= e(setting('address')) ?></dd></div><?php endif; ?>

@@ -22,7 +22,7 @@ if (is_post()) {
             'bio'            => trim((string)($_POST['bio'] ?? '')),
             'fee'            => (float)($_POST['fee'] ?? 0),
             'active'         => empty($_POST['active']) ? 0 : 1,
-            'booking_mode'   => ($_POST['booking_mode'] ?? '') === 'walkin' ? 'walkin' : 'channel',
+            'booking_mode'   => in_array($_POST['booking_mode'] ?? '', ['walkin', 'appointment'], true) ? $_POST['booking_mode'] : 'channel',
             'avatar'         => is_string($_POST['avatar'] ?? null) ? $_POST['avatar'] : (isset($_POST['avatar']) ? '' : ($doc['avatar'] ?? 'coat')),
         ];
         $data += doctor_detail_input($_POST, $errors);
@@ -143,6 +143,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
       <select name="booking_mode">
         <option value="channel"<?= ($doc['booking_mode'] ?? 'channel') === 'channel' ? ' selected' : '' ?>>Channelling: patients book a number online</option>
         <option value="walkin"<?= ($doc['booking_mode'] ?? '') === 'walkin' ? ' selected' : '' ?>>OPD / walk-in: show duty times, no booking</option>
+        <option value="appointment"<?= ($doc['booking_mode'] ?? '') === 'appointment' ? ' selected' : '' ?>>Appointments only: patients call or WhatsApp; reception books the number</option>
       </select>
     </label>
     <label class="span-2">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" placeholder="MBBS (Colombo), MD"></label>

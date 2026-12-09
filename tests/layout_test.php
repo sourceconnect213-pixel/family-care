@@ -60,7 +60,7 @@ test('the header nav links to the five main pages, in the spec order', function 
     $hrefs = [];
     foreach ($x->query('//header//nav[contains(@class, "site-nav")]//a') as $a) $hrefs[] = $a->getAttribute('href');
     assert_same(['doctors.php', 'opd.php', 'services.php', 'academy.php', 'contact.php'], $hrefs);
-    assert_same('IHT Academy', xtext($x, '//header//nav//a[@href="academy.php"]'));
+    assert_same('IHT Training', xtext($x, '//header//nav//a[@href="academy.php"]'));
 });
 
 test('the header has a red "Channel a doctor" link to doctors.php', function () use ($en) {
