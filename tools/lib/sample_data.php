@@ -35,7 +35,7 @@ function seed_sample_photos(PDO $pdo): void
     $set->execute(['Patients wait in a bright reception while a nurse helps someone at the counter (sample picture)', 'hero_image_alt']);
     $set->execute([sample_photo('about'), 'about_image']);
     $set->execute(['A two-storey white and light-blue hospital building with a ramp, palm trees and a three-wheeler outside (sample picture)', 'about_image_alt']);
-    foreach (['OPD' => 'dept-opd', 'Paediatrician' => 'dept-paediatrics', 'Obstetrician & Gynaecologist' => 'dept-obgyn', 'Ultrasound Scan' => 'dept-ultrasound'] as $n => $x) {
+    foreach (['OPD' => 'dept-opd', 'Paediatrician' => 'dept-paediatrics', 'Obstetrician & Gynaecologist' => 'dept-obgyn', 'Radiologist' => 'dept-ultrasound'] as $n => $x) {
         $pdo->prepare('UPDATE specialties SET image = ? WHERE name = ?')->execute([sample_photo($x), $n]);
     }
     $pdo->prepare('UPDATE courses SET image = ? WHERE title = ?')->execute([sample_photo('academy-nursing'), 'Diploma in Nursing']);

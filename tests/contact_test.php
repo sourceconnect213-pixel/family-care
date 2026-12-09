@@ -7,6 +7,7 @@ require __DIR__ . '/lib/http.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
 $base = start_server();
+db()->exec("UPDATE settings SET svalue = '' WHERE skey = 'whatsapp'"); // v16 fills in the hospital's WhatsApp; this test needs none
 $pages = ['index.php', 'contact.php', 'services.php', 'academy.php', 'page.php?slug=about', 'no-such-page.php'];
 
 test('with no phone, email or address the footer, header and home page show none of them', function () use ($base, $pages) {

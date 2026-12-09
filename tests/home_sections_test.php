@@ -34,7 +34,7 @@ function hs_c(string $c): string
 test('every specialty in the database gets an icon that exists', function () {
     foreach (specialties() as $s) assert_true(isset(UI_ICONS[specialty_icon($s)]), $s['name'] . ' -> ' . specialty_icon($s));
     $map = ['Cardiologist' => 'heart', 'Paediatrician' => 'child', 'Dental Surgeon' => 'tooth', 'ENT Surgeon' => 'ear', 'Eye Surgeon' => 'eye',
-        'Dermatologist' => 'skin', 'Obstetrician & Gynaecologist' => 'female', 'Ultrasound Scan' => 'scan', 'Neurologist' => 'brain',
+        'Dermatologist' => 'skin', 'Obstetrician & Gynaecologist' => 'female', 'Radiologist' => 'scan', 'Neurologist' => 'brain',
         'Nephrologist' => 'kidney', 'Orthopaedic Surgeon' => 'bone', 'Chest Physician' => 'lungs', 'Gastroenterologist' => 'stomach',
         'Neonatologist' => 'baby', 'Resident Surgeon' => 'cross', 'Behavioural Clinic' => 'cross', 'General Physician' => 'stethoscope', 'Something Unheard Of' => 'cross'];
     foreach ($map as $name => $icon) assert_same($icon, specialty_icon(['name' => $name]), $name);

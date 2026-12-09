@@ -69,7 +69,7 @@ test('q matches the specialty name, case-insensitively: dental gives Dr. Kaushal
 });
 
 test('a specialty id keeps only that specialty, and an empty q keeps everyone', function () use ($all) {
-    $id = (int)db()->query("SELECT id FROM specialties WHERE name = 'Ultrasound Scan'")->fetchColumn();
+    $id = (int)db()->query("SELECT id FROM specialties WHERE name = 'Radiologist'")->fetchColumn();
     assert_same(['Dr. Krishangar', 'Dr. Vigneshwaraja'], names(filter_doctors($all, '', $id, '', null)));
     assert_same(count($all), count(filter_doctors($all, '', null, '', null)));
 });
@@ -143,8 +143,8 @@ test('the specialty chips are plain links that keep q and today; All clears the 
     assert_same('true', $byText['Available today']->getAttribute('aria-current'));
     assert_same('true', $byText['Dental Surgeon']->getAttribute('aria-current'));
     assert_same('', $byText['All']->getAttribute('aria-current'));
-    $ultra = (int)db()->query("SELECT id FROM specialties WHERE name = 'Ultrasound Scan'")->fetchColumn();
-    assert_same("doctors.php?specialty=$ultra&q=dr&today=1", $byText['Ultrasound Scan']->getAttribute('href'));
+    $ultra = (int)db()->query("SELECT id FROM specialties WHERE name = 'Radiologist'")->fetchColumn();
+    assert_same("doctors.php?specialty=$ultra&q=dr&today=1", $byText['Radiologist']->getAttribute('href'));
 });
 
 test('the search form is a GET form that keeps the chosen chips', function () use ($page) {
