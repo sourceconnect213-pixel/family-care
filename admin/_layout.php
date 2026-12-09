@@ -10,11 +10,19 @@ function admin_header(string $title, string $active = ''): void
             'dashboard'    => ['index.php', 'Dashboard'],
             'inbox'        => ['inbox.php', 'Inbox' . ($inbox ? " ($inbox new)" : '')],
         ],
+        'Front desk' => [
+            'reception'    => ['reception.php', 'Reception'],
+            'day'          => ['day.php', 'Day summary'],
+        ],
+        'Laboratory' => [
+            'lab_orders'   => ['lab_orders.php', 'Lab orders & bills'],
+            'lab_tests'    => ['lab_tests.php', 'Lab test prices'],
+            'lab_reports'  => ['lab_reports.php', 'Lab reports'],
+        ],
         'Patients' => [
             'appointments' => ['appointments.php', 'Appointments'],
             'doctors'      => ['doctors.php', 'Doctors & sessions'],
             'leaves'       => ['leaves.php', 'Doctor leave'],
-            'lab_reports'  => ['lab_reports.php', 'Lab reports'],
             'doctor_logins' => ['doctor_accounts.php', 'Doctor logins', 'main'],
         ],
         'Website' => [
@@ -32,7 +40,7 @@ function admin_header(string $title, string $active = ''): void
             'settings'     => ['settings.php', 'Hospital settings', 'main'],
             'sms'          => ['sms.php', 'SMS messages', 'main'],
             'translations' => ['translations.php', 'Translations', 'main'],
-            'account'      => ['account.php', ($admin['role'] ?? '') === 'main' ? 'Staff accounts' : 'My account'],
+            'account'      => ['account.php', in_array($admin['role'] ?? '', ['main', 'dev'], true) ? 'Staff accounts' : 'My account'],
         ],
     ];
     ?><!DOCTYPE html>
@@ -67,8 +75,10 @@ function admin_header(string $title, string $active = ''): void
 </header>
 <nav id="admin-menu" class="side" aria-label="Admin">
   <?php foreach ($groups as $group => $nav): ?>
+    <?php $shown = array_filter($nav, fn($item) => admin_can($item[0], $admin['role'] ?? '') && (($item[2] ?? '') !== 'main' || is_main_admin()));
+    if (!$shown) continue; ?>
     <?php if ($group): ?><span class="side__group"><?= e($group) ?></span><?php endif; ?>
-    <?php foreach ($nav as $key => $item): [$href, $label] = $item; if (($item[2] ?? '') === 'main' && ($admin['role'] ?? '') !== 'main') continue; ?>
+    <?php foreach ($shown as $key => $item): [$href, $label] = $item; ?>
       <a href="<?= e($href) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= $key === 'inbox' && $inbox ? ' class="has-new"' : '' ?>><?= e($label) ?></a>
     <?php endforeach; ?>
   <?php endforeach; ?>

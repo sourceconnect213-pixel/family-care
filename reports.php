@@ -17,11 +17,15 @@ if (is_post()) {
     if (login_blocked($ipKey) || ($ref !== '' && login_blocked($refKey, 10))) {
         $error = t_phone('reports.too_many', setting('phone'));
     } else {
-        $st = db()->prepare('SELECT ref, phone, file FROM lab_reports WHERE ref = ?');
+        $st = db()->prepare('SELECT ref, phone, file, invoice_id FROM lab_reports WHERE ref = ?');
         $st->execute([$ref]);
         $r = $st->fetch();
         $path = $r ? PRIVATE_UPLOAD_DIR . '/' . basename($r['file']) : '';
-        if ($r && hash_equals($r['phone'], normalize_phone($phoneIn)) && is_file($path)) {
+        $match = $r && hash_equals($r['phone'], normalize_phone($phoneIn)) && is_file($path);
+        if ($match && !lab_report_unlocked($r)) {
+            // the right number and phone, but the lab invoice is not paid yet: say so, and count no miss
+            $error = t_phone('reports.unpaid', setting('phone'));
+        } elseif ($match) {
             header('Content-Type: application/pdf');
             header('Content-Disposition: attachment; filename="report-' . $r['ref'] . '.pdf"');
             header('Content-Length: ' . filesize($path));
@@ -30,9 +34,11 @@ if (is_post()) {
             readfile($path);
             exit;
         }
-        login_failed($ipKey);
-        if ($ref !== '') login_failed($refKey, false);
-        $error = t('reports.not_found');
+        if (!$match) {
+            login_failed($ipKey);
+            if ($ref !== '') login_failed($refKey, false);
+            $error = t('reports.not_found');
+        }
     }
 }
 

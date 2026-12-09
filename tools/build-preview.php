@@ -86,6 +86,13 @@ function map_url(string $path): ?string
         'admin/doctor_accounts.php' => 'admin/doctor-logins.html',
         'admin/lab_reports.php'  => 'admin/lab_reports.html',
         'admin/packages.php'     => 'admin/packages.html',
+        'admin/reception.php'    => 'admin/reception.html',
+        'admin/day.php'          => 'admin/day.html',
+        'admin/lab_orders.php'   => 'admin/lab_orders.html',
+        'admin/lab_tests.php'    => 'admin/lab_tests.html',
+        'admin/patient.php'      => 'admin/patient-' . (int)($q['id'] ?? 0) . '.html',
+        'admin/invoice.php'      => 'admin/invoice-' . (int)($q['id'] ?? 0) . (isset($q['print']) ? '-print' : '') . '.html',
+        'admin/slip.php'         => 'admin/slip-' . (int)($q['appointment'] ?? 0) . '.html',
         'admin/media.php'        => isset($q['new']) || isset($q['id']) ? 'admin/media-new.html' : 'admin/media.html',
         'portal/profile.php'     => 'portal/profile.html',
         'services.php'           => 'services.html',
@@ -293,7 +300,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages', 'reception', 'day', 'lab_orders', 'lab_tests'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
@@ -305,6 +312,13 @@ foreach ($pdo->query('SELECT id FROM enquiries')->fetchAll(PDO::FETCH_COLUMN) as
 foreach ($pdo->query('SELECT id FROM courses')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/courses.php?id=$id", $adminJar), "admin/course-$id.html");
 foreach ($pdo->query('SELECT id FROM specialties')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/specialty_edit.php?id=$id", $adminJar), "admin/dept-$id.html");
 save_page(fetch('admin/doctor_accounts.php', $adminJar), 'admin/doctor-logins.html');
+// Front desk: every patient, invoice (screen and A5 print) and doctor slip the sample booking made
+foreach ($pdo->query('SELECT id FROM patients')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/patient.php?id=$id", $adminJar), "admin/patient-$id.html");
+foreach ($pdo->query('SELECT id FROM invoices')->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    save_page(fetch("admin/invoice.php?id=$id", $adminJar), "admin/invoice-$id.html");
+    save_page(fetch("admin/invoice.php?id=$id&print=1", $adminJar), "admin/invoice-$id-print.html");
+}
+foreach ($pdo->query('SELECT appointment_id FROM invoices WHERE appointment_id IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN) as $id) save_page(fetch("admin/slip.php?appointment=$id", $adminJar), "admin/slip-$id.html");
 save_page(fetch('admin/vacancies.php?new=1', $adminJar), 'admin/vacancy-new.html');
 save_page(fetch('admin/media.php?new=1', $adminJar), 'admin/media-new.html');
 save_page(fetch('admin/courses.php?new=1', $adminJar), 'admin/course-new.html');

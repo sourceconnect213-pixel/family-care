@@ -1,0 +1,180 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+// Front desk: roles, patients, channelling and lab invoices, loyalty discount, payments, the lab report payment gate, day totals.
+require __DIR__ . '/lib/harness.php';
+require __DIR__ . '/lib/http.php';
+require dirname(__DIR__) . '/includes/functions.php';
+require dirname(__DIR__) . '/tools/lib/sample_data.php';
+
+$seed = seed_sample_data(db());
+$base = start_server();
+
+foreach (['reception' => 'reception', 'nurse' => 'lab', 'devteam' => 'dev'] as $user => $role) {
+    db()->prepare('INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?,?)')
+        ->execute([$user, ucfirst($user), password_hash('preview-only', PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $role]);
+}
+
+/** A fresh-connection read: the web server writes the same SQLite file */
+function one(string $sql, array $params = []): mixed
+{
+    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->exec('PRAGMA busy_timeout = 10000');
+    $st = $pdo->prepare($sql);
+    $st->execute($params);
+    return $st->fetchAll(PDO::FETCH_NUM)[0][0] ?? null;
+}
+
+function signed_in(string $base, string $user): Client
+{
+    $c = new Client($base);
+    $r = $c->post('admin/login.php', ['csrf' => $c->get('admin/login.php')->csrf(), 'username' => $user, 'password' => 'preview-only']);
+    assert_same(302, $r->code, "sign in as $user");
+    return $c;
+}
+
+/* ---------- roles ---------- */
+
+test('the lab login opens only the lab pages; everything else sends it to lab orders', function () use ($base) {
+    $lab = signed_in($base, 'nurse');
+    foreach (['lab_orders.php', 'lab_reports.php', 'lab_tests.php', 'account.php'] as $p) assert_same(200, $lab->get("admin/$p")->code, $p);
+    foreach (['index.php', 'reception.php', 'appointments.php', 'doctors.php', 'settings.php', 'day.php'] as $p) {
+        $r = $lab->get("admin/$p");
+        assert_same(302, $r->code, $p);
+        assert_same('lab_orders.php', $r->location, $p);
+    }
+});
+
+test('the reception login opens the front desk pages but not settings, doctors or lab tests', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    foreach (['reception.php', 'day.php', 'appointments.php', 'lab_orders.php'] as $p) assert_same(200, $desk->get("admin/$p")->code, $p);
+    foreach (['settings.php', 'doctors.php', 'lab_tests.php', 'lab_reports.php'] as $p) assert_same(302, $desk->get("admin/$p")->code, $p);
+});
+
+test('the development team login has full access, like the main admin', function () use ($base) {
+    $dev = signed_in($base, 'devteam');
+    foreach (['index.php', 'settings.php', 'doctor_accounts.php', 'reception.php', 'lab_tests.php', 'day.php'] as $p) assert_same(200, $dev->get("admin/$p")->code, $p);
+    assert_true(admin_can('settings.php', 'dev') && admin_can('reception.php', 'main'));
+    assert_true(!admin_can('settings.php', 'lab') && !admin_can('reception.php', 'lab'));
+});
+
+/* ---------- patients and invoices ---------- */
+
+test('a patient is found or created by phone, once, with a CH number', function () {
+    $a = find_or_create_patient(['name' => 'Nimal Perera', 'phone' => '0771112223', 'age' => 40]);
+    $b = find_or_create_patient(['name' => 'Nimal P', 'phone' => '077 111 2223']);
+    assert_same((int)$a['id'], (int)$b['id']);
+    assert_true((bool)preg_match('/^CH\d{6}$/', $a['patient_no']), $a['patient_no']);
+    assert_same((int)$a['id'], (int)patient_by_phone('0771112223')['id']);
+});
+
+test('the loyalty tick takes 10% off and updates the total; payments set part paid, then paid', function () {
+    $p = find_or_create_patient(['name' => 'Loyal Patient', 'phone' => '0712223334']);
+    $id = create_invoice('channel', (int)$p['id'], [['description' => 'Doctor fee', 'price' => 2000], ['description' => 'Hospital charge', 'price' => 500]]);
+    $inv = get_invoice($id);
+    assert_same(2500.0, (float)$inv['total']);
+    assert_same('unpaid', $inv['status']);
+    assert_true((bool)preg_match('/^C-\d{6}-\d{3}$/', $inv['invoice_no']), $inv['invoice_no']);
+    set_invoice_loyalty($id, true);
+    $inv = get_invoice($id);
+    assert_same(250.0, (float)$inv['discount']);
+    assert_same(2250.0, (float)$inv['total']);
+    assert_same('That is more than the amount due (Rs. 2,250).', add_payment($id, 3000, 'cash', null));
+    assert_same(null, add_payment($id, 1000, 'cash', null));
+    assert_same('part', get_invoice($id)['status']);
+    assert_same(1250.0, patient_due((int)$p['id']));
+    assert_same(null, add_payment($id, 1250, 'online', null));
+    assert_same('paid', get_invoice($id)['status']);
+    assert_same(0.0, patient_due((int)$p['id']));
+    set_invoice_loyalty($id, false); // untick after paying: Rs. 250 is due again
+    assert_same('part', get_invoice($id)['status']);
+});
+
+test('taking a payment back reopens the amount due', function () {
+    $p = find_or_create_patient(['name' => 'Refund Patient', 'phone' => '0713334445']);
+    $id = create_invoice('channel', (int)$p['id'], [['description' => 'Fee', 'price' => 1000]]);
+    add_payment($id, 1000, 'cash', null);
+    $pid = (int)invoice_payments($id)[0]['id'];
+    assert_same($id, delete_payment($pid));
+    assert_same('unpaid', get_invoice($id)['status']);
+});
+
+test('an online booking registers the patient and makes a Rs. 5,000 channelling invoice in the same transaction', function () use ($seed) {
+    $demo = (int)$seed["demo_doctor_id"];
+    $s = null;
+    for ($i = 9; $i < 16 && !$s; $i++) { // a day well ahead, clear of the other tests' bookings
+        $date = date('Y-m-d', strtotime("today +$i days"));
+        $st = db()->prepare('SELECT * FROM schedules WHERE doctor_id = ? AND weekday = ? AND active = 1');
+        $st->execute([$demo, (int)date('w', strtotime($date))]);
+        $s = $st->fetch() ?: null;
+    }
+    assert_true((bool)$s, 'a schedule');
+    $_SERVER["REMOTE_ADDR"] = "203.0.113.77"; // a fresh address: the per-device booking limit counts the sample bookings
+    $res = book_appointment((int)$s['id'], $date, ['name' => 'Online Patient', 'phone' => '0754445556', 'age' => 33, 'gender' => '', 'nic' => '', 'notes' => 'Chest pain'], 'online');
+    assert_true($res['ok'], $res['error'] ?? '');
+    $appt = $res['appointment'];
+    $inv = appointment_invoice((int)$appt['id']);
+    assert_true((bool)$inv, 'invoice made');
+    assert_same(5000.0, (float)$inv['total']);
+    assert_contains((string)invoice_items((int)$inv['id'])[0]['description'], 'consultation and medicine');
+    $p = patient_by_phone('0754445556');
+    assert_same((int)$p['id'], (int)db()->query('SELECT patient_id FROM appointments WHERE id = ' . (int)$appt['id'])->fetchColumn());
+});
+
+test('a lab invoice holds the ticked tests; its report stays locked until the bill is fully paid', function () use ($base) {
+    $p = find_or_create_patient(['name' => 'Lab Gate', 'phone' => '0765556667']);
+    $tid = (int)db()->query("SELECT id FROM lab_tests WHERE active = 1 ORDER BY id LIMIT 1")->fetchColumn()
+        ?: (db()->exec("INSERT INTO lab_tests (name, price, active, sort_order) VALUES ('Full blood count', 800, 1, 0)") ? (int)db()->lastInsertId() : 0);
+    assert_same('Tick at least one lab test.', create_lab_invoice((int)$p['id'], [], null, null));
+    $inv = create_lab_invoice((int)$p['id'], [$tid, $tid], null, null);
+    assert_true(is_int($inv), (string)$inv);
+    assert_same(1, count(invoice_items($inv)));
+    assert_true(str_starts_with(get_invoice($inv)['invoice_no'], 'L-'));
+    $report = ['invoice_id' => $inv];
+    assert_true(!lab_report_unlocked($report), 'unpaid: locked');
+    add_payment($inv, (float)get_invoice($inv)['total'] / 2, 'cash', null);
+    assert_true(!lab_report_unlocked($report), 'part paid: locked');
+    add_payment($inv, (float)get_invoice($inv)['total'] - (float)get_invoice($inv)['paid'], 'online', null);
+    assert_true(lab_report_unlocked($report), 'paid: open');
+    assert_true(lab_report_unlocked(['invoice_id' => null]), 'old reports without an invoice stay open');
+});
+
+test('day totals count patients and split cash and online', function () {
+    $s = day_summary(date('Y-m-d'));
+    foreach (['patients', 'collected', 'billed'] as $k) assert_true(array_key_exists($k, $s), $k);
+    assert_true((float)$s['collected'] > 0, 'payments today');
+});
+
+/* ---------- pages ---------- */
+
+test('reception finds a registered patient by phone and shows their due amount and invoices', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    $r = $desk->get('admin/reception.php?q=' . urlencode('0712223334'));
+    assert_same(200, $r->code);
+    assert_contains($r->body, 'Loyal Patient');
+    $pid = (int)one("SELECT id FROM patients WHERE phone = '0712223334'");
+    $page = $desk->get("admin/patient.php?id=$pid");
+    assert_same(200, $page->code);
+    assert_contains($page->body, 'C-');
+});
+
+test('the invoice page ticks loyalty and takes a payment; the A5 print shows the invoice number and print time', function () use ($base) {
+    $p = find_or_create_patient(['name' => 'Desk Pay', 'phone' => '0726667778']);
+    $id = create_invoice('channel', (int)$p['id'], [['description' => 'Fee', 'price' => 3000]]);
+    $desk = signed_in($base, 'reception');
+    $page = $desk->get("admin/invoice.php?id=$id");
+    assert_same(200, $page->code);
+    $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'loyalty', 'loyalty' => '1']);
+    assert_same(2700.0, (float)one('SELECT total FROM invoices WHERE id = ?', [$id]));
+    $desk->post('admin/invoice.php', ['csrf' => $desk->get("admin/invoice.php?id=$id")->csrf(), 'id' => $id, 'action' => 'pay', 'amount' => '2700', 'method' => 'cash']);
+    assert_same('paid', one('SELECT status FROM invoices WHERE id = ?', [$id]));
+    $print = $desk->get("admin/invoice.php?id=$id&print=1");
+    assert_contains($print->body, (string)one('SELECT invoice_no FROM invoices WHERE id = ?', [$id]));
+    assert_contains($print->body, 'A5');
+    assert_true(one('SELECT printed_at FROM invoices WHERE id = ?', [$id]) !== null, 'print time saved');
+});
+
+test('the lab login cannot open invoices or patients', function () use ($base) {
+    $lab = signed_in($base, 'nurse');
+    assert_same(302, $lab->get('admin/invoice.php?id=1')->code);
+    assert_same(302, $lab->get('admin/patient.php?id=1')->code);
+});

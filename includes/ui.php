@@ -308,12 +308,25 @@ function session_when(array $r, ?int $now = null): string
  * The fees of a booking: doctor's fee, hospital charge and the total to pay at the counter (book.php steps 2 and 3,
  * includes/appointment_ticket.php). A doctor whose fee is not set (0) shows "Ask at the counter for fees" instead.
  */
-function booking_fees(float $doctorFee): string
+function booking_fees(float $doctorFee, bool $online = false, ?array $invoice = null): string
 {
-    if ($doctorFee <= 0) return '<p class="fees fees--ask">' . e(t('doctor.fee_ask')) . '</p>';
-    $charge = (float)setting('hospital_fee');
     $row = fn(string $label, float $amount, string $class = ''): string => '<div' . ($class !== '' ? ' class="' . $class . '"' : '') . '><dt>'
         . e($label) . '</dt><dd>' . e(fmt_price($amount)) . '</dd></div>';
+    // A booking with an invoice shows what the invoice says (loyalty discount included)
+    if ($invoice) {
+        $out = '<dl class="fees">';
+        if ((float)$invoice['discount'] > 0) $out .= $row(t('fees.discount', ['pct' => (int)$invoice['discount_pct']]), -(float)$invoice['discount']);
+        $out .= $row(t('book.fee_total'), (float)$invoice['total'], 'fees__total') . '</dl>';
+        return $out . (($invoice['source'] ?? '') === 'online' ? '<p class="fees__note">' . e(t('online.note', ['price' => fmt_price((float)$invoice['subtotal'])])) . '</p>' : '');
+    }
+    // Online channelling: one price for the consultation and the medicine, paid at reception
+    $onlinePrice = (float)setting('online_channel_price', '5000');
+    if ($online && $onlinePrice > 0) {
+        return '<dl class="fees">' . $row(t('online.title'), $onlinePrice) . $row(t('book.fee_total'), $onlinePrice, 'fees__total') . '</dl>'
+            . '<p class="fees__note">' . e(t('online.note', ['price' => fmt_price($onlinePrice)])) . '</p>';
+    }
+    if ($doctorFee <= 0) return '<p class="fees fees--ask">' . e(t('doctor.fee_ask')) . '</p>';
+    $charge = (float)setting('hospital_fee');
     return '<dl class="fees">' . $row(t('book.fee_doctor'), $doctorFee) . $row(t('book.fee_hospital'), $charge)
         . $row(t('book.fee_total'), $doctorFee + $charge, 'fees__total') . '</dl>';
 }

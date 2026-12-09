@@ -29,6 +29,6 @@ $tkRange = session_range($a) . (trim((string)$a['room']) !== '' ? ', ' . $a['roo
       <div><dt><?= e(t('book.est_time')) ?></dt><dd><?= e(fmt_time($tkEst)) ?><small><?= e(t('ticket.session', ['range' => $tkRange])) ?></small></dd></div>
       <div><dt><?= e(t('book.patient')) ?></dt><dd><?= e($a['patient_name']) ?><small><?= e($a['phone']) ?></small></dd></div>
     </dl>
-    <?= booking_fees((float)$a['fee']) ?>
+    <?= booking_fees((float)$a['fee'], ($a['source'] ?? '') === 'online', appointment_invoice((int)$a['id'])) ?>
   </div>
 </article>

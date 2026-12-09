@@ -206,8 +206,9 @@ test('review with valid details books nothing and shows the summary with Confirm
     assert_contains($r->body, 'Test Patient');
     assert_contains($r->body, 'No. 1');
     assert_contains($r->body, e(fmt_time(estimated_time($s, 1))));
-    assert_contains($r->body, e(fmt_price(1500)));
-    assert_contains($r->body, e(fmt_price(1500 + (float)setting('hospital_fee'))));
+    // An online booking costs the online channelling price (consultation and medicine), paid at reception
+    assert_contains($r->body, e(fmt_price((float)setting('online_channel_price'))));
+    assert_contains($r->body, 'Pay at the reception counter');
     $f = confirm_fields($r->body);
     assert_true(strlen($f['token'] ?? '') >= 32, 'a confirm token');
     assert_same('Test Patient', $f['patient_name'] ?? null);
@@ -568,7 +569,7 @@ test('the confirmation shows the number, reference, estimated time, fees, Add to
     $num = xp($r->body)->query('//*[contains(@class, "ticket__number")]//strong')->item(0);
     assert_same('1', $num ? trim($num->textContent) : null);
     assert_contains($r->body, e(fmt_time(estimated_time($s, 1))));
-    assert_contains($r->body, e(fmt_price(1500 + (float)setting('hospital_fee'))));
+    assert_contains($r->body, e(fmt_price((float)setting('online_channel_price'))));
     assert_contains($r->body, "href=\"ics.php?ref=$ref\"");
     assert_contains($r->body, 'Add to calendar');
     assert_contains($r->body, 'Print or save as PDF');

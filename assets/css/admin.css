@@ -250,3 +250,22 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .avatar-picker__opt { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .avatar-picker__opt img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
 .avatar-picker__opt input:focus-visible + img { outline: 3px solid currentColor; outline-offset: 2px; }
+
+/* ---------- Front desk (reception, patients, invoices, lab orders, day summary) ---------- */
+.facts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--s3) var(--s5); margin: 0 0 var(--s4); }
+.facts-grid dt { color: var(--muted); font-size: .875rem; }
+.facts-grid dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.plain-list { margin: 0 0 var(--s4); padding: 0; list-style: none; }
+.plain-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+.lookup { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
+.lookup label { flex: 1 1 18rem; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: var(--s3); margin-bottom: var(--s5); }
+.stat-card { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); }
+.stat-card strong { display: block; font-size: 1.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat-card span { color: var(--muted); font-size: .875rem; }
+.due { color: var(--red); font-weight: 800; }
+.badge--paid { background: #E2F4EA; color: #0A5B36; }
+.badge--part { background: #FFF1D6; color: #6B4100; }
+.badge--unpaid { background: #FDE7E8; color: #9B0C13; border-color: #F3B7BA; }
+.badge--void { background: var(--paper); color: var(--muted); border-color: var(--muted); }
+.test-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 var(--s4); margin: 0 0 var(--s4); padding: 0; border: 0; }

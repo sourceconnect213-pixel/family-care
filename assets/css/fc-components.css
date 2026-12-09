@@ -623,3 +623,5 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 @media (min-width: 64rem) { .wa-float { bottom: var(--s5); right: var(--s5); } }
 @media print { .wa-float { display: none; } }
 .call--whatsapp .icon { color: #0E7A4D; }
+
+.fees__note { margin: var(--s2) 0 0; color: var(--muted); font-size: var(--t-small); }

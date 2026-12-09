@@ -578,6 +578,9 @@ $s = [
     'doctors.appt_only'     => 'By appointment only',
     'book.err_appointment'  => 'This doctor sees patients by appointment only. Call {phone} or WhatsApp us and our reception will give you a number.',
     'book.err_appointment_nophone' => 'This doctor sees patients by appointment only. WhatsApp us and our reception will give you a number.',
+    'fees.discount'         => 'Loyalty discount ({pct}%)',
+    'reports.unpaid'        => 'Your report is ready, but its lab bill is not fully paid yet. Please pay at the reception counter (cash or online) and it opens at once. Questions? Call {phone}.',
+    'reports.unpaid_nophone'=> 'Your report is ready, but its lab bill is not fully paid yet. Please pay at the reception counter (cash or online) and it opens at once.',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

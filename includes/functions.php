@@ -178,21 +178,49 @@ function require_admin(): array
         redirect('login.php');
     }
     $_SESSION['admin_seen'] = time();
+    // Reception and lab accounts open only their own pages; anything else sends them to their first page
+    $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (!admin_can($page, $a['role'])) {
+        flash('error', 'Your account can\'t open that page.');
+        redirect(ROLE_PAGES[$a['role']][0] ?? 'index.php');
+    }
     return $a;
 }
 
-const ADMIN_ROLES = ['main' => 'Main admin', 'staff' => 'Staff'];
+/**
+ * Admin roles. dev: the development team, full access (and the only role that can manage other dev accounts);
+ * main: everything for the hospital; reception: the front desk (patients, invoices, payments, day summary);
+ * lab: nurses and laboratory staff (lab test prices, lab orders and reports only); staff: day-to-day work.
+ */
+const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'reception' => 'Reception', 'lab' => 'Lab & nurses', 'staff' => 'Staff'];
+
+/** Roles that may open only some pages: the first page is where they land after signing in */
+const ROLE_PAGES = [
+    'reception' => ['reception.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'account.php', 'logout.php'],
+    'lab' => ['lab_orders.php', 'lab_reports.php', 'lab_tests.php', 'account.php', 'logout.php'],
+];
+
+/** May this role open this admin page (a file name like "settings.php")? Main-only pages are checked by require_main() */
+function admin_can(string $page, string $role): bool
+{
+    return !isset(ROLE_PAGES[$role]) || in_array($page, ROLE_PAGES[$role], true);
+}
 
 function is_main_admin(): bool
 {
-    return (current_admin()['role'] ?? '') === 'main';
+    return in_array(current_admin()['role'] ?? '', ['main', 'dev'], true);
+}
+
+function is_dev_admin(): bool
+{
+    return (current_admin()['role'] ?? '') === 'dev';
 }
 
 /** Pages only the main admin may open: staff accounts, doctor logins, hospital settings, SMS */
 function require_main(): array
 {
     $a = require_admin();
-    if ($a['role'] !== 'main') {
+    if (!in_array($a['role'], ['main', 'dev'], true)) {
         flash('error', 'Only the main admin can open that page.');
         redirect('index.php');
     }
@@ -621,6 +649,8 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $patient['age'] !== '' ? (int)$patient['age'] : null, $patient['gender'] ?: null,
             $patient['notes'] ?: null, 'booked', $source, client_ip(), date('Y-m-d H:i:s'),
         ]);
+        // the patient (registered on their first visit) and the channelling invoice, in the same transaction
+        attach_appointment_to_frontdesk((int)$pdo->lastInsertId(), $patient, $source === 'admin' ? (int)(current_admin()['id'] ?? 0) ?: null : null);
         if ($old && !cancel_appointment($old, 'patient', "changed to $ref")) {
             throw new RuntimeException("Booking {$old['ref']} changed before it could be cancelled"); // the catch rolls the new one back
         }
@@ -708,6 +738,8 @@ function cancel_appointment(array $a, string $by, string $note = ''): bool
 }
 
 require_once __DIR__ . '/sms.php';
+require_once __DIR__ . '/whatsapp.php';
+require_once __DIR__ . '/frontdesk.php';
 
 /* ---------- doctor login ---------- */
 

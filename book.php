@@ -298,7 +298,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
           <?php if ($p['gender'] !== ''): ?><div><dt><?= e(t('book.gender_short')) ?></dt><dd><?= e($genders[$p['gender']]) ?></dd></div><?php endif; ?>
           <?php if ($p['notes'] !== ''): ?><div><dt><?= e(t('book.note_short')) ?></dt><dd class="facts__note"><?= nl2br(e($p['notes'])) ?></dd></div><?php endif; ?>
         </dl>
-        <?= booking_fees((float)$doc['fee']) ?>
+        <?= booking_fees((float)$doc['fee'], true) ?>
       </section>
       <form class="review__actions" method="post" action="<?= e($formAction) ?>" data-progress>
         <?= csrf_field() ?>
@@ -333,7 +333,7 @@ $genders = ['female' => t('book.female'), 'male' => t('book.male'), 'other' => t
             <div class="facts__number"><dt><?= e(t('book.number')) ?></dt><dd><strong><?= e(t('book.number_n', ['n' => $number])) ?></strong><small><?= e(t('book.about', ['time' => $est])) ?></small></dd></div>
           <?php endif; ?>
         </dl>
-        <?= booking_fees((float)$doc['fee']) ?>
+        <?= booking_fees((float)$doc['fee'], true) ?>
         <a class="book-summary__change" href="<?= e(base_url($step1)) ?>"><?= icon('calendar') ?><?= e(t('book.change_time')) ?></a>
       </aside>
 
