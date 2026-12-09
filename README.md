@@ -1,6 +1,6 @@
-# F Care Hospital, Kelaniya: website and doctor channelling
+# Care Hospital, Kelaniya: website and doctor channelling
 
-A dynamic website for F Care Hospital, Kelaniya. Patients can:
+A dynamic website for Care Hospital, Kelaniya. Patients can:
 
 - browse doctors by specialty
 - see each doctor's weekly timetable and open dates for the next 30 days
@@ -17,23 +17,27 @@ Staff use an **admin panel** at `/admin` to:
 - mark a doctor on leave for a date range, for all sessions or one session; online booking closes for those dates
 - edit specialties, hospital details (phone, address, opening hours, hospital charge, booking window) and staff accounts
 
-The **public website** has a two-row header with large "Channel your doctor" and call buttons, a home page with a photo hero and the live channelling board, an A–Z services panel (medical and general services), a numbers strip, an About section, feature cards (Laboratory, Pharmacy), health tips and news with YouTube videos, a hotline band in the footer, and floating Emergency and Channelling buttons. All of it is edited in the admin panel under **Website**: home page text, photos and numbers; pages (About us, Laboratory, Pharmacy, Facilities, Careers, or new ones); health tips and news; and general services.
+The **public website** has a two-row header with large "Channel your doctor" and call buttons, a home page with a photo hero and the live channelling board, an A–Z services panel (medical and general services), a numbers strip, an About section, feature cards (Laboratory, Cosmetics), health tips and news with YouTube videos, a hotline band in the footer, and floating Emergency and Channelling buttons. All of it is edited in the admin panel under **Website**: home page text, photos and numbers; pages (About us, Laboratory, Cosmetics, Facilities, Careers, or new ones); health tips and news; and general services.
 
 **Doctors and the OPD.** Doctors are either *channelling* doctors (patients book a numbered appointment online) or *walk-in OPD* doctors (no booking: the site shows their duty times). The OPD page shows who is on duty right now and a colour-coded weekly roster (day, evening and night shifts). Night shifts are entered with an end time earlier than the start (for example 9.00 pm to 6.00 am) and run into the next morning. The home page board always shows the OPD doctor on duty and today's specialist clinics.
 
 **Department pages.** Every specialty with doctors gets a page with an introduction, "what we offer", its doctors and their next open session, and contact details (phone, hours, location). Edit them in Admin → Departments.
 
-**Health checks, careers and contact.** Health check packages with prices and a request form; a Careers page with vacancies and an application form that accepts a CV (PDF or Word); and a Contact page with a question/feedback form and an optional embedded Google Map. Every form needs the visitor's consent, is protected against spam, and lands in **Admin → Inbox**, where staff mark messages *new*, *in progress* or *done*, download CVs and export to CSV. If SMS is on, the official number gets a text for each new message.
+**Careers and contact.** A Careers page with vacancies and an application form that accepts a CV (PDF or Word); and a Contact page with a question/feedback form and an optional embedded Google Map. Every form needs the visitor's consent, is protected against spam, and lands in **Admin → Inbox**, where staff mark messages *new*, *in progress* or *done*, download CVs and export to CSV. If SMS is on, the official number gets a text for each new message.
 
-**IHT Academy.** The Institute of Health & Technology (the hospital's training arm) has its own page in the IHT colours: courses by level (diploma, certificate, short course) with duration, intake and fee, an application form, and IHT news. It is also linked from the header, the home page and the footer. Edit it in Admin → IHT Academy.
+**IHT Training.** The Institute of Health & Technology (the hospital's training arm) has its own page in the IHT colours: courses by level (diploma, certificate, short course) with duration, intake and fee, an application form, and IHT news. It is also linked from the header, the home page and the footer. Edit it in Admin → IHT Training.
 
 **Who signs in where.**
 
 | Account | Where | Sees and does |
 |---|---|---|
-| **Main admin** | `/admin` | Everything: all appointments, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
-| **Staff** (front desk) | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
-| **Doctor** | `/portal` | Only their own appointments (new bookings highlighted), their timetable and leave, and their own profile (qualifications, about, photo) |
+| **Development team** | `/admin` | Full access, like the main admin; only a development team account can make another one |
+| **Main admin** | `/admin` | Everything: all appointments, front desk, lab, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
+| **Reception** | `/admin` | Front desk only: Reception, patient profiles, invoices, doctor slips, day totals, appointments, lab orders |
+| **Lab & nurses** | `/admin` | Lab only: lab orders, lab test prices, uploading lab reports |
+| **Staff** | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
+| **Doctor** | `/portal` | Their own appointments, timetable and leave; their name, post, photo, qualifications and FAQ |
+| **Patient** | `/account.php` | Their appointments (date, doctor, token, price), bills (paid and to pay) and lab reports |
 
 The first account, created at `/admin/` on a new site, is the main admin. The main admin adds staff accounts in Admin → Staff accounts, and sets up every doctor's username and password in Admin → **Doctor logins**, which also shows each doctor's upcoming bookings and last sign-in. There is always at least one main admin.
 
@@ -47,19 +51,35 @@ Each **doctor gets their own login** at `/portal`. There they see only their own
 - the hospital's official number gets an alert every time a doctor is channelled or a booking is cancelled; doctors' personal numbers are never used
 - every message is logged with whether it was sent, and there is a "Send a test SMS" button
 
+**Online channelling.** A booking made on the website costs one price, **Rs. 5,000** (Admin → Hospital settings → online channelling price), which covers the consultation and the medicine. It is paid at the reception counter, in cash or by online transfer; there is no video call and no card payment on the website. The confirmation SMS gives the date, doctor, token number and amount.
+
+**Front desk (Admin → Reception).** Type a phone number, name or patient number to bring up a registered patient: details, past visits, invoices and payments, and what they still owe. Every booking (online or at the desk) registers the patient by phone and makes a **channelling invoice** (number `C-yymmdd-001`) with date, token, patient name, age and phone, doctor, booking time and print time. Tick **Loyalty** for 10% off (Admin → Hospital settings) and the invoice updates. Take full or part payments, cash or online, and correct a payment if needed. Invoices print on **A5**. The **doctor slip** (A5) carries patient, doctor and token, with space for the doctor to write medicines and lab tests; the patient brings it back to reception.
+
+**Lab.** Reception or the lab ticks the tests on the patient's profile; that makes a separate **lab invoice** (`L-yymmdd-001`, A5). The lab uploads the report against that invoice, with the referring doctor's name. The report opens for the patient (in My account or Lab reports) **only when the lab invoice is fully paid**. Admin → Day totals shows patients, new patients, channelling and lab billed, cash and online collected, for any date, with a CSV download.
+
+**Patient accounts.** Patients sign in at `/account.php` (or from the band on the home page) with their name and mobile number; a 6-digit code (5 minutes, 5 tries) comes as a **normal SMS** through the SMS gateway in Admin → SMS messages. If you prefer WhatsApp, choose it in Admin → Hospital settings → "Patient sign-in codes go by" and fill in the Meta WhatsApp Cloud API details (access token, phone number ID, an approved *authentication* template); if WhatsApp fails, the code still goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
+
+**Patient reviews.** Admin → Patient reviews holds the quotes for the home page slider "What our patients say" (arrows, dots, a new review every 6 seconds with a Pause button). Add only real reviews, with the patient's permission. A review can be English-only, Sinhala-only or both, and can be linked to a doctor so it also shows on that doctor's page. With no reviews the section is hidden.
+
+**Doctors' own accounts.** A doctor can ask for a login at `/portal/register.php`. The request stays switched off and hidden from the website until the main admin approves it in Admin → Doctor logins (a note appears on the dashboard).
+
 Colours come from the logo: navy blue `#0B2265` and red `#E30613`.
 
 ## Requirements
 
 - PHP 8.1 or newer with `pdo_sqlite` (standard on most cPanel hosting) and `gd`
-- Apache (the included `.htaccess` files protect the database) or any PHP-capable server
+- Apache (the included `.htaccess` files protect the database and `uploads/private/`, which holds CVs and patient lab reports). On any other server (nginx, for example) you must deny `data/` and `uploads/private/` yourself, or the files can be downloaded. nginx example:
+
+```
+location ~ ^/(data|uploads/private)/ { deny all; }
+```
 
 No database server is needed: data is stored in `data/family_care.sqlite`, created automatically on first visit. To use MySQL instead, set `DB_DRIVER` to `mysql` in `includes/config.php`, fill in the connection details and create an empty database. The tables are created for you.
 
 ## Put it online (cPanel)
 
-1. Upload all files to `public_html` (or a sub-folder).
-2. Make sure `data/` and `uploads/doctors/` are writable by PHP (permissions 755 or 775).
+1. Upload the website files to `public_html` (or a sub-folder). Do **not** upload `tests/`, `tools/`, `docs/` or `.github/`: they are for development and checks only. (If `tests/`, `tools/` or `docs/` are uploaded by mistake they are still blocked: each has a deny-all `.htaccess`, and every test and tool script answers 404 unless run from the command line. `.github/` holds no PHP.)
+2. Make sure `data/`, `uploads/doctors/`, `uploads/site/` and `uploads/private/` are writable by PHP (permissions 755 or 775).
 3. Open `https://your-domain/admin/` and create the **main admin** account. That setup page only works once.
 4. In **Hospital settings**, replace the placeholder phone numbers, email, address and Google Maps link.
 5. In **SMS messages**, choose the provider, enter the API details and sender ID from your SMS account, and the hospital's official number. Press "Send a test SMS".
@@ -73,13 +93,57 @@ php -S localhost:8080
 
 Then open http://localhost:8080, http://localhost:8080/admin and http://localhost:8080/portal.
 
+## The redesign, two languages and photos
+
+The public site was redesigned in phase 1: a white and royal-blue look, red used only for channelling and emergency actions, a mobile-first layout with a phone and tablet bottom bar (a red "Emergency call" button, shown only once an emergency number is entered in Admin → Hospital settings, and an outlined "Channel a doctor" button; on wider screens the header carries both instead), and a home page built around the live channelling board. The admin panel and doctor portal keep their own look and are always in English.
+
+**Two languages.** Every public page is in English and Sinhala. The language switch in the header (`?lang=si` or `?lang=en`) remembers the visitor's choice in a cookie. English text lives in `includes/lang/en.php` (the list of keys); Sinhala is in `includes/lang/si.php`; anything missing in Sinhala falls back to English. SMS messages are always English.
+
+**Admin → Settings → Translations.** The main admin reviews the Sinhala wording here: search for a text, edit the Sinhala, and mark it reviewed (or filter to what is not yet reviewed). Edits are saved in the database and override `si.php` without a code change. Keep every `{placeholder}` (for example `{ref}` or `{n}`) exactly as in English, because the site fills those in; a translation that drops or renames one is rejected. Specialty names in Sinhala are edited in Admin → Specialties.
+
+**Photos.** There is no stock photography in the code. Add real photos through the admin panel: the home page and About photos in Admin → Website → Home page (with alternative text), a doctor's photo in Admin → Doctors (or by the doctor in the portal profile). Uploads are checked as real images and kept in `uploads/` (not in git). Until a photo is added the site shows a cartoon picture (see Doctor pictures).
+
+**Doctor pictures.** A doctor without a photo shows a cartoon picture: male, female or white coat. Staff choose it in Admin → Doctors & sessions → the doctor, and the doctor can choose it in Portal → My profile. Everyone starts on the white coat; no gender is ever guessed from a name. An uploaded photo always replaces the cartoon.
+
+**More patient pages.**
+
+- **Lab reports** (`reports.php`): staff upload a report in Admin → Lab reports; the patient gets a report number and downloads the file with that number and their phone number.
+- **Health checks** (`health-checks.php`): packages are managed in Admin → Health checks; the page says "coming soon" until any are added.
+- **Change date** in My booking (`booking.php`): a patient moves a booking to another date; the new booking is made and the old one cancelled together.
+- **Call me back**: a strip above the footer on public pages; the number lands in Admin → Inbox as a "Call back" and, if SMS is on, the official number gets a text.
+
+**Photos & videos.** Admin → Photos & videos lets staff add three kinds of item, which appear on the Photos & videos page (and the home page when "On the home page" is ticked): a photo, a video file, or a YouTube or Facebook link. Links are accepted only from youtube.com, youtu.be, m.youtube.com, facebook.com (also m.facebook.com and web.facebook.com, and the share links its Share button copies) and fb.watch. A video file is limited to the lower of 25 MB and the server's `upload_max_filesize` (the form shows the actual limit), and needs a poster picture. A YouTube tile's thumbnail image loads from `i.ytimg.com` when the page opens; the YouTube player itself loads only when someone taps the tile. Photos, posters and uploaded video files are kept in `uploads/site/` (not in git), so back that folder up too.
+
+## Checks
+
+Every push runs these in GitHub Actions (job `checks` in `.github/workflows/preview.yml`); the preview is only published when they all pass. To run them yourself (PHP 8.1+ with pdo_sqlite, gd, curl and mbstring):
+
+```bash
+php tests/run.php                 # unit and HTTP tests, each file on its own temporary database; includes the preview build
+                                  # and the database upgrade from every earlier version (1 to 7)
+php tools/check-pages.php         # every page in English and Sinhala, admin and portal: status, PHP warnings,
+                                  # missing translations, broken links, images without alt, English left on Sinhala pages
+```
+
+The browser sweeps need Node, Playwright with its Chromium (`npm install --no-save playwright && npx playwright install chromium` in `tools/`, or a global install) and axe-core (`cd tools && npm install`):
+
+```bash
+node tools/ui-check.js                          # 320 to 1440 px: sideways scrolling, axe (WCAG 2.2 AA), 44 px tap
+                                                # targets, focus ring, menu, no-JavaScript booking; screenshots in tools/out/
+node tools/interaction-audit.js --fresh --axe   # every link, button and form, page by page, with and without JavaScript
+```
+
+Each sweep builds its own fresh sample site on a temporary database (the real `data/` database is never touched) and exits with code 1 and one line per problem. Node is only used for these checks; the website itself needs only PHP.
+
 ## Online preview (github.io)
 
-`tools/build-preview.php` builds a read-only copy of the whole site (public pages, admin panel and doctor portal) with sample data, as plain HTML. Nothing typed into the preview is saved. The GitHub Actions workflow `.github/workflows/preview.yml` publishes it to GitHub Pages on every push and once a day.
+`tools/build-preview.php` builds a read-only copy of the whole site (public pages, admin panel and doctor portal) with sample data, as plain HTML. The public pages are built in both languages: English at the root (`index.html`) and Sinhala under `si/` (`si/index.html`); the language switch jumps between the two, and the admin panel and doctor portal exist only in English. Nothing typed into the preview is saved. The GitHub Actions workflow `.github/workflows/preview.yml` publishes it to GitHub Pages on every push and once a day.
 
 One-time setup: on GitHub open the repository's **Settings → Pages**, and under "Build and deployment" set **Source** to **GitHub Actions**. On a free GitHub account the repository must be public for Pages to work. The preview address will be `https://<github-username>.github.io/<repository-name>/`.
 
-To build it yourself: `php tools/build-preview.php _site`, then open `_site/index.html`.
+The same preview is also on Cloudflare Pages at <https://fcare-hospital.pages.dev>; how it updates, and the steps to put the real site behind Cloudflare once a domain and PHP hosting are bought, are in [docs/deploy/cloudflare.md](docs/deploy/cloudflare.md).
+
+To build it yourself: `php tools/build-preview.php _site`, then open `_site/index.html` (or `_site/si/index.html`). `tests/preview_test.php` builds it and checks that no `.php` link or build-server address is left and that the Sinhala pages stay inside `si/`.
 
 ## How appointment numbers work
 
@@ -104,17 +168,28 @@ Online booking closes 30 minutes before a session starts (change this in setting
 index.php, doctors.php, doctor.php, timetable.php   public pages
 services.php, page.php, news.php, post.php          services, information pages, health tips
 opd.php, specialty.php                              OPD duty roster, department pages
-health-checks.php, careers.php, contact.php         forms that go to Admin → Inbox
-academy.php                                         IHT Academy courses and applications
+careers.php, contact.php                             forms that go to Admin → Inbox
+callback.php                                        the call-me-back strip (saves to Admin → Inbox)
+reports.php                                         patients download lab reports
+health-checks.php                                   health check packages
+academy.php                                         IHT Training courses and applications
 book.php, booking.php, check.php                    booking, confirmation, check/cancel
+account.php                                         patient account: WhatsApp code sign-in, appointments, bills, reports
+admin/reception.php, patient.php, invoice.php,      front desk: lookup, patient profile, invoices (A5),
+admin/slip.php, day.php                               doctor slip (A5), day totals
+admin/lab_orders.php, lab_tests.php                 lab invoices and test prices
+includes/frontdesk.php, includes/whatsapp.php       patients, invoices, payments, lab gate; WhatsApp Cloud API
 admin/                                              admin panel
 portal/                                             doctor login area
 tools/build-preview.php                             builds the github.io preview
+tools/check-pages.php, tools/ui-check.js,           quality sweeps (see Checks); tools/package.json is for
+tools/interaction-audit.js                            these only (axe-core), never needed on the server
+tests/                                              tests: php tests/run.php
 includes/                                           config, database, shared functions and templates
 assets/                                             CSS, JS, logo
 data/                                               SQLite database (not in git)
 uploads/doctors/, uploads/site/                     doctor and website photos (not in git)
-uploads/private/                                    CVs sent through Careers: blocked from the web, staff download them in the Inbox
+uploads/private/                                    CVs sent through Careers and patient lab reports: blocked from the web, staff download CVs in the Inbox
 ```
 
 ## Back-ups

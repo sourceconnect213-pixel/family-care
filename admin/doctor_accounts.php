@@ -18,6 +18,23 @@ if (is_post()) {
         exit;
     }
 
+    // A doctor's own account request: approve (login on, shown on the website) or turn it down (deleted)
+    if ($action === 'approve' || $action === 'reject') {
+        $rid = (int)($_POST['doctor_id'] ?? 0);
+        $req = $pdo->prepare('SELECT * FROM doctors WHERE id = ? AND pending = 1');
+        $req->execute([$rid]);
+        if ($r = $req->fetch()) {
+            if ($action === 'approve') {
+                $pdo->prepare('UPDATE doctors SET pending = 0, login_enabled = 1, active = ? WHERE id = ?')->execute([!empty($_POST['show']) ? 1 : 0, $rid]);
+                flash('success', $r['name'] . ' can sign in now.' . (!empty($_POST['show']) ? ' Their page is on the website: add sessions and fees in Doctors.' : ' Their page stays hidden until you turn it on in Doctors.'));
+            } else {
+                $pdo->prepare('DELETE FROM doctors WHERE id = ? AND pending = 1')->execute([$rid]);
+                flash('success', 'Request from ' . $r['name'] . ' turned down and removed.');
+            }
+        }
+        redirect('doctor_accounts.php');
+    }
+
     $id = (int)($_POST['doctor_id'] ?? 0);
     $doc = get_doctor($id, false);
     if ($doc) {
@@ -35,6 +52,8 @@ $doctors = $pdo->query("SELECT d.*, s.name AS specialty,
         (SELECT COUNT(*) FROM appointments a WHERE a.doctor_id = d.id AND a.appt_date >= '$today' AND a.status <> 'cancelled') AS upcoming,
         (SELECT COUNT(*) FROM appointments a WHERE a.doctor_id = d.id AND a.appt_date >= '$today' AND a.status <> 'cancelled' AND a.seen_by_doctor = 0) AS unseen
     FROM doctors d LEFT JOIN specialties s ON s.id = d.specialty_id ORDER BY d.active DESC, s.sort_order, d.name")->fetchAll();
+$requests = array_values(array_filter($doctors, fn($d) => (int)$d['pending'] === 1));
+$doctors = array_values(array_filter($doctors, fn($d) => (int)$d['pending'] !== 1));
 $withLogin = count(array_filter($doctors, fn($d) => $d['login_enabled']));
 $waiting = count(array_filter($doctors, fn($d) => $d['active'] && (!$d['login_enabled'] || !$d['password_hash'])));
 
@@ -53,18 +72,39 @@ admin_header('Doctor logins', 'doctor_logins');
   <?php endif; ?>
 </section>
 
+<?php if ($requests): ?>
+<section class="panel" id="requests">
+  <h2>Login requests from doctors (<?= count($requests) ?>)</h2>
+  <p class="muted">These doctors asked for a portal login themselves. They cannot sign in and are not on the website until you approve them.</p>
+  <ul class="plain-list">
+  <?php foreach ($requests as $r): ?>
+    <li>
+      <strong><?= e($r['name']) ?></strong><?= $r['title'] ? ', ' . e($r['title']) : '' ?>
+      <br><small class="muted"><?= e($r['specialty'] ?? 'No specialty') ?> · <?= e((string)$r['phone']) ?> · username <?= e((string)$r['username']) ?><?= $r['qualifications'] ? ' · ' . e($r['qualifications']) : '' ?> · asked <?= e(time_ago($r['created_at'])) ?></small>
+      <form method="post" class="login-row">
+        <?= csrf_field() ?><input type="hidden" name="doctor_id" value="<?= (int)$r['id'] ?>">
+        <label class="check"><input type="checkbox" name="show" value="1"> Show on the website now</label>
+        <button class="btn btn--navy btn--small" type="submit" name="action" value="approve">Approve</button>
+        <button class="btn btn--small" type="submit" name="action" value="reject" onclick="return confirm('Turn down and delete this request?')">Turn down</button>
+      </form>
+    </li>
+  <?php endforeach; ?>
+  </ul>
+</section>
+<?php endif; ?>
+
 <section class="panel">
   <div class="table-scroll">
-  <table class="table table--form">
+  <table class="table table--stack table--form">
     <thead><tr><th>Doctor</th><th>Upcoming bookings</th><th>Last sign-in</th><th>Login</th></tr></thead>
     <tbody>
     <?php foreach ($doctors as $d): ?>
       <tr id="doc-<?= (int)$d['id'] ?>" class="<?= $d['active'] ? '' : 'is-muted' ?>">
-        <td>
+        <td data-label="Doctor">
           <strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong>
           <br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?><?= $d['booking_mode'] === 'walkin' ? ', walk-in OPD' : '' ?><?= $d['active'] ? '' : ', hidden from website' ?></small>
         </td>
-        <td>
+        <td data-label="Upcoming bookings">
           <?php if ($d['booking_mode'] === 'walkin'): ?>
             <span class="muted">Walk-in, no bookings</span>
           <?php else: ?>
@@ -72,7 +112,7 @@ admin_header('Doctor logins', 'doctor_logins');
             <?php if ($d['unseen']): ?><br><small class="muted"><?= (int)$d['unseen'] ?> not yet seen by the doctor</small><?php endif; ?>
           <?php endif; ?>
         </td>
-        <td class="nowrap">
+        <td data-label="Last sign-in" class="nowrap">
           <?= $d['login_enabled'] ? e(time_ago($d['last_login_at'])) : '<span class="muted">No login</span>' ?>
           <?php if ($d['login_enabled'] && $d['must_change_password']): ?><br><small class="muted">Hasn't chosen own password yet</small><?php endif; ?>
           <form method="post" onsubmit="return confirm('Make a new temporary password for <?= e(addslashes($d['name'])) ?>? Their old password stops working.')">
@@ -80,7 +120,7 @@ admin_header('Doctor logins', 'doctor_logins');
             <button class="linkbtn" type="submit"><?= $d['password_hash'] ? 'New temporary password' : 'Create login slip' ?></button>
           </form>
         </td>
-        <td>
+        <td data-label="Login">
           <form method="post" class="login-row">
             <?= csrf_field() ?><input type="hidden" name="doctor_id" value="<?= (int)$d['id'] ?>">
             <label><span class="sr-only">Username for <?= e($d['name']) ?></span>

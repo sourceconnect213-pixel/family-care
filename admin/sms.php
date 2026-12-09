@@ -49,7 +49,7 @@ admin_header('SMS messages', 'sms');
     <li><strong>The hospital's official number</strong> gets a message each time a doctor is channelled or a booking is cancelled. Doctors' personal numbers are never used: doctors see their bookings in the doctor portal.</li>
     <li>Every message is sent under the hospital's registered sender ID, so patients see it come from the hospital.</li>
   </ul>
-  <form method="post" class="grid-form">
+  <form method="post" class="grid-form form--sticky">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="save">
     <label>SMS provider
@@ -63,7 +63,7 @@ admin_header('SMS messages', 'sms');
     <label class="span-2">Hospital's official number <span class="secret-note">(gets the channelling alerts)</span><input name="official_number" type="tel" value="<?= e(setting('official_number')) ?>" placeholder="0771234567"></label>
     <label class="check"><input type="checkbox" name="sms_to_patient" value="1"<?= setting('sms_to_patient') === '1' ? ' checked' : '' ?>> Text the patient</label>
     <label class="check"><input type="checkbox" name="sms_to_official" value="1"<?= setting('sms_to_official') === '1' ? ' checked' : '' ?>> Text the official number</label>
-    <label class="check span-2"><input type="checkbox" name="notify_enquiries" value="1"<?= setting('notify_enquiries') === '1' ? ' checked' : '' ?>> Also text the official number about new website messages (contact, health checks, job and course applications)</label>
+    <label class="check span-2"><input type="checkbox" name="notify_enquiries" value="1"<?= setting('notify_enquiries') === '1' ? ' checked' : '' ?>> Also text the official number about new website messages (contact, job and course applications)</label>
     <div class="span-4 row-gap"><button class="btn btn--red" type="submit">Save SMS settings</button></div>
   </form>
   <form method="post" style="margin-top:12px">
@@ -77,17 +77,17 @@ admin_header('SMS messages', 'sms');
   <?php if (!$log): ?>
     <p class="muted">No messages yet. Messages appear here once SMS is switched on and patients book.</p>
   <?php else: ?>
-  <div class="table-scroll">
-  <table class="table">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="SMS messages sent">
+  <table class="table table--stack">
     <thead><tr><th>Time</th><th>To</th><th>Type</th><th>Message</th><th>Result</th></tr></thead>
     <tbody>
     <?php foreach ($log as $m): ?>
       <tr>
-        <td class="nowrap"><?= e(fmt_date($m['created_at'], 'j M, g.i a')) ?></td>
-        <td><?= e($m['recipient']) ?></td>
-        <td><?= e($kinds[$m['kind']] ?? $m['kind']) ?></td>
-        <td><small><?= e($m['message']) ?></small></td>
-        <td><?= $m['status'] === 'sent' ? '<span class="badge badge--completed">Sent</span>' : '<span class="badge badge--cancelled" title="' . e($m['response']) . '">Failed</span><br><small class="muted">' . e(mb_substr((string)$m['response'], 0, 80)) . '</small>' ?></td>
+        <td data-label="Time" class="nowrap"><?= e(fmt_date($m['created_at'], 'j M, g.i a')) ?></td>
+        <td data-label="To"><?= e($m['recipient']) ?></td>
+        <td data-label="Type"><?= e($kinds[$m['kind']] ?? $m['kind']) ?></td>
+        <td data-label="Message"><small><?= e($m['message']) ?></small></td>
+        <td data-label="Result"><?= $m['status'] === 'sent' ? '<span class="badge badge--completed">Sent</span>' : '<span class="badge badge--cancelled" title="' . e($m['response']) . '">Failed</span><br><small class="muted">' . e(mb_substr((string)$m['response'], 0, 80)) . '</small>' ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

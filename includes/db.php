@@ -34,6 +34,22 @@ function db_is_sqlite(): bool
     return DB_DRIVER !== 'mysql';
 }
 
+/**
+ * True when the active database is a throwaway SQLite file inside the system temp directory (tests/run.php,
+ * tools/check-pages.php and tools/build-preview.php use one). The live site's database never is, so test-only
+ * behaviour (a fixed clock, sample data) can never reach it.
+ */
+function db_is_scratch(): bool
+{
+    $inTemp = function (string $path): bool {
+        $dir = $path === '' ? false : realpath(dirname($path));
+        $tmp = realpath(sys_get_temp_dir());
+        return $dir !== false && $tmp !== false && ($dir === $tmp || str_starts_with($dir, $tmp . DIRECTORY_SEPARATOR));
+    };
+    // Both the database this process opened and the FC_DB_PATH it would pass on must be scratch files
+    return db_is_sqlite() && $inTemp(DB_SQLITE_PATH) && $inTemp((string)getenv('FC_DB_PATH'));
+}
+
 function db_migrate(PDO $pdo): void
 {
     $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
@@ -54,6 +70,16 @@ function db_migrate(PDO $pdo): void
     if ($version < 5) db_migrate_v5($pdo);
     if ($version < 6) db_migrate_v6($pdo);
     if ($version < 7) db_migrate_v7($pdo);
+    if ($version < 8) db_migrate_v8($pdo);
+    if ($version < 9) db_migrate_v9($pdo);
+    if ($version < 10) db_migrate_v10($pdo);
+    if ($version < 11) db_migrate_v11($pdo);
+    if ($version < 12) db_migrate_v12($pdo);
+    if ($version < 13) db_migrate_v13($pdo);
+    if ($version < 14) db_migrate_v14($pdo);
+    if ($version < 15) db_migrate_v15($pdo);
+    if ($version < 16) db_migrate_v16($pdo);
+    if ($version < 17) db_migrate_v17($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -188,14 +214,14 @@ function db_migrate_v2(PDO $pdo, string $auto, string $text, string $long, strin
 function db_seed(PDO $pdo): void
 {
     $settings = [
-        'hospital_name'      => 'F Care Hospital',
+        'hospital_name'      => 'Care Hospital',
         'hospital_town'      => 'Kelaniya',
         'tagline'            => 'Channel your doctor without the queue.',
-        'phone'              => '+94 11 000 0000',
-        'emergency_phone'    => '+94 11 000 0000',
-        'email'              => 'info@fcarehospital.lk',
-        'address'            => 'Kandy Road, Kelaniya, Sri Lanka',
-        'opening_hours'      => "OPD: open daily, 7.00 am – 10.00 pm\nPharmacy & laboratory: 24 hours",
+        'phone'              => '',
+        'emergency_phone'    => '',
+        'email'              => '',
+        'address'            => '',
+        'opening_hours'      => "OPD: open 24 hours, every day\nLaboratory: 24 hours",
         'hospital_fee'       => '600',
         'booking_days_ahead' => '30',
         'close_before_min'   => '30',
@@ -279,22 +305,22 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
     $now = date('Y-m-d H:i:s');
     $note = "\n\n(Sample text. Edit this page in Admin → Website pages.)";
     $pages = [
-        ['about', 'About us', 'A family hospital in Kelaniya, with specialist channelling, a 24-hour pharmacy and laboratory under one roof.',
-            "F Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, pharmacists and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
+        ['about', 'About us', 'A family hospital in Kelaniya, with specialist channelling, a cosmetics section and a 24-hour laboratory under one roof.',
+            "Care Hospital looks after families in Kelaniya and the surrounding area. Specialist doctors channel here every day, and our nurses, cosmetics team and laboratory staff work together so you can be seen, tested and treated in one visit.\n\nWe keep our waiting times short with numbered appointments you can book online, and we keep our charges clear: you see the doctor's fee and the hospital charge before you book.$note"],
         ['laboratory', 'Laboratory', 'Blood tests, urine tests and more, with reports the same day for most tests.',
             "Our laboratory runs routine and special tests, including full blood count, blood sugar, lipid profile, liver and kidney function, thyroid tests and urine analysis.\n\nMost reports are ready the same day. Ask at the counter about fasting before your test.$note"],
-        ['pharmacy', 'Pharmacy', 'A 24-hour pharmacy for prescriptions from our doctors and others.',
-            "Our pharmacy is open 24 hours. Bring your prescription from any doctor. Our pharmacists can explain how and when to take your medicines.$note"],
+        ['cosmetics', 'Cosmetics', 'Skin care, hair care and beauty products, with friendly advice.',
+            "Our cosmetics section has skin care, hair care and beauty products. Our team can help you choose what suits you.$note"],
         ['facilities', 'Facilities', 'Consultation rooms, emergency care, scanning, X-ray and parking.',
-            "Air-conditioned consultation rooms, an emergency treatment unit, X-ray and ultrasound scanning, ECG, a wound dressing room, a pharmacy and a laboratory, with parking for patients.$note"],
+            "Air-conditioned consultation rooms, an emergency treatment unit, X-ray and ultrasound scanning, ECG, a wound dressing room, a cosmetics section and a laboratory, with parking for patients.$note"],
         ['careers', 'Careers', 'Join our team of doctors, nurses and staff.',
-            "We are always glad to hear from caring doctors, nurses, pharmacists and support staff. Send your CV to the email address on our contact page.$note"],
+            "We are always glad to hear from caring doctors, nurses, cosmetics staff and support staff. Send your CV through the form on this page.$note"],
     ];
     $st = $pdo->prepare('INSERT INTO pages (slug, title, summary, body, in_top_menu, sort_order, published, updated_at) VALUES (?,?,?,?,1,?,1,?)');
     foreach ($pages as $i => $pg) $st->execute([$pg[0], $pg[1], $pg[2], $pg[3], $i, $now]);
 
     $services = [
-        ['24-hour pharmacy', 'Prescriptions filled day and night.'],
+        ['Cosmetics', 'Skin care, hair care and beauty products.'],
         ['Laboratory', 'Blood and urine tests, most reports the same day.'],
         ['Emergency treatment unit', 'Open 24 hours for accidents and urgent illness.'],
         ['X-ray', 'Digital X-ray with quick reports.'],
@@ -304,7 +330,6 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
         ['Home sample collection', 'We collect blood samples at your home.'],
         ['Vaccination', 'Child and adult vaccines.'],
         ['Wound dressing', 'Dressings and minor procedures.'],
-        ['Health check packages', 'Full body, diabetes and heart checks.'],
     ];
     $st = $pdo->prepare('INSERT INTO services (name, description, sort_order) VALUES (?,?,?)');
     foreach ($services as $i => $sv) $st->execute([$sv[0], $sv[1], $i]);
@@ -327,7 +352,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
         'whatsapp'     => '',
         'stat1_value'  => '15+',  'stat1_label' => 'Years caring for Kelaniya',
         'stat2_value'  => '{doctors}', 'stat2_label' => 'Specialist doctors',
-        'stat3_value'  => '24/7', 'stat3_label' => 'Emergency care and pharmacy',
+        'stat3_value'  => '24/7', 'stat3_label' => 'Emergency care',
         'stat4_value'  => '{specialties}', 'stat4_label' => 'Specialties',
     ] as $k => $v) $st->execute([$k, $v]);
 
@@ -336,7 +361,7 @@ function db_migrate_v3(PDO $pdo, string $auto, string $text, string $long, strin
 
 /**
  * Version 4: the hospital's real doctors, OPD duty roster (walk-in, overnight shifts),
- * department pages, health check packages, careers, IHT Academy courses and an enquiries inbox.
+ * department pages, careers, IHT Academy courses and an enquiries inbox.
  */
 function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, string $engine): void
 {
@@ -450,14 +475,6 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
         }
     }
 
-    /* ---- health check packages (sample prices: edit in admin) ---- */
-    $st = $pdo->prepare('INSERT INTO packages (name, price, tests, note, sort_order) VALUES (?,?,?,?,?)');
-    foreach ([
-        ['Basic health check', 4500, "Full blood count\nFasting blood sugar\nLipid profile\nUrine full report\nDoctor's consultation", 'Come fasting for 10–12 hours.'],
-        ['Diabetes check', 6500, "Fasting blood sugar\nHbA1c\nLipid profile\nSerum creatinine\nUrine microalbumin\nDoctor's consultation", 'Come fasting for 10–12 hours.'],
-        ['Full body check', 14500, "Full blood count, ESR\nFasting blood sugar, HbA1c\nLipid profile\nLiver and kidney function\nThyroid (TSH)\nUrine full report\nECG\nUltrasound scan of the abdomen\nDoctor's consultation", 'Come fasting for 10–12 hours. Takes about 3 hours.'],
-    ] as $i => $pk) $st->execute([$pk[0], $pk[1], $pk[2], $pk[3] . "\n(Sample package and price: edit in Admin → Health checks.)", $i]);
-
     /* ---- IHT Academy courses (samples: edit in admin) ---- */
     $st = $pdo->prepare('INSERT INTO courses (title, level, duration, intake, fee, requirements, description, sort_order) VALUES (?,?,?,?,?,?,?,?)');
     foreach ([
@@ -465,8 +482,6 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
             "Classroom learning with hands-on training in our wards, OPD and emergency unit, taught by our doctors and senior nurses."],
         ['Certificate in Caregiving', 'Certificate', '6 months', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. O/L',
             "Learn to care for elders, children and patients at home and in hospital: hygiene, feeding, mobility, vital signs and first aid."],
-        ['Pharmacy Assistant Certificate', 'Certificate', '6 months', 'Next intake: to be announced', 'Ask for fees', 'G.C.E. O/L with Science and Maths',
-            "Medicines, prescriptions, dispensing and stock keeping, with practice in our 24-hour pharmacy."],
         ['First Aid & Basic Life Support', 'Short course', '2 days', 'Monthly', 'Ask for fees', 'Open to everyone',
             "CPR, choking, bleeding, burns and fractures. Ideal for schools, offices and families."],
     ] as $i => $c) $st->execute([$c[0], $c[1], $c[2], $c[3], $c[4], $c[5], $c[6] . "\n\n(Sample course: edit or delete it in Admin → IHT Academy courses.)", $i]);
@@ -477,7 +492,7 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
         'academy_name'       => 'Institute of Health & Technology',
         'academy_short'      => 'IHT',
         'academy_tagline'    => 'Where health care professionals equip',
-        'academy_intro'      => 'The Institute of Health & Technology is the training arm of F Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and pharmacists.',
+        'academy_intro'      => 'The Institute of Health & Technology is the training arm of Care Hospital, Kelaniya. Our students learn in classrooms and on the hospital floor, alongside working doctors, nurses and cosmetics staff.',
         'academy_highlights' => "Hands-on training inside a working hospital\nTaught by practising doctors and nurses\nSmall classes and personal guidance\nCertificates recognised by employers",
         'academy_phone'      => '',
         'academy_email'      => '',
@@ -486,7 +501,7 @@ function db_migrate_v4(PDO $pdo, string $auto, string $text, string $long, strin
 
     // Defaults that no longer match the real OPD (only changed if nobody edited them)
     $pdo->prepare("UPDATE settings SET svalue = ? WHERE skey = 'opening_hours' AND svalue = ?")
-        ->execute(["OPD: open 24 hours, every day\nPharmacy & laboratory: 24 hours", "OPD: open daily, 7.00 am – 10.00 pm\nPharmacy & laboratory: 24 hours"]);
+        ->execute(["OPD: open 24 hours, every day\nLaboratory: 24 hours", "OPD: open daily, 7.00 am – 10.00 pm\nLaboratory: 24 hours"]);
     $pdo->exec("UPDATE settings SET svalue = 'Doctors' WHERE skey = 'stat2_label' AND svalue = 'Specialist doctors'");
 
     $pdo->exec("UPDATE settings SET svalue = '4' WHERE skey = 'schema_version'");
@@ -507,13 +522,41 @@ function db_migrate_v5(PDO $pdo): void
     $pdo->exec("UPDATE settings SET svalue = '5' WHERE skey = 'schema_version'");
 }
 
+/** Does $table have the column $column? (SQLite and MySQL) */
+function db_has_column(PDO $pdo, string $table, string $column): bool
+{
+    if (db_is_sqlite()) {
+        foreach ($pdo->query('PRAGMA table_info(' . $pdo->quote($table) . ')') as $c) if (strcasecmp($c['name'], $column) === 0) return true;
+        return false;
+    }
+    $st = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+    $st->execute([$table, $column]);
+    return (bool)$st->fetchColumn();
+}
+
+/**
+ * ALTER TABLE … ADD COLUMN, skipped when the column is already there. Migrations from v6 on use it, so a run that
+ * was interrupted after an ALTER (or two requests upgrading at once) finishes on the next request instead of
+ * failing on "duplicate column" forever.
+ */
+function db_add_column(PDO $pdo, string $table, string $column, string $type): void
+{
+    if (db_has_column($pdo, $table, $column)) return;
+    try {
+        $pdo->exec("ALTER TABLE $table ADD COLUMN $column $type");
+    } catch (PDOException $e) {
+        if (!db_has_column($pdo, $table, $column)) throw $e; // another request added it in the meantime: fine
+    }
+}
+
 /** Version 6: a main admin (full control) and staff accounts (day-to-day work); last sign-in times */
 function db_migrate_v6(PDO $pdo): void
 {
-    $pdo->exec("ALTER TABLE admins ADD COLUMN role VARCHAR(10) NOT NULL DEFAULT 'staff'");
-    $pdo->exec("UPDATE admins SET role = 'main'"); // everyone who already had an account keeps full access
-    $pdo->exec('ALTER TABLE admins ADD COLUMN last_login_at VARCHAR(19)');
-    $pdo->exec('ALTER TABLE doctors ADD COLUMN last_login_at VARCHAR(19)');
+    db_add_column($pdo, 'admins', 'role', "VARCHAR(10) NOT NULL DEFAULT 'staff'");
+    // everyone who already had an account keeps full access (also when an earlier, interrupted run added the column)
+    if (!$pdo->query("SELECT 1 FROM admins WHERE role = 'main' LIMIT 1")->fetchColumn()) $pdo->exec("UPDATE admins SET role = 'main'");
+    db_add_column($pdo, 'admins', 'last_login_at', 'VARCHAR(19)');
+    db_add_column($pdo, 'doctors', 'last_login_at', 'VARCHAR(19)');
     $pdo->exec("UPDATE settings SET svalue = '6' WHERE skey = 'schema_version'");
 }
 
@@ -523,12 +566,287 @@ function db_migrate_v6(PDO $pdo): void
  */
 function db_migrate_v7(PDO $pdo): void
 {
-    $pdo->exec('ALTER TABLE doctors ADD COLUMN must_change_password INT NOT NULL DEFAULT 0');
+    db_add_column($pdo, 'doctors', 'must_change_password', 'INT NOT NULL DEFAULT 0');
     $st = $pdo->prepare('UPDATE doctors SET username = ? WHERE id = ?');
     foreach ($pdo->query("SELECT id, name FROM doctors WHERE username IS NULL OR username = '' ORDER BY id")->fetchAll() as $d) {
         $st->execute([suggest_doctor_username($d['name'], (int)$d['id']), $d['id']]);
     }
     $pdo->exec("UPDATE settings SET svalue = '7' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 8 (public site redesign): a table for Sinhala interface text, a Sinhala name for each specialty,
+ * and screen-reader descriptions for the two home page photos. Purely additive.
+ */
+function db_migrate_v8(PDO $pdo): void
+{
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS translations (
+        tkey VARCHAR(100) PRIMARY KEY,
+        si TEXT NULL,
+        reviewed INT NOT NULL DEFAULT 0,
+        updated_at VARCHAR(19)
+    )$engine");
+    db_add_column($pdo, 'specialties', 'name_si', 'VARCHAR(255)');
+    // Sinhala names for the four named specialties, only where none is set (the main admin can change them in Departments)
+    $fill = $pdo->prepare("UPDATE specialties SET name_si = ? WHERE name = ? AND (name_si IS NULL OR name_si = '')");
+    foreach ([
+        'OPD' => 'OPD',
+        'Ultrasound Scan' => 'අල්ට්‍රා සවුන්ඩ් ස්කෑන්',
+        'Obstetrician & Gynaecologist' => 'ප්‍රසව හා නාරිවේද',
+        'Dental Surgeon' => 'දන්ත ශල්‍ය',
+    ] as $en => $si) $fill->execute([$si, $en]);
+    $has = $pdo->prepare('SELECT 1 FROM settings WHERE skey = ?');
+    $add = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?, '')");
+    foreach (['hero_image_alt', 'about_image_alt'] as $k) {
+        $has->execute([$k]);
+        if (!$has->fetchColumn()) $add->execute([$k]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '8' WHERE skey = 'schema_version'");
+}
+
+/** Version 9: the hospital is called "Care Hospital" (the SMS sender ID stays as stored) */
+function db_migrate_v9(PDO $pdo): void
+{
+    // longest form first, so "F Care Hospital" never becomes "Care Hospital Hospital"
+    $tables = ['pages' => ['title', 'summary', 'body'], 'posts' => ['title', 'summary', 'body'], 'courses' => ['description'], 'specialties' => ['description', 'intro']];
+    foreach ([['F Care Hospital', 'Care Hospital'], ['F Care', 'Care Hospital']] as [$old, $new]) {
+        $pdo->prepare('UPDATE settings SET svalue = REPLACE(svalue, ?, ?) WHERE skey <> ?')->execute([$old, $new, 'sms_sender_id']);
+        foreach ($tables as $table => $cols) {
+            foreach ($cols as $col) $pdo->prepare("UPDATE $table SET $col = REPLACE($col, ?, ?)")->execute([$old, $new]);
+        }
+        $pdo->prepare('UPDATE translations SET si = REPLACE(si, ?, ?)')->execute([$old, $new]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '9' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 10: photos and videos the hospital adds (Admin → Photos & videos; gallery.php and the home band).
+ * file: the photo, or the uploaded video; poster: an uploaded video's poster photo; url and video_id: a video link.
+ */
+function db_migrate_v10(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS media (
+        id $auto,
+        kind VARCHAR(12) NOT NULL CHECK (kind IN ('photo', 'video_file', 'video_link')),
+        title VARCHAR(255) NOT NULL DEFAULT '',
+        caption TEXT NULL,
+        file VARCHAR(64) NULL,
+        poster VARCHAR(64) NULL,
+        url VARCHAR(255) NULL,
+        video_id VARCHAR(64) NULL,
+        on_home INT NOT NULL DEFAULT 0,
+        published INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0,
+        created_at VARCHAR(19)
+    )$engine");
+    $pdo->exec("UPDATE settings SET svalue = '10' WHERE skey = 'schema_version'");
+}
+
+/** Version 11: the cartoon picture a doctor without a photo shows (male, female or coat; no gender is guessed) */
+function db_migrate_v11(PDO $pdo): void
+{
+    db_add_column($pdo, 'doctors', 'avatar', "VARCHAR(8) NOT NULL DEFAULT 'coat'");
+    $pdo->exec("UPDATE settings SET svalue = '11' WHERE skey = 'schema_version'");
+}
+
+/** Version 12: lab reports staff upload and patients download with the report number and phone (reports.php) */
+function db_migrate_v12(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lab_reports (
+        id $auto,
+        ref VARCHAR(8) NOT NULL UNIQUE,
+        patient_name VARCHAR(255) NOT NULL,
+        phone VARCHAR(20) NOT NULL,
+        test_name VARCHAR(255) NOT NULL,
+        file VARCHAR(40) NOT NULL,
+        created_at INT NOT NULL
+    )$engine");
+    $pdo->exec("UPDATE settings SET svalue = '12' WHERE skey = 'schema_version'");
+}
+
+/** Version 13: health-check packages get a report time (hours) and a need tag (health-checks.php) */
+function db_migrate_v13(PDO $pdo): void
+{
+    db_add_column($pdo, 'packages', 'report_hours', 'INT');
+    db_add_column($pdo, 'packages', 'tag', 'VARCHAR(20)');
+    // Old v4 sample packages (sample prices) must not go public as real health checks; matches only their note marker
+    $pdo->exec("UPDATE packages SET active = 0 WHERE note LIKE '%(Sample package and price%'");
+    $pdo->exec("UPDATE settings SET svalue = '13' WHERE skey = 'schema_version'");
+}
+
+/** Version 14: optional doctor details shown on the profile (experience, SLMC number, services, education) */
+function db_migrate_v14(PDO $pdo): void
+{
+    db_add_column($pdo, 'doctors', 'experience_years', 'INT');
+    db_add_column($pdo, 'doctors', 'reg_no', 'VARCHAR(30)');
+    db_add_column($pdo, 'doctors', 'services', 'TEXT');
+    db_add_column($pdo, 'doctors', 'education', 'TEXT');
+    $pdo->exec("UPDATE settings SET svalue = '14' WHERE skey = 'schema_version'");
+}
+
+/** Version 15: the hospital's social media pages, linked from the footer when filled in (Admin → Settings) */
+function db_migrate_v15(PDO $pdo): void
+{
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare("INSERT INTO settings (skey, svalue) VALUES (?, '')");
+    foreach (array_diff(array_keys(SOCIAL_LINKS), $have) as $k) $st->execute([$k]);
+    $pdo->exec("UPDATE settings SET svalue = '15' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 16: the front desk system. Patient accounts (WhatsApp code sign-in), invoices for channelling and for lab
+ * tests (kept apart), payments, the lab test price list, more staff roles (development team, reception, lab), doctor
+ * FAQs, doctors who request their own login, and the renamed Radiologist department. Purely additive.
+ */
+function db_migrate_v16(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS patients (
+        id $auto,
+        patient_no VARCHAR(12) NOT NULL UNIQUE,
+        name VARCHAR(255) NOT NULL,
+        phone VARCHAR(20) NOT NULL UNIQUE,
+        age INT NULL,
+        gender VARCHAR(10) NULL,
+        nic VARCHAR(20) NULL,
+        loyalty INT NOT NULL DEFAULT 1,
+        created_at VARCHAR(19) NOT NULL,
+        last_login_at VARCHAR(19) NULL
+    )$engine");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS otp_codes (
+        id $auto,
+        phone VARCHAR(20) NOT NULL,
+        name VARCHAR(255) NULL,
+        code_hash VARCHAR(255) NOT NULL,
+        expires_at INT NOT NULL,
+        attempts INT NOT NULL DEFAULT 0,
+        created_at INT NOT NULL
+    )$engine");
+    try { $pdo->exec('CREATE INDEX idx_otp_phone ON otp_codes (phone)'); } catch (PDOException $e) {}
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lab_tests (
+        id $auto,
+        name VARCHAR(255) NOT NULL,
+        price DECIMAL(10,2) NOT NULL DEFAULT 0,
+        active INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0
+    )$engine");
+
+    // kind: channel (doctor appointment) or lab (lab tests). status: unpaid, part, paid, void
+    $pdo->exec("CREATE TABLE IF NOT EXISTS invoices (
+        id $auto,
+        invoice_no VARCHAR(16) NOT NULL UNIQUE,
+        kind VARCHAR(8) NOT NULL,
+        patient_id INT NULL,
+        appointment_id INT NULL,
+        doctor_id INT NULL,
+        subtotal DECIMAL(10,2) NOT NULL DEFAULT 0,
+        discount_pct INT NOT NULL DEFAULT 0,
+        discount DECIMAL(10,2) NOT NULL DEFAULT 0,
+        total DECIMAL(10,2) NOT NULL DEFAULT 0,
+        paid DECIMAL(10,2) NOT NULL DEFAULT 0,
+        status VARCHAR(8) NOT NULL DEFAULT 'unpaid',
+        note TEXT NULL,
+        created_by INT NULL,
+        created_at VARCHAR(19) NOT NULL,
+        printed_at VARCHAR(19) NULL
+    )$engine");
+    foreach (['CREATE INDEX idx_inv_patient ON invoices (patient_id)', 'CREATE INDEX idx_inv_created ON invoices (created_at)', 'CREATE INDEX idx_inv_appt ON invoices (appointment_id)'] as $sql) {
+        try { $pdo->exec($sql); } catch (PDOException $e) {}
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS invoice_items (
+        id $auto,
+        invoice_id INT NOT NULL,
+        lab_test_id INT NULL,
+        description VARCHAR(255) NOT NULL,
+        qty INT NOT NULL DEFAULT 1,
+        price DECIMAL(10,2) NOT NULL DEFAULT 0,
+        FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    )$engine");
+
+    // method: cash or online (bank transfer, card at the counter, online payment)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS payments (
+        id $auto,
+        invoice_id INT NOT NULL,
+        amount DECIMAL(10,2) NOT NULL,
+        method VARCHAR(8) NOT NULL DEFAULT 'cash',
+        admin_id INT NULL,
+        created_at VARCHAR(19) NOT NULL,
+        FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    )$engine");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS doctor_faqs (
+        id $auto,
+        doctor_id INT NOT NULL,
+        question VARCHAR(255) NOT NULL,
+        answer TEXT NOT NULL,
+        sort_order INT NOT NULL DEFAULT 0,
+        FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE
+    )$engine");
+
+    db_add_column($pdo, 'appointments', 'patient_id', 'INT');
+    db_add_column($pdo, 'lab_reports', 'patient_id', 'INT');
+    db_add_column($pdo, 'lab_reports', 'invoice_id', 'INT');
+    db_add_column($pdo, 'lab_reports', 'doctor_id', 'INT');
+    db_add_column($pdo, 'doctors', 'title', 'VARCHAR(120)');           // post, e.g. "Consultant Radiologist"
+    db_add_column($pdo, 'doctors', 'phone', 'VARCHAR(20)');            // only for a doctor's own account request
+    db_add_column($pdo, 'doctors', 'pending', 'INT NOT NULL DEFAULT 0'); // 1: asked for an account, not yet approved
+
+    // Ultrasound scans are done by our radiologists
+    $pdo->prepare("UPDATE specialties SET name = 'Radiologist', name_si = ?, description = ? WHERE name = 'Ultrasound Scan'")
+        ->execute(['විකිරණවේදී', 'Ultrasound scans and imaging by our radiologists.']);
+    $pdo->exec("UPDATE services SET name = 'Radiologist (ultrasound scans)' WHERE name = 'Ultrasound scanning'");
+
+    // Who we are: a dispensary from 1986, a hospital since 2011 (only while the About page still has its sample text)
+    $pdo->prepare("UPDATE pages SET summary = ?, body = ? WHERE slug = 'about' AND body LIKE '%(Sample text%'")->execute([
+        'Caring for Kelaniya since 1986: a family dispensary that grew into a full hospital in 2011.',
+        "Care Hospital began in 1986 as a small family dispensary in Kelaniya. Patients trusted us, the town grew, and so did we. In 2011 the dispensary became a hospital, with specialist channelling, a 24-hour OPD and laboratory, scanning by our radiologists and a pharmacy under one roof.\n\nToday our consultants, nurses and laboratory staff work together so you can be seen, tested and treated in one visit. We keep waiting times short with numbered appointments you can book online, and we keep our charges clear.",
+    ]);
+
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
+    foreach ([
+        'online_channel_price' => '5000', // online channelling: consultation and medicine, paid at reception
+        'loyalty_pct'          => '10',
+        'wa_token'             => '',     // Meta WhatsApp Cloud API
+        'wa_phone_id'          => '',
+        'wa_template'          => '',
+        'wa_lang'              => 'en',
+        'founded_year'         => '1986',
+        'hospital_year'        => '2011',
+    ] as $k => $v) if (!in_array($k, $have, true)) $st->execute([$k, $v]);
+    $pdo->exec("UPDATE settings SET svalue = '0702991777' WHERE skey = 'whatsapp' AND (svalue IS NULL OR svalue = '')");
+
+    $pdo->exec("UPDATE settings SET svalue = '16' WHERE skey = 'schema_version'");
+}
+
+/** Social media settings and the name the footer shows for each, in footer order */
+const SOCIAL_LINKS = ['facebook_url' => 'Facebook', 'youtube_url' => 'YouTube', 'instagram_url' => 'Instagram', 'tiktok_url' => 'TikTok'];
+
+/** The need tags a health check can carry; the public chips and the admin form use this fixed list */
+const PACKAGE_TAGS = ['diabetes', 'heart', 'women', 'seniors', 'fullbody'];
+
+/** Packages in display order, optionally narrowed to a tag and a search over name and tests */
+function health_packages(string $tag = '', string $q = '', bool $activeOnly = true): array
+{
+    $rows = db()->query('SELECT * FROM packages' . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY sort_order, id')->fetchAll();
+    return array_values(array_filter($rows, fn($p) => ($tag === '' || $p['tag'] === $tag)
+        && ($q === '' || mb_stripos($p['name'] . "\n" . $p['tests'], $q) !== false)));
+}
+
+/** A package's tests, one per line, blanks dropped */
+function package_tests(array $p): array
+{
+    return array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$p['tests'])), 'strlen'));
 }
 
 /** "Dr. K.K.W. Perera" → "dr.perera" (adds initials or a number if that's taken) */
@@ -550,4 +868,28 @@ function suggest_doctor_username(string $name, int $exceptId = 0): string
         $taken->execute([$u, $exceptId]);
         if (!$taken->fetchColumn()) return $u;
     }
+}
+
+/**
+ * Version 17: patient reviews for the home page slider (added by staff, shown only when there are some), and the
+ * channel for patient sign-in codes: a normal SMS by default, WhatsApp only when chosen in Hospital settings
+ */
+function db_migrate_v17(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS testimonials (
+        id $auto,
+        name VARCHAR(120) NOT NULL,
+        detail VARCHAR(120) NULL,
+        quote TEXT NOT NULL,
+        lang VARCHAR(2) NOT NULL DEFAULT '',
+        doctor_id INT NULL,
+        active INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0,
+        created_at VARCHAR(19) NOT NULL
+    )$engine");
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('otp_channel', $have, true)) $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)')->execute(['otp_channel', 'sms']);
+    $pdo->exec("UPDATE settings SET svalue = '17' WHERE skey = 'schema_version'");
 }

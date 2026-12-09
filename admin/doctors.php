@@ -17,7 +17,7 @@ if (is_post()) {
             flash('error', 'This doctor has appointment records, so they can\'t be deleted. Hide them from the website instead.');
         } else {
             $doc = get_doctor($id, false);
-            if ($doc && $doc['photo']) @unlink(UPLOAD_DIR . '/' . $doc['photo']);
+            if ($doc) delete_photo($doc['photo'], 'doctors');
             db()->prepare('DELETE FROM doctors WHERE id = ?')->execute([$id]);
             flash('success', 'Doctor deleted.');
         }
@@ -33,22 +33,22 @@ admin_header('Doctors & sessions', 'doctors');
   <?php if (!$list): ?>
     <p class="muted">No doctors yet. Add your first doctor to start taking bookings.</p>
   <?php else: ?>
-  <table class="table">
+  <div class="table-scroll"><table class="table table--stack">
     <thead><tr><th></th><th>Doctor</th><th>Weekly sessions</th><th>Fee</th><th>On website</th><th>Doctor login</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $d): $sch = doctor_schedules((int)$d['id'], false); ?>
       <tr class="<?= $d['active'] ? '' : 'is-muted' ?>">
         <td class="avatar-cell"><?= doctor_avatar($d) ?></td>
-        <td><strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong><br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?><?= $d['booking_mode'] === 'walkin' ? ', walk-in OPD' : '' ?></small></td>
-        <td>
+        <td data-label="Doctor"><strong><a href="doctor_edit.php?id=<?= (int)$d['id'] ?>"><?= e($d['name']) ?></a></strong><br><small class="muted"><?= e($d['specialty'] ?? 'No specialty') ?><?= $d['booking_mode'] === 'walkin' ? ', walk-in OPD' : '' ?></small></td>
+        <td data-label="Weekly sessions">
           <?php if (!$sch): ?><span class="warn">No sessions: patients are asked to call</span><?php endif; ?>
           <?php foreach ($sch as $s): ?>
             <span class="chip<?= $s['active'] ? '' : ' chip--off' ?>"><?= e(WEEKDAYS_SHORT[(int)$s['weekday']]) ?> <?= e(fmt_time($s['start_time'])) ?><?= is_overnight($s) ? ' (night)' : '' ?></span>
           <?php endforeach; ?>
         </td>
-        <td class="nowrap"><?= e(money($d['fee'])) ?></td>
-        <td><?= $d['active'] ? 'Shown' : 'Hidden' ?></td>
-        <td><?= $d['login_enabled'] ? e($d['username']) : '<span class="muted">Not set</span>' ?></td>
+        <td data-label="Fee" class="nowrap"><?= e(money($d['fee'])) ?></td>
+        <td data-label="On website"><?= $d['active'] ? 'Shown' : 'Hidden' ?></td>
+        <td data-label="Doctor login"><?= $d['login_enabled'] ? e($d['username']) : '<span class="muted">Not set</span>' ?></td>
         <td class="nowrap">
           <a class="btn btn--ghost btn--small" href="doctor_edit.php?id=<?= (int)$d['id'] ?>">Edit</a>
           <form method="post" class="inline">
@@ -63,7 +63,7 @@ admin_header('Doctors & sessions', 'doctors');
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 <?php admin_footer(); ?>

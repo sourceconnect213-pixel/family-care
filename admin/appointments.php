@@ -8,14 +8,18 @@ if (is_post()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
     $back = $_POST['back'] ?? 'appointments.php';
-    if (!preg_match('/^appointments\.php(\?[\w=&%.+\-]*)?$/', $back)) $back = 'appointments.php';
+    $fromToday = (bool)preg_match('/^index\.php(\?schedule=\d+)?$/D', $back); // the dashboard check-in buttons
+    if (!$fromToday && !preg_match('/^appointments\.php(\?[\w=&%.+\-]*)?$/', $back)) $back = 'appointments.php';
 
     if ($action === 'status') {
         $status = (string)($_POST['status'] ?? '');
         $st = $pdo->prepare('SELECT ref FROM appointments WHERE id = ?');
         $st->execute([(int)$_POST['id']]);
         $current = ($ref = $st->fetchColumn()) ? get_appointment_by_ref($ref) : null;
-        if ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
+        if ($current && $fromToday && $current['status'] === 'cancelled') {
+            // The dashboard hides the buttons for cancelled bookings; a stale or forged press must not reopen one
+            flash('error', 'That booking is cancelled, so its status was not changed.');
+        } elseif ($current && isset(STATUSES[$status]) && $current['status'] !== $status) {
             if ($status === 'cancelled') {
                 cancel_appointment($current, 'hospital');
                 flash('success', 'Booking cancelled.' . (setting('sms_provider') !== 'off' ? ' The patient will get an SMS.' : ''));
@@ -156,21 +160,23 @@ admin_header('Appointments', 'appointments');
     <p class="muted">No appointments match these filters.</p>
   <?php else: ?>
   <div class="table-scroll">
-  <table class="table">
+  <table class="table table--stack">
     <thead><tr><th>No.</th><th>Patient</th><th>Doctor & session</th><th>Ref</th><th>Status</th><th>Change status</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr class="<?= $r['status'] === 'cancelled' ? 'is-muted' : '' ?>">
-        <td class="num"><?= (int)$r['number'] ?></td>
-        <td>
+        <td data-label="No." class="num"><?= (int)$r['number'] ?></td>
+        <td data-label="Patient">
           <strong><?= e($r['patient_name']) ?></strong><?= $r['age'] !== null ? ', ' . (int)$r['age'] . 'y' : '' ?>
           <br><a href="tel:<?= e($r['phone']) ?>"><?= e($r['phone']) ?></a><?= $r['nic'] ? ' · NIC ' . e($r['nic']) : '' ?>
           <?php if ($r['notes']): ?><br><small class="note"><?= e($r['notes']) ?></small><?php endif; ?>
         </td>
-        <td><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
-        <td><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small></td>
-        <td><?= status_badge($r['status']) ?></td>
-        <td>
+        <td data-label="Doctor &amp; session"><?= e($r['doctor_name']) ?><br><small class="muted"><?= e(fmt_date($r['appt_date'], 'D j M')) ?>, <?= e(fmt_time($r['start_time'])) ?> · est. <?= e(fmt_time(estimated_time($r, (int)$r['number']))) ?></small></td>
+        <td data-label="Ref"><code><?= e($r['ref']) ?></code><br><small class="muted"><?= $r['source'] === 'admin' ? 'Front desk' : 'Online' ?></small>
+          <?php if ($rInv = appointment_invoice((int)$r['id'])): ?><br><a href="invoice.php?id=<?= (int)$rInv['id'] ?>"><?= e($rInv['invoice_no']) ?></a> <span class="badge badge--<?= e($rInv['status']) ?>"><?= e(INVOICE_STATUSES[$rInv['status']] ?? '') ?></span><?php endif; ?>
+          <br><a href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1" target="_blank">Doctor slip</a></td>
+        <td data-label="Status"><?= status_badge($r['status']) ?></td>
+        <td data-label="Change status">
           <form method="post" class="inline-status">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="status">

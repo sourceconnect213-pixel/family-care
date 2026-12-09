@@ -2,23 +2,24 @@
 require __DIR__ . '/includes/functions.php';
 
 $list = posts();
-$pageTitle = 'Health tips & news';
+$pageTitle = t('news.title');
 $active = 'news';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-hero">
-  <div class="wrap">
-    <h1>Health tips &amp; news</h1>
-    <p class="lead">Advice from our doctors, and news from <?= e(setting('hospital_name')) ?>.</p>
+<header class="dept-banner dept-banner--plain section--mist">
+  <div class="wrap dept-banner__inner">
+    <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('news.title')]]) ?>
+    <h1><?= e(t('news.title')) ?></h1>
+    <p class="lead"><?= e(t('news.lead', ['hospital' => setting('hospital_name')])) ?></p>
   </div>
-</section>
+</header>
 <section class="section">
   <div class="wrap">
     <?php if (!$list): ?>
-      <div class="empty"><p>No articles yet.</p></div>
+      <div class="card empty-card"><p><?= e(t('news.none')) ?></p></div>
     <?php else: ?>
       <div class="post-grid">
-        <?php foreach ($list as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
+        <?php $pcArrive = true; foreach ($list as $p): include __DIR__ . '/includes/post_card.php'; endforeach; ?>
       </div>
     <?php endif; ?>
   </div>

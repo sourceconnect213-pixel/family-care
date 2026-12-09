@@ -1,6 +1,7 @@
 # Publishes a read-only preview of the website to GitHub Pages (github.io).
 # Rebuilt on every push and once a day, so the dates and "today" board stay current.
 # One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+# The site publishes from the repository's default branch (normally main).
 name: Publish preview
 
 on:
@@ -10,20 +11,74 @@ on:
     - cron: '41 0 * * *'   # 6.11 am Sri Lanka time, daily
   workflow_dispatch:
 
+# Read-only by default: checks and build only read the repository. Only deploy may publish to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  # The quality gate: the PHP tests, the page sweep, and the browser sweeps (axe-core included, so the accessibility
+  # check cannot be skipped). Each sweep builds its own fresh sample site. deploy needs this job, so a failing check
+  # never goes live; the build job still runs beside it and must pass too.
+  checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, gd, curl, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: PHP tests
+        run: php tests/run.php
+      - name: Page sweep (every page, both languages, admin and portal)
+        run: php tools/check-pages.php
+      # axe-core comes from tools/package-lock.json; Playwright is a build-machine tool, installed here only
+      - name: Install the browser sweep tools
+        working-directory: tools
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Browser sweep (widths, axe, tap targets, focus ring, no-JavaScript flows, screenshots)
+        run: node tools/ui-check.js
+      - name: Interaction audit (every link, button and form; axe on every page shape)
+        run: node tools/interaction-audit.js --fresh --axe
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-check-screenshots
+          path: tools/out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      hold: ${{ steps.hold.outputs.hold }}
+    steps:
+      - uses: actions/checkout@v4
+      # While .preview-hold exists (the redesign is half-built) the build still runs and must pass,
+      # but deploy is skipped, so the live preview keeps the last good site
+      - name: Check for the preview hold
+        id: hold
+        run: |
+          if [ -f .preview-hold ]; then
+            echo "hold=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::.preview-hold is present: the preview is built and checked but not published"
+          else
+            echo "hold=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -35,14 +90,47 @@ jobs:
         with:
           path: _site
 
-  # Only main publishes; other branches just check that the preview builds
+  # Only the repository's default branch may publish (GitHub Pages allows just that one);
+  # other branches just check that the preview builds. Nothing publishes while .preview-hold exists, or when a check fails.
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.build.outputs.hold == 'false'
+    needs: [checks, build]
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The same preview on Cloudflare Pages (https://fcare-hospital.pages.dev), gated exactly like deploy.
+  # Needs the repository secret CLOUDFLARE_API_TOKEN (Account → Cloudflare Pages → Edit); without it this job does
+  # nothing. Optional repository variable CLOUDFLARE_ACCOUNT_ID if the token can see more than one account.
+  # See docs/deploy/cloudflare.md.
+  cloudflare:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.build.outputs.hold == 'false'
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Skip without a token
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the Cloudflare Pages copy was not updated"
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: shivammathur/setup-php@v2
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, gd, curl, mbstring
+          coverage: none
+      - name: Build and deploy to Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          php tools/build-preview.php _site
+          npx --yes wrangler@4 pages deploy _site --project-name=fcare-hospital --branch=main

@@ -59,20 +59,20 @@ admin_header('Careers: vacancies', 'vacancies');
 <section class="panel">
   <p class="muted">Applications (with CVs) arrive in the <a href="inbox.php?kind=job">Inbox</a>. With no open vacancies, the Careers page still takes applications for the talent pool.</p>
   <?php if (!$list): ?><p class="muted">No vacancies yet.</p><?php else: ?>
-  <table class="table">
+  <div class="table-scroll"><table class="table table--stack">
     <thead><tr><th>Job</th><th>Department</th><th>Closes</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($list as $v): $closed = $v['closing_date'] && $v['closing_date'] < date('Y-m-d'); ?>
       <tr class="<?= $v['active'] && !$closed ? '' : 'is-muted' ?>">
-        <td><strong><a href="vacancies.php?id=<?= (int)$v['id'] ?>"><?= e($v['title']) ?></a></strong><br><small class="muted"><?= e($v['job_type']) ?></small></td>
-        <td><?= e($v['department']) ?></td>
-        <td class="nowrap"><?= $v['closing_date'] ? e(fmt_date($v['closing_date'], 'j M Y')) : 'Open' ?></td>
-        <td><?= !$v['active'] ? 'Hidden' : ($closed ? 'Closed' : 'Open') ?></td>
+        <td data-label="Job"><strong><a href="vacancies.php?id=<?= (int)$v['id'] ?>"><?= e($v['title']) ?></a></strong><br><small class="muted"><?= e($v['job_type']) ?></small></td>
+        <td data-label="Department"><?= e($v['department']) ?></td>
+        <td data-label="Closes" class="nowrap"><?= $v['closing_date'] ? e(fmt_date($v['closing_date'], 'j M Y')) : 'Open' ?></td>
+        <td data-label="Status"><?= !$v['active'] ? 'Hidden' : ($closed ? 'Closed' : 'Open') ?></td>
         <td><a class="btn btn--ghost btn--small" href="vacancies.php?id=<?= (int)$v['id'] ?>">Edit</a></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+  </table></div>
   <?php endif; ?>
 </section>
 <?php admin_footer(); ?>

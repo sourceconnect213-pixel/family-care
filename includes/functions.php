@@ -36,36 +36,39 @@ function setting(string $key, string $default = ''): string
     return $cache[$key] ?? $default;
 }
 
+/** Old name for fmt_price() (includes/ui.php), kept for the admin screens: one price format on every page, "Rs. 4,500" */
 function money($amount): string
 {
-    return 'Rs. ' . number_format((float)$amount, 2);
+    return fmt_price((float)$amount);
 }
 
 function fmt_time(string $hhmm): string
 {
-    return date('g.i a', strtotime($hhmm));
+    return i18n_time(strtotime($hhmm));
 }
 
 function fmt_date(string $ymd, string $format = 'l, j F Y'): string
 {
-    return date($format, strtotime($ymd));
+    return i18n_date($format, strtotime($ymd));
 }
 
 function initials(string $name): string
 {
     $name = preg_replace('/^(Dr\.?|Prof\.?|Mr\.?|Mrs\.?|Ms\.?)\s+/i', '', trim($name));
-    $parts = preg_split('/[\s.]+/', $name, -1, PREG_SPLIT_NO_EMPTY);
+    $name = preg_replace('/\([^)]*\)/u', ' ', $name); // "(preview only)" is a note, not part of the name
+    // Words are runs of letters and their marks; U+200D (the Sinhala conjunct joiner) stays inside a word
+    $parts = preg_split('/[^\p{L}\p{M}\x{200D}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
     $out = '';
-    foreach (array_slice($parts, -2) as $p) $out .= mb_strtoupper(mb_substr($p, 0, 1));
+    foreach (array_slice($parts, -2) as $p) {
+        if (preg_match('/\p{L}/u', $p, $m)) $out .= mb_strtoupper($m[0]);
+    }
     return $out ?: 'DR';
 }
 
+/** Old name for shield() (includes/ui.php), kept for existing templates: 'shield--lg' → large, anything else → medium */
 function doctor_avatar(array $doc, string $class = ''): string
 {
-    if (!empty($doc['photo']) && is_file(__DIR__ . '/../' . UPLOAD_URL . '/' . $doc['photo'])) {
-        return '<span class="shield ' . e($class) . '"><img src="' . e(base_url(UPLOAD_URL . '/' . $doc['photo'])) . '" alt="" loading="lazy"></span>';
-    }
-    return '<span class="shield shield--initials ' . e($class) . '" aria-hidden="true">' . e(initials($doc['name'])) . '</span>';
+    return shield($doc, $class === 'shield--lg' ? 'lg' : 'md');
 }
 
 /** URL relative to the site root, works when the site lives in a sub-folder */
@@ -96,11 +99,18 @@ function flash(string $type, string $msg): void
     $_SESSION['flash'][] = [$type, $msg];
 }
 
-function render_flash(): string
+/**
+ * Messages saved with flash(), each marked by an icon as well as its colour: a tick, an alert sign or an info sign.
+ * $focus: the first message takes focus on the public site (data-focus, assets/js/site.js), as the answer to what was just done.
+ */
+function render_flash(bool $focus = false): string
 {
+    $icons = ['success' => 'check', 'error' => 'alert', 'info' => 'info'];
     $html = '';
-    foreach ($_SESSION['flash'] ?? [] as [$type, $msg]) {
-        $html .= '<div class="alert alert--' . e($type) . '" role="status">' . e($msg) . '</div>';
+    foreach ($_SESSION['flash'] ?? [] as $i => [$type, $msg]) {
+        // The message is a <span>, so the admin panel (block .alert, no .icon rule) keeps icon and text on one line
+        $html .= '<div class="alert alert--' . e($type) . '" role="status"' . ($focus && $i === 0 ? ' tabindex="-1" data-focus' : '') . '>'
+            . icon($icons[$type] ?? 'info') . ' <span>' . e($msg) . '</span></div>';
     }
     unset($_SESSION['flash']);
     return $html;
@@ -119,11 +129,17 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">';
 }
 
+/** A request value as text: '' when it is missing or not a string (?q[]=x sends an array) */
+function input_str(array $from, string $key): string
+{
+    return is_string($from[$key] ?? null) ? $from[$key] : '';
+}
+
 function verify_csrf(): void
 {
-    if (!hash_equals(csrf_token(), (string)($_POST['csrf'] ?? ''))) {
+    if (!hash_equals(csrf_token(), input_str($_POST, 'csrf'))) {
         http_response_code(400);
-        exit('Your session expired. Go back, refresh the page and try again.');
+        exit(t('chrome.session_expired'));
     }
 }
 
@@ -162,21 +178,49 @@ function require_admin(): array
         redirect('login.php');
     }
     $_SESSION['admin_seen'] = time();
+    // Reception and lab accounts open only their own pages; anything else sends them to their first page
+    $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (!admin_can($page, $a['role'])) {
+        flash('error', 'Your account can\'t open that page.');
+        redirect(ROLE_PAGES[$a['role']][0] ?? 'index.php');
+    }
     return $a;
 }
 
-const ADMIN_ROLES = ['main' => 'Main admin', 'staff' => 'Staff'];
+/**
+ * Admin roles. dev: the development team, full access (and the only role that can manage other dev accounts);
+ * main: everything for the hospital; reception: the front desk (patients, invoices, payments, day summary);
+ * lab: nurses and laboratory staff (lab test prices, lab orders and reports only); staff: day-to-day work.
+ */
+const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'reception' => 'Reception', 'lab' => 'Lab & nurses', 'staff' => 'Staff'];
+
+/** Roles that may open only some pages: the first page is where they land after signing in */
+const ROLE_PAGES = [
+    'reception' => ['reception.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'account.php', 'logout.php'],
+    'lab' => ['lab_orders.php', 'lab_reports.php', 'lab_tests.php', 'account.php', 'logout.php'],
+];
+
+/** May this role open this admin page (a file name like "settings.php")? Main-only pages are checked by require_main() */
+function admin_can(string $page, string $role): bool
+{
+    return !isset(ROLE_PAGES[$role]) || in_array($page, ROLE_PAGES[$role], true);
+}
 
 function is_main_admin(): bool
 {
-    return (current_admin()['role'] ?? '') === 'main';
+    return in_array(current_admin()['role'] ?? '', ['main', 'dev'], true);
+}
+
+function is_dev_admin(): bool
+{
+    return (current_admin()['role'] ?? '') === 'dev';
 }
 
 /** Pages only the main admin may open: staff accounts, doctor logins, hospital settings, SMS */
 function require_main(): array
 {
     $a = require_admin();
-    if ($a['role'] !== 'main') {
+    if (!in_array($a['role'], ['main', 'dev'], true)) {
         flash('error', 'Only the main admin can open that page.');
         redirect('index.php');
     }
@@ -203,6 +247,57 @@ function save_doctor_login(int $doctorId, string $username, string $password, bo
     // A password chosen by the admin is temporary: the doctor picks their own at first sign-in
     if ($password !== '') $pdo->prepare('UPDATE doctors SET password_hash = ?, must_change_password = 1 WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $doctorId]);
     return null;
+}
+
+/** Patient reviews shown in the current language (or both), newest order first within sort_order; $doctorId narrows to one doctor */
+function testimonials(?int $doctorId = null): array
+{
+    $sql = "SELECT * FROM testimonials WHERE active = 1 AND (lang = '' OR lang = ?)" . ($doctorId ? ' AND doctor_id = ?' : '') . ' ORDER BY sort_order, id DESC LIMIT 12';
+    $st = db()->prepare($sql);
+    $st->execute($doctorId ? [current_lang(), $doctorId] : [current_lang()]);
+    return $st->fetchAll();
+}
+
+/** A doctor's questions and answers, shown on their public page and edited in the doctor portal */
+function doctor_faqs(int $doctorId): array
+{
+    $st = db()->prepare('SELECT * FROM doctor_faqs WHERE doctor_id = ? ORDER BY sort_order, id');
+    $st->execute([$doctorId]);
+    return $st->fetchAll();
+}
+
+/**
+ * A doctor asks for a portal account (portal/register.php). It waits, hidden from the website and unable to sign in,
+ * until the main admin or the development team approves it in Admin -> Doctor logins.
+ * @return array [?int id, array errors]
+ */
+function register_doctor_request(array $in): array
+{
+    $errors = [];
+    $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 120));
+    $title = trim(mb_substr((string)($in['title'] ?? ''), 0, 120));
+    $phone = normalize_phone((string)($in['phone'] ?? ''));
+    $username = strtolower(trim((string)($in['username'] ?? '')));
+    $password = (string)($in['password'] ?? '');
+    $spec = (int)($in['specialty_id'] ?? 0);
+    if (mb_strlen($name) < 3) $errors['name'] = 'Enter your full name, for example Dr. A. B. Perera.';
+    if (!valid_phone($phone)) $errors['phone'] = 'Enter a 10-digit mobile number, for example 0771234567.';
+    if ($spec && !get_specialty($spec)) $spec = 0;
+    if (!preg_match('/^[a-z0-9._-]{3,30}$/', $username)) $errors['username'] = 'Username: 3–30 letters, numbers, dots or dashes.';
+    else {
+        $taken = db()->prepare('SELECT 1 FROM doctors WHERE username = ?');
+        $taken->execute([$username]);
+        if ($taken->fetchColumn()) $errors['username'] = 'That username is taken. Try another.';
+    }
+    if (strlen($password) < 8) $errors['password'] = 'Password must be at least 8 characters.';
+    elseif ($password !== (string)($in['password2'] ?? '')) $errors['password2'] = 'The two passwords are not the same.';
+    if ($errors) return [null, $errors];
+    db()->prepare("INSERT INTO doctors (name, title, phone, specialty_id, qualifications, bio, fee, active, created_at, booking_mode, username, password_hash, login_enabled, must_change_password, pending)
+        VALUES (?,?,?,?,?, '', 0, 0, ?, 'channel', ?, ?, 0, 0, 1)")->execute([
+        $name, $title !== '' ? $title : null, $phone, $spec ?: null, trim(mb_substr((string)($in['qualifications'] ?? ''), 0, 200)),
+        date('Y-m-d H:i:s'), $username, password_hash($password, PASSWORD_DEFAULT),
+    ]);
+    return [(int)db()->lastInsertId(), []];
 }
 
 /** Easy-to-read temporary password, e.g. "Kp7m-Q2xw-9Rt" */
@@ -259,6 +354,30 @@ function specialties(): array
     return db()->query('SELECT * FROM specialties ORDER BY sort_order, name')->fetchAll();
 }
 
+/** Lines of a free-text doctor field: split on newlines, trimmed, blanks dropped, at most 30 */
+function doctor_lines(?string $text): array
+{
+    $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string)$text)), fn($l) => $l !== ''));
+    return array_slice($lines, 0, 30);
+}
+
+/** The four optional doctor detail fields from a POST (admin and portal share it); adds to $errors when experience is not 0-70 */
+function doctor_detail_input(array $post, array &$errors): array
+{
+    $str = fn($k) => is_string($post[$k] ?? null) ? trim($post[$k]) : '';
+    $exp = $str('experience_years');
+    if ($exp !== '' && !(ctype_digit($exp) && (int)$exp <= 70)) {
+        $errors[] = 'Experience must be 0 to 70 years, or empty.';
+        $exp = '';
+    }
+    return [
+        'experience_years' => $exp === '' ? null : (int)$exp,
+        'reg_no'           => mb_substr($str('reg_no'), 0, 30),
+        'services'         => mb_substr($str('services'), 0, 3000),
+        'education'        => mb_substr($str('education'), 0, 3000),
+    ];
+}
+
 function get_doctor(int $id, bool $activeOnly = true): ?array
 {
     $sql = 'SELECT d.*, s.name AS specialty FROM doctors d LEFT JOIN specialties s ON s.id = d.specialty_id WHERE d.id = ?';
@@ -313,6 +432,18 @@ function booked_count(int $scheduleId, string $date): int
     $st = db()->prepare("SELECT COUNT(*) FROM appointments WHERE schedule_id = ? AND appt_date = ? AND status <> 'cancelled'");
     $st->execute([$scheduleId, $date]);
     return (int)$st->fetchColumn();
+}
+
+/**
+ * "Seen up to No. N" on the board (spec §11.1): the highest number the desk marked completed for this session.
+ * A no-show below it has passed too, so nothing else counts. Null when the desk has marked nobody completed.
+ */
+function session_seen_up_to(int $scheduleId, string $date): ?int
+{
+    $st = db()->prepare("SELECT MAX(number) FROM appointments WHERE schedule_id = ? AND appt_date = ? AND status = 'completed'");
+    $st->execute([$scheduleId, $date]);
+    $n = $st->fetchColumn();
+    return $n === null || $n === false ? null : (int)$n;
 }
 
 /**
@@ -373,7 +504,7 @@ function session_end_ts(array $sch, string $date): int
 /** "9.00 pm – 6.00 am (next morning)" */
 function session_range(array $sch): string
 {
-    return fmt_time($sch['start_time']) . ' – ' . fmt_time($sch['end_time']) . (is_overnight($sch) ? ' (next morning)' : '');
+    return fmt_time($sch['start_time']) . ' – ' . fmt_time($sch['end_time']) . (is_overnight($sch) ? ' ' . t('doctor.next_morning') : '');
 }
 
 /** Doctors on duty right now, including night shifts that started yesterday */
@@ -393,11 +524,11 @@ function on_duty_now(?string $mode = 'walkin', ?int $now = null): array
 }
 
 /** Next duty shift for walk-in doctors, for "next doctor from…" */
-function next_duty(?string $mode = 'walkin'): ?array
+function next_duty(?string $mode = 'walkin', ?int $now = null): ?array
 {
-    $now = time();
+    $now ??= time();
     for ($i = 0; $i <= 7; $i++) {
-        $date = date('Y-m-d', strtotime("today +$i days"));
+        $date = date('Y-m-d', strtotime("+$i days", strtotime(date('Y-m-d', $now))));
         foreach (sessions_on($date) as $r) {
             $s = $r['schedule'];
             if ($mode && $s['booking_mode'] !== $mode) continue;
@@ -489,6 +620,7 @@ function normalize_phone(string $phone): string
 {
     $digits = preg_replace('/\D+/', '', $phone);
     if (str_starts_with($digits, '94') && strlen($digits) === 11) $digits = '0' . substr($digits, 2);
+    if (strlen($digits) === 9 && $digits[0] === '7') $digits = '0' . $digits; // typed after a "+94" prefix: 77 123 4567
     return $digits;
 }
 
@@ -504,20 +636,30 @@ function valid_nic(string $nic): bool
 
 /**
  * Book an appointment. Locks the session so two people can never get the same number.
+ * $replace (Change date from My booking): the reference of a booking this one takes the place of. Under the same lock it
+ * must still be booked, in the future and on the same mobile number; it is cancelled in the same transaction, so the
+ * patient never ends up with two bookings or none.
  * @return array ['ok' => bool, 'error' => string, 'appointment' => array]
  */
-function book_appointment(int $scheduleId, string $date, array $patient, string $source = 'online'): array
+function book_appointment(int $scheduleId, string $date, array $patient, string $source = 'online', ?string $replace = null): array
 {
     $pdo = db();
     $sch = get_schedule($scheduleId);
-    if (!$sch || !get_doctor((int)$sch['doctor_id'])) return ['ok' => false, 'error' => 'That session no longer exists. Pick another session.'];
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return ['ok' => false, 'error' => 'Pick a valid date.'];
+    if (!$sch || !get_doctor((int)$sch['doctor_id'])) return ['ok' => false, 'error' => t('book.err_gone')];
+    if (!valid_ymd($date)) return ['ok' => false, 'error' => t('book.err_date')];
 
     try {
         if (db_is_sqlite()) $pdo->exec('BEGIN IMMEDIATE'); else $pdo->beginTransaction();
         if (!db_is_sqlite()) {
             // serialise bookings for this session
             $pdo->prepare('SELECT id FROM schedules WHERE id = ? FOR UPDATE')->execute([$scheduleId]);
+        }
+
+        $old = $replace !== null ? get_appointment_by_ref($replace) : null;
+        if ($replace !== null && (!$old || !hash_equals($old['phone'], (string)$patient['phone']) || $old['status'] !== 'booked'
+                || strtotime($old['appt_date'] . ' ' . $old['start_time']) <= time())) {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => t('book.err_replace', ['ref' => strtoupper(trim($replace))])];
         }
 
         $state = session_state($sch, $date);
@@ -527,28 +669,25 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
         }
         if ($state['state'] !== 'open') {
             $pdo->exec(db_is_sqlite() ? 'ROLLBACK' : 'ROLLBACK');
-            $msg = [
-                'full'    => 'This session just filled up. Pick another session.',
-                'closed'  => 'Booking for this session has closed. Pick another session.',
-                'leave'   => 'The doctor is not available for this session. Pick another session.',
-                'invalid' => 'The doctor does not hold this session on that date.',
-                'walkin'  => 'This is an OPD doctor. No booking is needed: just walk in during duty hours.',
-            ][$state['state']] ?? 'This session can\'t be booked.';
-            return ['ok' => false, 'error' => $msg];
+            return ['ok' => false, 'error' => booking_state_error($state['state'])];
         }
 
+        if ($source === 'online' && doctor_mode((int)$sch['doctor_id']) === 'appointment') {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => t_phone('book.err_appointment', setting('phone'))];
+        }
         if ($source === 'online') {
             $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE schedule_id = ? AND appt_date = ? AND phone = ? AND status <> 'cancelled'");
             $st->execute([$scheduleId, $date, $patient['phone']]);
             if ((int)$st->fetchColumn() >= 3) {
                 $pdo->exec('ROLLBACK');
-                return ['ok' => false, 'error' => 'This phone number already has 3 bookings for this session. Call the hospital to book more.'];
+                return ['ok' => false, 'error' => t_phone('book.err_phone_limit', setting('phone'))];
             }
             $st = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE ip = ? AND created_at > ?");
             $st->execute([client_ip(), date('Y-m-d H:i:s', time() - 3600)]);
             if ((int)$st->fetchColumn() >= 10) {
                 $pdo->exec('ROLLBACK');
-                return ['ok' => false, 'error' => 'Too many bookings from this device in the last hour. Call the hospital to book.'];
+                return ['ok' => false, 'error' => t_phone('book.err_device_limit', setting('phone'))];
             }
         }
 
@@ -562,6 +701,11 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             $patient['age'] !== '' ? (int)$patient['age'] : null, $patient['gender'] ?: null,
             $patient['notes'] ?: null, 'booked', $source, client_ip(), date('Y-m-d H:i:s'),
         ]);
+        // the patient (registered on their first visit) and the channelling invoice, in the same transaction
+        attach_appointment_to_frontdesk((int)$pdo->lastInsertId(), $patient, $source === 'admin' ? (int)(current_admin()['id'] ?? 0) ?: null : null);
+        if ($old && !cancel_appointment($old, 'patient', "changed to $ref")) {
+            throw new RuntimeException("Booking {$old['ref']} changed before it could be cancelled"); // the catch rolls the new one back
+        }
         $pdo->exec('COMMIT');
         $appt = get_appointment_by_ref($ref);
         after_response(fn() => notify_booking($appt));
@@ -569,8 +713,30 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
     } catch (Throwable $ex) {
         try { $pdo->exec('ROLLBACK'); } catch (Throwable $ignored) {}
         error_log('Booking failed: ' . $ex->getMessage());
-        return ['ok' => false, 'error' => 'We couldn\'t save the booking. Try again, or call the hospital.'];
+        return ['ok' => false, 'error' => t_phone('book.err_save', setting('phone'))];
     }
+}
+
+/**
+ * Why a session that was open a moment ago can't be booked now (book_appointment() and the confirm step of book.php),
+ * in the visitor's language: "This session just filled up. Pick another session." and the like.
+ */
+function booking_state_error(string $state): string
+{
+    return t(match ($state) {
+        'full' => 'book.err_full',
+        'closed' => 'book.err_closed',
+        'leave' => 'book.err_leave',
+        'invalid' => 'book.err_invalid',
+        'walkin' => 'book.err_walkin',
+        default => 'book.err_other',
+    });
+}
+
+/** A real calendar date written as Y-m-d (so 2026-02-30 is refused rather than read as 2 March) */
+function valid_ymd(string $date): bool
+{
+    return (bool)preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
 }
 
 function get_appointment_by_ref(string $ref): ?array
@@ -593,10 +759,10 @@ function validate_patient(array $in): array
         'notes'  => trim(mb_substr((string)($in['notes'] ?? ''), 0, 500)),
     ];
     $errors = [];
-    if (mb_strlen($p['name']) < 2) $errors['patient_name'] = 'Enter the patient\'s name.';
-    if (!valid_phone($p['phone'])) $errors['phone'] = 'Enter a 10-digit mobile number, for example 0771234567.';
-    if (!valid_nic($p['nic'])) $errors['nic'] = 'Enter an NIC like 199012345678 or 901234567V, or leave it empty.';
-    if ($p['age'] !== '' && (!ctype_digit($p['age']) || (int)$p['age'] > 120)) $errors['age'] = 'Enter age in years (0–120).';
+    if (mb_strlen($p['name']) < 2) $errors['patient_name'] = t('book.err_name');
+    if (!valid_phone($p['phone'])) $errors['phone'] = t('book.err_phone');
+    if (!valid_nic($p['nic'])) $errors['nic'] = t('book.err_nic');
+    if ($p['age'] !== '' && (!ctype_digit($p['age']) || (int)$p['age'] > 120)) $errors['age'] = t('book.err_age');
     return [$p, $errors];
 }
 
@@ -609,14 +775,23 @@ function after_response(callable $fn): void
     });
 }
 
-/** Cancel an appointment and tell the patient and the hospital */
-function cancel_appointment(array $a, string $by): void
+/**
+ * Cancel an appointment and tell the patient and the hospital ($note goes in the hospital's message after who cancelled).
+ * Only while it still has the status the caller read ($a['status']), so a check-in saved meanwhile is not overwritten:
+ * returns false, and tells no one, when no row changed.
+ */
+function cancel_appointment(array $a, string $by, string $note = ''): bool
 {
-    db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?")->execute([$a['id']]);
-    after_response(fn() => notify_cancellation($a, $by));
+    $st = db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ? AND status = ?");
+    $st->execute([$a['id'], $a['status']]);
+    if ($st->rowCount() !== 1) return false;
+    after_response(fn() => notify_cancellation($a, $note !== '' ? "$by ($note)" : $by));
+    return true;
 }
 
 require_once __DIR__ . '/sms.php';
+require_once __DIR__ . '/whatsapp.php';
+require_once __DIR__ . '/frontdesk.php';
 
 /* ---------- doctor login ---------- */
 
@@ -644,18 +819,19 @@ function require_doctor(): array
 }
 
 /** 5 failed sign-ins per IP per 15 minutes, shared by staff and doctor logins */
-function login_blocked(): bool
+function login_blocked(string $key = '', int $limit = 5): bool
 {
     db()->prepare('DELETE FROM login_attempts WHERE attempted_at < ?')->execute([time() - 900]);
     $st = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ?');
-    $st->execute([client_ip()]);
-    return (int)$st->fetchColumn() >= 5;
+    $st->execute([$key !== '' ? $key : client_ip()]);
+    return (int)$st->fetchColumn() >= $limit;
 }
 
-function login_failed(): void
+/** $key: another counter in the same table (reports.php uses 'r:' + IP and 'ref:' + report number); max 45 characters */
+function login_failed(string $key = '', bool $slow = true): void
 {
-    db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)')->execute([client_ip(), time()]);
-    usleep(400000);
+    db()->prepare('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)')->execute([$key !== '' ? $key : client_ip(), time()]);
+    if ($slow) usleep(400000);
 }
 
 function login_succeeded(): void
@@ -678,33 +854,12 @@ function portal_url(): string
 const SITE_UPLOAD_DIR = __DIR__ . '/../uploads/site';
 const SITE_UPLOAD_URL = 'uploads/site';
 
-/**
- * Save an uploaded photo (JPG, PNG or WebP, up to 5 MB) under uploads/site.
- * @return array [filename|null, error|null]
- */
-function save_site_image(array $f, ?string $replace = null): array
-{
-    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return [$replace, null];
-    $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
-    $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
-    if (!$ext) return [$replace, 'Photo must be a JPG, PNG or WebP image.'];
-    if ($f['size'] > 5 * 1024 * 1024) return [$replace, 'Photo must be smaller than 5 MB.'];
-    if (!is_dir(SITE_UPLOAD_DIR)) mkdir(SITE_UPLOAD_DIR, 0775, true);
-    $name = bin2hex(random_bytes(10)) . '.' . $ext;
-    if (!move_uploaded_file($f['tmp_name'], SITE_UPLOAD_DIR . '/' . $name)) return [$replace, 'Couldn\'t save the photo. Check that the uploads folder is writable.'];
-    if ($replace) delete_site_image($replace);
-    return [$name, null];
-}
+/** Site photos (home, pages, courses, news, departments): see includes/images.php */
+function save_site_image(array $f, ?string $replace = null): array { return save_photo($f, 'site', $replace, 1600); }
 
-function delete_site_image(?string $name): void
-{
-    if ($name && preg_match('/^[a-f0-9]{20}\.(jpg|png|webp)$/', $name)) @unlink(SITE_UPLOAD_DIR . '/' . $name);
-}
+function delete_site_image(?string $name): void { delete_photo($name, 'site'); }
 
-function site_image_url(?string $name): ?string
-{
-    return $name && is_file(SITE_UPLOAD_DIR . '/' . $name) ? base_url(SITE_UPLOAD_URL . '/' . $name) : null;
-}
+function site_image_url(?string $name, bool $card = false): ?string { return photo_url($name, 'site', $card); }
 
 function pages(bool $menuOnly = false): array
 {
@@ -744,29 +899,23 @@ function paragraphs(?string $text): string
     return $out;
 }
 
-/** Group names A–Z: ['A' => [...], 'B' => [...]] */
-function group_by_letter(array $items, string $key = 'name'): array
-{
-    $g = [];
-    foreach ($items as $it) $g[mb_strtoupper(mb_substr($it[$key], 0, 1))][] = $it;
-    ksort($g);
-    return $g;
-}
-
-/** A home page number; {doctors} and {specialties} count themselves */
-function stat_value(string $n): string
-{
-    return strtr(setting("stat{$n}_value"), [
-        '{doctors}'     => (string)count(doctors()),
-        '{specialties}' => (string)count(specialties_in_use()),
-    ]);
-}
-
 function tel(string $phone): string
 {
     return 'tel:' . preg_replace('/[^\d+]/', '', $phone);
 }
+
+/** An address typed in the admin (the map link) as a link target: only http(s), anything else gives '' (no link) */
+function web_url(string $url): string
+{
+    $url = trim($url);
+    return preg_match('#^https?://[^\s/$.?\#][^\s]*$#i', $url) ? $url : '';
+}
+require_once __DIR__ . '/images.php';
+require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/forms.php';
+require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/ui.php';
+require_once __DIR__ . '/dial.php';
 
 /** Breadcrumb trail: [['Home', 'index.php'], ['Doctors', 'doctors.php'], ['This page']] */
 function breadcrumbs(array $items): string
@@ -777,6 +926,17 @@ function breadcrumbs(array $items): string
         $html .= '<li>' . (!$last && isset($it[1]) ? '<a href="' . e(base_url($it[1])) . '">' . e($it[0]) . '</a>' : '<span aria-current="page">' . e($it[0]) . '</span>') . '</li>';
     }
     return $html . '</ol></nav>';
+}
+
+/**
+ * The page clock: time(), except that tests may fix it with the FC_NOW environment variable (a Unix time).
+ * It is honoured only on a scratch database (db_is_scratch(): FC_DB_PATH inside the system temp directory, where
+ * tests/run.php puts one), so a production request can never move the clock.
+ */
+function page_now(): int
+{
+    $fixed = getenv('FC_NOW');
+    return ($fixed !== false && ctype_digit($fixed) && db_is_scratch()) ? (int)$fixed : time();
 }
 
 /** Weekly duty roster for walk-in doctors: [weekday => [[schedule + doctor_name], ...]] ordered Mon..Sun */
@@ -799,11 +959,110 @@ function opd_specialty_id(): ?int
     return $id ? (int)$id : null;
 }
 
-/** First open session for a channelling doctor, or null */
+/**
+ * First open session for a channelling doctor, or null. Walks the booking window day by day and stops at the
+ * first open session (upcoming_sessions() computes every session of every day first). Same rules as
+ * upcoming_sessions(): a session that has already started today is skipped.
+ */
 function next_open_session(int $doctorId): ?array
 {
-    foreach (upcoming_sessions($doctorId) as $sessions) {
-        foreach ($sessions as $r) if ($r['state'] === 'open') return $r;
+    $schedules = doctor_schedules($doctorId);
+    if (!$schedules) return null;
+    $days = (int)setting('booking_days_ahead', '30');
+    for ($i = 0; $i <= $days; $i++) {
+        $date = date('Y-m-d', strtotime("today +$i days"));
+        $w = weekday_of($date);
+        foreach ($schedules as $s) {
+            if ((int)$s['weekday'] !== $w) continue;
+            $state = session_state($s, $date);
+            if ($state['state'] === 'closed' && $i === 0) continue; // already started today
+            if ($state['state'] === 'open') return ['schedule' => $s, 'date' => $date] + $state;
+        }
     }
     return null;
+}
+
+/**
+ * Ids of the doctors who are around at $now: an OPD shift or a clinic that started today (or last night, for a
+ * night shift) and has not ended, and is not on leave. Keys are doctor ids.
+ * @return array<int, true>
+ */
+function doctors_available_today(?int $now = null): array
+{
+    $now ??= time();
+    $out = [];
+    foreach ([date('Y-m-d', $now - 86400), date('Y-m-d', $now)] as $date) {
+        foreach (sessions_on($date) as $r) {
+            if ($r['state'] === 'leave') continue;
+            if (session_end_ts($r['schedule'], $date) > $now) $out[(int)$r['schedule']['doctor_id']] = true;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Today's state on a doctor row (doctors.php, home specialists): today's first clinic session that has not ended at $now.
+ * Before it starts: 'full' when every number is booked, else 'starts' at 'time' (H:i). While it runs: 'seen' with 'n'
+ * only when the desk has marked someone completed (session_seen_up_to()), else 'full' or 'in_session'. Null when there
+ * is no such session (none today, all ended, on leave, or an OPD walk-in doctor); never 'finished'.
+ * @return array{state: string, n: ?int, time: string}|null
+ */
+function doctor_today_state(int $doctorId, int $now): ?array
+{
+    if (doctor_mode($doctorId) === 'walkin') return null;
+    $date = date('Y-m-d', $now);
+    foreach (doctor_schedules($doctorId) as $s) {
+        if ((int)$s['weekday'] !== weekday_of($date) || session_end_ts($s, $date) <= $now) continue;
+        if (is_on_leave($doctorId, (int)$s['id'], $date)) continue;
+        $time = substr($s['start_time'], 0, 5);
+        $full = booked_count((int)$s['id'], $date) >= (int)$s['max_patients'];
+        $started = strtotime("$date {$s['start_time']}") <= $now;
+        $seen = $started ? session_seen_up_to((int)$s['id'], $date) : null;
+        if ($seen !== null) return ['state' => 'seen', 'n' => $seen, 'time' => $time];
+        return ['state' => $full ? 'full' : ($started ? 'in_session' : 'starts'), 'n' => null, 'time' => $time];
+    }
+    return null;
+}
+
+/**
+ * Day offsets (0 = today on the hospital clock $now, up to 6) on which each doctor has an open session, as doctor id => [offsets].
+ * Today uses doctors_available_today() (a session still running counts); later days count a bookable clinic or an OPD duty
+ * (open or walkin; not full, closed or on leave). The directory cards carry this as data-days and the page's JavaScript
+ * filters on it, so PHP and JavaScript read one list.
+ * @return array<int, int[]>
+ */
+function doctors_open_days(?int $now = null): array
+{
+    $now ??= time();
+    $out = [];
+    foreach (array_keys(doctors_available_today($now)) as $id) $out[$id][] = 0;
+    $midnight = strtotime(date('Y-m-d', $now));
+    for ($i = 1; $i <= 6; $i++) {
+        foreach (sessions_on(date('Y-m-d', strtotime("+$i days", $midnight))) as $r) {
+            if (in_array($r['state'], ['open', 'walkin'], true)) $out[(int)$r['schedule']['doctor_id']][$i] = $i;
+        }
+    }
+    return array_map(fn($d) => array_values(array_unique($d)), $out);
+}
+
+/**
+ * The doctors directory filter (doctors.php; the page's JavaScript applies the same rules to the cards).
+ * $q matches the doctor's name or the specialty name in the current language (spec_name()), ignoring case;
+ * $specialtyId keeps one specialty; $when is '' (any day), 'today', 'tomorrow' (the next hospital-calendar day) or 'week'
+ * (an open session today or in the next 6 days); $minExp keeps doctors with experience_years >= $minExp (none set counts as 0).
+ */
+function filter_doctors(array $doctors, string $q, ?int $specialtyId, string $when, ?int $minExp, ?int $now = null): array
+{
+    $q = mb_strtolower(trim($q));
+    $specs = array_column(specialties(), null, 'id');
+    $days = $when !== '' ? doctors_open_days($now) : [];
+    $want = ['today' => [0], 'tomorrow' => [1], 'week' => [0, 1, 2, 3, 4, 5, 6]][$when] ?? [];
+    return array_values(array_filter($doctors, function (array $d) use ($q, $specialtyId, $when, $want, $minExp, $specs, $days): bool {
+        if ($specialtyId && (int)$d['specialty_id'] !== $specialtyId) return false;
+        if ($when !== '' && !array_intersect($want, $days[(int)$d['id']] ?? [])) return false;
+        if ($minExp && (int)($d['experience_years'] ?? 0) < $minExp) return false;
+        if ($q === '') return true;
+        $spec = isset($specs[$d['specialty_id']]) ? spec_name($specs[$d['specialty_id']]) : '';
+        return str_contains(mb_strtolower((string)$d['name']), $q) || str_contains(mb_strtolower($spec), $q);
+    }));
 }

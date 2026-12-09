@@ -1,32 +1,34 @@
 <?php
+/** A website page written in the admin panel (about us, facilities…). Title and text stay in the one language they were written in. */
 require __DIR__ . '/includes/functions.php';
 
 if (($_GET['slug'] ?? '') === 'careers') redirect('careers.php');
-$page = get_page((string)($_GET['slug'] ?? ''));
+$page = get_page(input_str($_GET, 'slug'));
 if (!$page) {
-    [$nfTitle, $nfText, $nfLink, $nfLinkText] = ['Page not found', 'This page may have moved.', 'index.php', 'Go to the home page'];
+    [$nfTitle, $nfText, $nfLink, $nfLinkText] = [t('page.not_found'), t('page.not_found_text'), base_url('index.php'), t('nf.home')];
     require __DIR__ . '/includes/not_found.php';
 }
-$img = site_image_url($page['image']);
+$banner = photo_img($page['image'], 'site', '', '100vw', eager: true); // decorative: the heading says what the page is about
 $pageTitle = $page['title'];
 $active = 'page-' . $page['slug'];
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-hero<?= $img ? ' page-hero--photo' : '' ?>"<?= $img ? ' style="--hero-img: url(\'' . e($img) . '\')"' : '' ?>>
-  <div class="wrap">
-    <?= breadcrumbs([['Home', 'index.php'], [$page['title']]]) ?>
+<header class="dept-banner <?= $banner !== '' ? 'dept-banner--photo section--night' : 'dept-banner--plain section--mist' ?>">
+  <?php if ($banner !== ''): ?><?= $banner ?><span class="dept-banner__shade" aria-hidden="true"></span><?php endif; ?>
+  <div class="wrap dept-banner__inner">
+    <?= breadcrumbs([[t('nav.home'), 'index.php'], [$page['title']]]) ?>
     <h1><?= e($page['title']) ?></h1>
     <?php if ($page['summary']): ?><p class="lead"><?= e($page['summary']) ?></p><?php endif; ?>
   </div>
-</section>
+</header>
 <section class="section">
-  <div class="wrap article-layout">
+  <div class="wrap doc-layout">
     <article class="prose"><?= paragraphs($page['body']) ?></article>
-    <aside class="article-side">
-      <h2>Need to see a doctor?</h2>
-      <p>Book your appointment number online and come in at your time.</p>
-      <a class="btn btn--red" href="doctors.php">Channel your doctor</a>
-      <p class="article-side__call">Or call <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a></p>
+    <aside class="card doc-side" aria-labelledby="side-title">
+      <h2 id="side-title"><?= e(t('page.side_title')) ?></h2>
+      <p><?= e(t('page.side_text')) ?></p>
+      <a class="btn btn--red btn--block" href="<?= e(base_url('doctors.php')) ?>"><?= e(t('nav.channel')) ?></a>
+      <?php if (setting('phone') !== ''): ?><p class="doc-side__call"><?= e(t('page.or_call')) ?> <a href="<?= e(tel(setting('phone'))) ?>"><?= e(setting('phone')) ?></a></p><?php endif; ?>
     </aside>
   </div>
 </section>

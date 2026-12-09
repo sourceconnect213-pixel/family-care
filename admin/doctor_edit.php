@@ -19,46 +19,42 @@ if (is_post()) {
             'name'           => trim((string)($_POST['name'] ?? '')),
             'specialty_id'   => (int)($_POST['specialty_id'] ?? 0) ?: null,
             'qualifications' => trim((string)($_POST['qualifications'] ?? '')),
+            'title' => trim(mb_substr((string)($_POST['title'] ?? ''), 0, 120)) ?: null,
             'bio'            => trim((string)($_POST['bio'] ?? '')),
             'fee'            => (float)($_POST['fee'] ?? 0),
             'active'         => empty($_POST['active']) ? 0 : 1,
-            'booking_mode'   => ($_POST['booking_mode'] ?? '') === 'walkin' ? 'walkin' : 'channel',
+            'booking_mode'   => in_array($_POST['booking_mode'] ?? '', ['walkin', 'appointment'], true) ? $_POST['booking_mode'] : 'channel',
+            'avatar'         => is_string($_POST['avatar'] ?? null) ? $_POST['avatar'] : (isset($_POST['avatar']) ? '' : ($doc['avatar'] ?? 'coat')),
         ];
+        $data += doctor_detail_input($_POST, $errors);
+        if (!in_array($data['avatar'], DOCTOR_AVATARS, true)) $errors[] = AVATAR_ERROR;
         if ($data['name'] === '') $errors[] = 'Enter the doctor\'s name.';
         if ($data['fee'] < 0) $errors[] = 'Fee can\'t be negative.';
 
-        $photo = $doc['photo'] ?? null;
-        if (!empty($_FILES['photo']['name'])) {
-            $f = $_FILES['photo'];
-            $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
-            $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
-            if (!$ext) $errors[] = 'Photo must be a JPG, PNG or WebP image.';
-            elseif ($f['size'] > 3 * 1024 * 1024) $errors[] = 'Photo must be smaller than 3 MB.';
-            else {
-                if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0775, true);
-                $newName = bin2hex(random_bytes(10)) . '.' . $ext;
-                if (move_uploaded_file($f['tmp_name'], UPLOAD_DIR . '/' . $newName)) {
-                    if ($photo) @unlink(UPLOAD_DIR . '/' . $photo);
-                    $photo = $newName;
-                } else $errors[] = 'Couldn\'t save the photo. Check that the uploads folder is writable.';
-            }
-        }
-        if (!empty($_POST['remove_photo']) && $photo) { @unlink(UPLOAD_DIR . '/' . $photo); $photo = null; }
+        // The old photo is deleted only once the doctor is saved with the new one (or without one): a form with an
+        // error keeps it, and drops the new upload
+        $oldPhoto = $doc['photo'] ?? null;
+        [$newPhoto, $photoErr] = save_photo($_FILES['photo'] ?? [], 'doctors', null, 800);
+        if ($photoErr) $errors[] = $photoErr;
+        $remove = !empty($_POST['remove_photo']);
+        $photo = $remove ? null : ($newPhoto ?? $oldPhoto);
+        if ($newPhoto && ($errors || $remove)) delete_photo($newPhoto, 'doctors');
 
         if (!$errors) {
             if ($doc) {
-                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=? WHERE id=?')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $id]);
+                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=?, experience_years=?, reg_no=?, services=?, education=?, title=? WHERE id=?')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $data['title'], $id]);
                 flash('success', 'Doctor details saved.');
             } else {
-                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode) VALUES (?,?,?,?,?,?,?,?,?)')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode']]);
+                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar, experience_years, reg_no, services, education, title) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $data['title']]);
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
+            if ($oldPhoto && $oldPhoto !== $photo) delete_photo($oldPhoto, 'doctors');
             redirect('doctor_edit.php?id=' . $id);
         }
-        $doc = array_merge($doc ?? [], $data, ['photo' => $photo]);
+        $doc = array_merge($doc ?? [], $data, ['photo' => $oldPhoto, 'experience_years' => is_string($_POST['experience_years'] ?? null) ? $_POST['experience_years'] : null]);
     }
 
     if ($doc && $action === 'add_session') {
@@ -132,7 +128,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
 
 <section class="panel">
   <h2>Profile</h2>
-  <form method="post" enctype="multipart/form-data" class="grid-form">
+  <form method="post" enctype="multipart/form-data" class="grid-form form--sticky">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="save">
     <?php if ($id): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
@@ -148,14 +144,23 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
       <select name="booking_mode">
         <option value="channel"<?= ($doc['booking_mode'] ?? 'channel') === 'channel' ? ' selected' : '' ?>>Channelling: patients book a number online</option>
         <option value="walkin"<?= ($doc['booking_mode'] ?? '') === 'walkin' ? ' selected' : '' ?>>OPD / walk-in: show duty times, no booking</option>
+        <option value="appointment"<?= ($doc['booking_mode'] ?? '') === 'appointment' ? ' selected' : '' ?>>Appointments only: patients call or WhatsApp; reception books the number</option>
       </select>
     </label>
+    <label class="span-2">Post <span class="help">(shown under the name)</span><input name="title" maxlength="120" value="<?= e($doc['title'] ?? '') ?>" placeholder="Consultant Cardiologist"></label>
     <label class="span-2">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" placeholder="MBBS (Colombo), MD"></label>
     <label class="span-4">About the doctor <textarea name="bio" rows="3"><?= e($doc['bio'] ?? '') ?></textarea></label>
+    <label class="span-1">Experience (years) <input name="experience_years" inputmode="numeric" maxlength="2" value="<?= e((string)($doc['experience_years'] ?? '')) ?>" placeholder="12"></label>
+    <label class="span-2">SLMC registration no. <input name="reg_no" maxlength="30" value="<?= e($doc['reg_no'] ?? '') ?>"></label>
+    <label class="span-2">Services <span class="help">(one per line)</span><textarea name="services" rows="4" maxlength="3000"><?= e($doc['services'] ?? '') ?></textarea></label>
+    <label class="span-2">Education <span class="help">(one per line)</span><textarea name="education" rows="4" maxlength="3000"><?= e($doc['education'] ?? '') ?></textarea></label>
     <div class="span-2 photo-field">
-      <?php if (!empty($doc['photo'])): ?><?= doctor_avatar($doc) ?><?php endif; ?>
+      <?php if ($doc): ?><?= doctor_avatar($doc) ?><?php endif; ?>
       <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
       <?php if (!empty($doc['photo'])): ?><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label><?php endif; ?>
+    </div>
+    <div class="span-4">
+<?php $current = $doc['avatar'] ?? 'coat'; require dirname(__DIR__) . '/includes/avatar_picker.php'; ?>
     </div>
     <label class="check span-2"><input type="checkbox" name="active" value="1"<?= ($doc['active'] ?? 1) ? ' checked' : '' ?>> Show on website and take bookings</label>
     <div class="span-4"><button class="btn btn--red" type="submit"><?= $id ? 'Save changes' : 'Add doctor' ?></button></div>
@@ -168,18 +173,18 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
   <p class="muted">Each session repeats every week. Patients get numbers in order; the estimated time is the start time plus minutes per patient. For night duty, set an end time earlier than the start (for example 9.00 pm to 6.00 am): it means the next morning.</p>
   <?php if ($schedules): ?>
   <div class="table-scroll">
-  <table class="table table--form">
+  <table class="table table--stack table--form">
     <thead><tr><th>Day</th><th>Start</th><th>End</th><th>Max patients</th><th>Min / patient</th><th>Room</th><th>On</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($schedules as $s): $fid = 'sf' . (int)$s['id']; ?>
       <tr class="<?= $s['active'] ? '' : 'is-muted' ?>">
-        <td><strong><?= e(WEEKDAYS[(int)$s['weekday']]) ?></strong></td>
-        <td><input form="<?= $fid ?>" type="time" name="start_time" value="<?= e($s['start_time']) ?>" required aria-label="Start time"></td>
-        <td><input form="<?= $fid ?>" type="time" name="end_time" value="<?= e($s['end_time']) ?>" required aria-label="End time"></td>
-        <td><input form="<?= $fid ?>" type="number" name="max_patients" min="1" max="500" value="<?= (int)$s['max_patients'] ?>" aria-label="Max patients"></td>
-        <td><input form="<?= $fid ?>" type="number" name="minutes_per_patient" min="1" max="120" value="<?= (int)$s['minutes_per_patient'] ?>" aria-label="Minutes per patient"></td>
-        <td><input form="<?= $fid ?>" name="room" value="<?= e($s['room']) ?>" aria-label="Room"></td>
-        <td><input form="<?= $fid ?>" type="checkbox" name="active" value="1"<?= $s['active'] ? ' checked' : '' ?> aria-label="Session on"></td>
+        <td data-label="Day"><strong><?= e(WEEKDAYS[(int)$s['weekday']]) ?></strong></td>
+        <td data-label="Start"><input form="<?= $fid ?>" type="time" name="start_time" value="<?= e($s['start_time']) ?>" required aria-label="Start time"></td>
+        <td data-label="End"><input form="<?= $fid ?>" type="time" name="end_time" value="<?= e($s['end_time']) ?>" required aria-label="End time"></td>
+        <td data-label="Max patients"><input form="<?= $fid ?>" type="number" name="max_patients" min="1" max="500" value="<?= (int)$s['max_patients'] ?>" aria-label="Max patients"></td>
+        <td data-label="Min / patient"><input form="<?= $fid ?>" type="number" name="minutes_per_patient" min="1" max="120" value="<?= (int)$s['minutes_per_patient'] ?>" aria-label="Minutes per patient"></td>
+        <td data-label="Room"><input form="<?= $fid ?>" name="room" value="<?= e($s['room']) ?>" aria-label="Room"></td>
+        <td data-label="On"><input form="<?= $fid ?>" type="checkbox" name="active" value="1"<?= $s['active'] ? ' checked' : '' ?> aria-label="Session on"></td>
         <td class="nowrap">
           <form id="<?= $fid ?>" method="post" class="inline">
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="schedule_id" value="<?= (int)$s['id'] ?>"><input type="hidden" name="action" value="update_session">

@@ -51,21 +51,21 @@ if (!$editing) {
     ?>
     <p><a class="btn btn--red" href="pages.php?new=1">Add a page</a></p>
     <section class="panel">
-      <p class="muted">Pages such as About us, Laboratory and Pharmacy. Pages ticked "top menu" appear in the small links at the top of every page. The home page shows "About us" and the first two other pages as feature cards (Laboratory and Pharmacy by default).</p>
-      <table class="table">
+      <p class="muted">Pages such as About us, Laboratory and Cosmetics. Pages ticked "top menu" appear in the small links at the top of every page. The home page shows "About us" and the first two other pages as feature cards (Laboratory and Cosmetics by default).</p>
+      <div class="table-scroll"><table class="table table--stack">
         <thead><tr><th>Page</th><th>Address</th><th>Top menu</th><th>Status</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($list as $pg): ?>
           <tr class="<?= $pg['published'] ? '' : 'is-muted' ?>">
-            <td><strong><a href="pages.php?id=<?= (int)$pg['id'] ?>"><?= e($pg['title']) ?></a></strong><br><small class="muted"><?= e($pg['summary']) ?></small></td>
-            <td><code>page.php?slug=<?= e($pg['slug']) ?></code></td>
-            <td><?= $pg['in_top_menu'] ? 'Yes' : 'No' ?></td>
-            <td><?= $pg['published'] ? 'Published' : 'Hidden' ?></td>
+            <td data-label="Page"><strong><a href="pages.php?id=<?= (int)$pg['id'] ?>"><?= e($pg['title']) ?></a></strong><br><small class="muted"><?= e($pg['summary']) ?></small></td>
+            <td data-label="Address"><code>page.php?slug=<?= e($pg['slug']) ?></code></td>
+            <td data-label="Top menu"><?= $pg['in_top_menu'] ? 'Yes' : 'No' ?></td>
+            <td data-label="Status"><?= $pg['published'] ? 'Published' : 'Hidden' ?></td>
             <td class="nowrap"><a class="btn btn--ghost btn--small" href="pages.php?id=<?= (int)$pg['id'] ?>">Edit</a> <a class="btn btn--ghost btn--small" href="../page.php?slug=<?= e(urlencode($pg['slug'])) ?>" target="_blank" rel="noopener">View</a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
-      </table>
+      </table></div>
     </section>
     <?php
     admin_footer();
@@ -76,7 +76,7 @@ $img = site_image_url($page['image'] ?? null);
 admin_header($page ? 'Edit page: ' . $page['title'] : 'Add a page', 'pages');
 ?>
 <p><a href="pages.php">All pages</a></p>
-<form method="post" enctype="multipart/form-data" class="panel grid-form">
+<form method="post" enctype="multipart/form-data" class="panel grid-form form--sticky">
   <?= csrf_field() ?>
   <?php if ($page): ?><input type="hidden" name="id" value="<?= (int)$page['id'] ?>"><?php endif; ?>
   <label class="span-2">Title <input name="title" value="<?= e($page['title'] ?? '') ?>" required></label>

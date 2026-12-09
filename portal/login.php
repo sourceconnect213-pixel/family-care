@@ -36,6 +36,6 @@ portal_header('Doctor sign in');
     <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn btn--navy" type="submit">Sign in</button>
   </form>
-  <p class="muted">No login yet? Ask the hospital admin to set one up for you.</p>
+  <p class="muted">No login yet? <a href="register.php">Request a doctor login</a>, or ask the hospital admin to set one up for you.</p>
 </div>
 <?php portal_footer(); ?>

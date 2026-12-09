@@ -9,7 +9,8 @@ if (is_post()) {
     verify_csrf();
     [$image, $err] = save_site_image($_FILES['image'] ?? [], $spec['image']);
     if (!empty($_POST['remove_image']) && $image) { delete_site_image($image); $image = null; }
-    db()->prepare('UPDATE specialties SET description=?, intro=?, highlights=?, phone=?, hours=?, location=?, image=? WHERE id=?')->execute([
+    db()->prepare('UPDATE specialties SET name_si=?, description=?, intro=?, highlights=?, phone=?, hours=?, location=?, image=? WHERE id=?')->execute([
+        trim(mb_substr((string)($_POST['name_si'] ?? ''), 0, 255)) ?: null,
         trim(mb_substr((string)$_POST['description'], 0, 300)), trim((string)$_POST['intro']), trim((string)$_POST['highlights']),
         trim(mb_substr((string)$_POST['phone'], 0, 40)), trim((string)$_POST['hours']), trim(mb_substr((string)$_POST['location'], 0, 200)), $image, $spec['id'],
     ]);
@@ -23,8 +24,9 @@ admin_header('Department page: ' . $spec['name'], 'specialties');
 ?>
 <p><a href="specialties.php">All departments</a><?php if ($doctorCount): ?> · <a href="../specialty.php?id=<?= (int)$spec['id'] ?>" target="_blank" rel="noopener">View page</a><?php endif; ?></p>
 <?php if (!$doctorCount): ?><div class="alert alert--info">This department has no active doctors, so patients can't see its page yet.</div><?php endif; ?>
-<form method="post" enctype="multipart/form-data" class="panel grid-form">
+<form method="post" enctype="multipart/form-data" class="panel grid-form form--sticky">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$spec['id'] ?>">
+  <label class="span-4">Sinhala name <span class="help">(shown to patients reading Sinhala; empty = the English name, <?= e($spec['name']) ?>)</span><input name="name_si" lang="si" value="<?= e((string)$spec['name_si']) ?>" maxlength="255"></label>
   <label class="span-4">One-line description <input name="description" value="<?= e($spec['description']) ?>" maxlength="300"></label>
   <label class="span-4">Introduction <span class="help">(leave an empty line between paragraphs)</span><textarea name="intro" rows="6"><?= e($spec['intro']) ?></textarea></label>
   <label class="span-2">What we offer <span class="help">(one per line)</span><textarea name="highlights" rows="7"><?= e($spec['highlights']) ?></textarea></label>

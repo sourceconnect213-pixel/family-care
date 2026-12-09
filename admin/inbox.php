@@ -110,19 +110,19 @@ admin_header('Inbox', 'inbox');
     <a class="btn btn--ghost btn--small" href="?<?= e(http_build_query(['kind' => $kind, 'status' => $status, 'q' => $q, 'export' => 'csv'])) ?>">Download CSV</a>
   </div>
   <?php if (!$rows): ?>
-    <p class="muted">Nothing here. Messages from the contact, health check, careers and <?= e(setting('academy_short')) ?> forms appear in this inbox.</p>
+    <p class="muted">Nothing here. Messages from the contact, careers and <?= e(setting('academy_short')) ?> forms appear in this inbox.</p>
   <?php else: ?>
   <div class="table-scroll">
-  <table class="table">
+  <table class="table table--stack">
     <thead><tr><th>Received</th><th>Type</th><th>From</th><th>About</th><th>Status</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr>
-        <td class="nowrap"><?= e(fmt_date($r['created_at'], 'j M, g.i a')) ?></td>
-        <td><span class="kind"><?= e(ENQUIRY_KINDS[$r['kind']] ?? $r['kind']) ?></span></td>
-        <td><strong><a href="inbox.php?id=<?= (int)$r['id'] ?>"><?= e($r['name']) ?></a></strong><br><small class="muted"><?= e($r['phone']) ?></small></td>
-        <td><?= e($r['ref_title'] ?: ($r['subject'] ?: mb_strimwidth((string)$r['message'], 0, 60, '…'))) ?><?= $r['attachment'] ? ' <span class="chip">CV</span>' : '' ?></td>
-        <td><span class="badge badge--<?= e($r['status']) ?>"><?= e(ENQUIRY_STATUSES[$r['status']] ?? $r['status']) ?></span></td>
+        <td data-label="Received" class="nowrap"><?= e(fmt_date($r['created_at'], 'j M, g.i a')) ?></td>
+        <td data-label="Type"><span class="kind"><?= e(ENQUIRY_KINDS[$r['kind']] ?? $r['kind']) ?></span></td>
+        <td data-label="From"><strong><a href="inbox.php?id=<?= (int)$r['id'] ?>"><?= e($r['name']) ?></a></strong><br><small class="muted"><?= e($r['phone']) ?></small></td>
+        <td data-label="About"><?= e($r['ref_title'] ?: ($r['subject'] ?: mb_strimwidth((string)$r['message'], 0, 60, '…'))) ?><?= $r['attachment'] ? ' <span class="chip">CV</span>' : '' ?></td>
+        <td data-label="Status"><span class="badge badge--<?= e($r['status']) ?>"><?= e(ENQUIRY_STATUSES[$r['status']] ?? $r['status']) ?></span></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
