@@ -46,14 +46,14 @@ $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['da
     <?php if ($dcWalkIn): ?>
       <p class="doc-tile__next"><?= e(t('doctors.walk_in')) ?></p>
     <?php elseif ($dcNextSoon && !$dcNextSaid): ?>
-      <p class="doc-tile__next"><?= e(t('home.next', ['when' => session_when($dcNext)])) ?></p>
+      <p class="doc-tile__next"><?= e(t('home.next', ['when' => session_when($dcNext, $dcNow)])) ?></p>
     <?php endif; ?>
   </div>
   <?php if ($dcWalkIn): ?>
     <a class="btn btn--line doc-tile__action" href="<?= e($dcProfile) ?>" aria-label="<?= e(t('doctors.duty_label', ['doctor' => $d['name']])) ?>"><?= e(t('doctors.duty_times')) ?></a>
   <?php elseif ($dcNext): ?>
     <a class="btn btn--red doc-tile__action" href="<?= e(base_url('book.php?schedule=' . (int)$dcNext['schedule']['id'] . '&date=' . $dcNext['date'])) ?>"
-       aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => session_when($dcNext)])) ?>"><?= e(t('home.book')) ?></a>
+       aria-label="<?= e(t('home.book_label', ['doctor' => $d['name'], 'when' => session_when($dcNext, $dcNow)])) ?>"><?= e(t('home.book')) ?></a>
   <?php elseif (setting('phone') !== ''): ?>
     <a class="btn btn--line doc-tile__action" href="<?= e(tel(setting('phone'))) ?>"
        aria-label="<?= e(t('home.call_label', ['doctor' => $d['name'], 'phone' => setting('phone')])) ?>"><?= icon('phone') ?><?= e(t('home.call_to_book')) ?></a>

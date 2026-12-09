@@ -384,6 +384,7 @@ test('doctor row shows today state text', function () use ($demo, $page) {
     assert_same(1, $same->query('//a[' . cls('btn--red') . '][contains(@href, "date=2026-12-03")]')->length, 'Book still goes to it');
     $later = $row('2026-12-10');
     assert_same('Next: Thu 10 Dec, 4.00 pm', squash($later->query('//*[' . cls('doc-tile__next') . ']')->item(0)), 'a later day keeps its Next line');
+    assert_same('Next: tomorrow, 4.00 pm', squash($row('2026-12-04')->query('//*[' . cls('doc-tile__next') . ']')->item(0)), '"tomorrow" counts from the card\'s clock, not the real one');
 
     // The live page agrees with doctor_today_state() for the real clock (no line once today's clinic is over)
     $state = doctor_today_state((int)$d['id'], time());
