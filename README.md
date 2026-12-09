@@ -25,15 +25,19 @@ The **public website** has a two-row header with large "Channel your doctor" and
 
 **Careers and contact.** A Careers page with vacancies and an application form that accepts a CV (PDF or Word); and a Contact page with a question/feedback form and an optional embedded Google Map. Every form needs the visitor's consent, is protected against spam, and lands in **Admin → Inbox**, where staff mark messages *new*, *in progress* or *done*, download CVs and export to CSV. If SMS is on, the official number gets a text for each new message.
 
-**IHT Academy.** The Institute of Health & Technology (the hospital's training arm) has its own page in the IHT colours: courses by level (diploma, certificate, short course) with duration, intake and fee, an application form, and IHT news. It is also linked from the header, the home page and the footer. Edit it in Admin → IHT Academy.
+**IHT Training.** The Institute of Health & Technology (the hospital's training arm) has its own page in the IHT colours: courses by level (diploma, certificate, short course) with duration, intake and fee, an application form, and IHT news. It is also linked from the header, the home page and the footer. Edit it in Admin → IHT Training.
 
 **Who signs in where.**
 
 | Account | Where | Sees and does |
 |---|---|---|
-| **Main admin** | `/admin` | Everything: all appointments, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
-| **Staff** (front desk) | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
-| **Doctor** | `/portal` | Only their own appointments (new bookings highlighted), their timetable and leave, and their own profile (qualifications, about, photo) |
+| **Development team** | `/admin` | Full access, like the main admin; only a development team account can make another one |
+| **Main admin** | `/admin` | Everything: all appointments, front desk, lab, inbox, doctors and sessions, website content, **staff accounts**, **doctor logins**, hospital settings and SMS |
+| **Reception** | `/admin` | Front desk only: Reception, patient profiles, invoices, doctor slips, day totals, appointments, lab orders |
+| **Lab & nurses** | `/admin` | Lab only: lab orders, lab test prices, uploading lab reports |
+| **Staff** | `/admin` | Appointments, inbox, doctors' sessions and leave, website content. Not staff accounts, doctor logins, settings or SMS |
+| **Doctor** | `/portal` | Their own appointments, timetable and leave; their name, post, photo, qualifications and FAQ |
+| **Patient** | `/account.php` | Their appointments (date, doctor, token, price), bills (paid and to pay) and lab reports |
 
 The first account, created at `/admin/` on a new site, is the main admin. The main admin adds staff accounts in Admin → Staff accounts, and sets up every doctor's username and password in Admin → **Doctor logins**, which also shows each doctor's upcoming bookings and last sign-in. There is always at least one main admin.
 
@@ -46,6 +50,16 @@ Each **doctor gets their own login** at `/portal`. There they see only their own
 - the patient gets a confirmation (number, estimated time, reference) and a message if the booking is cancelled
 - the hospital's official number gets an alert every time a doctor is channelled or a booking is cancelled; doctors' personal numbers are never used
 - every message is logged with whether it was sent, and there is a "Send a test SMS" button
+
+**Online channelling.** A booking made on the website costs one price, **Rs. 5,000** (Admin → Hospital settings → online channelling price), which covers the consultation and the medicine. It is paid at the reception counter, in cash or by online transfer; there is no video call and no card payment on the website. The confirmation SMS gives the date, doctor, token number and amount.
+
+**Front desk (Admin → Reception).** Type a phone number, name or patient number to bring up a registered patient: details, past visits, invoices and payments, and what they still owe. Every booking (online or at the desk) registers the patient by phone and makes a **channelling invoice** (number `C-yymmdd-001`) with date, token, patient name, age and phone, doctor, booking time and print time. Tick **Loyalty** for 10% off (Admin → Hospital settings) and the invoice updates. Take full or part payments, cash or online, and correct a payment if needed. Invoices print on **A5**. The **doctor slip** (A5) carries patient, doctor and token, with space for the doctor to write medicines and lab tests; the patient brings it back to reception.
+
+**Lab.** Reception or the lab ticks the tests on the patient's profile; that makes a separate **lab invoice** (`L-yymmdd-001`, A5). The lab uploads the report against that invoice, with the referring doctor's name. The report opens for the patient (in My account or Lab reports) **only when the lab invoice is fully paid**. Admin → Day totals shows patients, new patients, channelling and lab billed, cash and online collected, for any date, with a CSV download.
+
+**Patient accounts and WhatsApp.** Patients sign in at `/account.php` with their name and mobile number; a 6-digit code (5 minutes, 5 tries) comes by WhatsApp through the Meta WhatsApp Cloud API. Fill in Admin → Hospital settings → WhatsApp: access token, phone number ID and the name of an approved *authentication* template (body `{{1}}` and a copy-code button). Until those are filled in, the code goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
+
+**Doctors' own accounts.** A doctor can ask for a login at `/portal/register.php`. The request stays switched off and hidden from the website until the main admin approves it in Admin → Doctor logins (a note appears on the dashboard).
 
 Colours come from the logo: navy blue `#0B2265` and red `#E30613`.
 
@@ -156,8 +170,13 @@ careers.php, contact.php                             forms that go to Admin → 
 callback.php                                        the call-me-back strip (saves to Admin → Inbox)
 reports.php                                         patients download lab reports
 health-checks.php                                   health check packages
-academy.php                                         IHT Academy courses and applications
+academy.php                                         IHT Training courses and applications
 book.php, booking.php, check.php                    booking, confirmation, check/cancel
+account.php                                         patient account: WhatsApp code sign-in, appointments, bills, reports
+admin/reception.php, patient.php, invoice.php,      front desk: lookup, patient profile, invoices (A5),
+admin/slip.php, day.php                               doctor slip (A5), day totals
+admin/lab_orders.php, lab_tests.php                 lab invoices and test prices
+includes/frontdesk.php, includes/whatsapp.php       patients, invoices, payments, lab gate; WhatsApp Cloud API
 admin/                                              admin panel
 portal/                                             doctor login area
 tools/build-preview.php                             builds the github.io preview

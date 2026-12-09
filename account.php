@@ -113,7 +113,7 @@ $pageTitle = t('account.title');
 $active = 'account';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="section my-booking account">
+<section class="section section--mist my-booking account">
   <div class="wrap confirm__wrap">
     <?= breadcrumbs([[t('nav.home'), 'index.php'], [t('nav.patient')]]) ?>
     <?php if ($error !== ''): ?><div class="alert alert--error" role="alert" tabindex="-1" data-focus><?= icon('alert') ?> <span><?= e($error) ?></span></div><?php endif; ?>

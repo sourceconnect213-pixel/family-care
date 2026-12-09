@@ -20,7 +20,8 @@ function a5_start(string $title): void
   .bar { display: flex; gap: 8px; justify-content: center; padding: 12px; }
   .bar a, .bar button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 2px solid #0F2557; border-radius: 999px; background: #fff; color: #0F2557; font: 700 14px/1 inherit; text-decoration: none; cursor: pointer; }
   .bar button { background: #0F2557; color: #fff; }
-  .a5 { width: 148mm; min-height: 210mm; margin: 0 auto 24px; padding: 8mm; background: #fff; box-shadow: 0 2px 12px rgb(15 37 87 / .15); }
+  .bar a:focus-visible, .bar button:focus-visible { outline: 3px solid #1557B0; outline-offset: 3px; }
+  .a5 { width: 148mm; max-width: 100%; overflow-wrap: anywhere; min-height: 210mm; margin: 0 auto 24px; padding: 8mm; background: #fff; box-shadow: 0 2px 12px rgb(15 37 87 / .15); }
   .head { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; border-bottom: 2px solid #0F2557; }
   .head img { width: 30px; height: auto; }
   .head h1 { margin: 0; font-size: 16px; line-height: 1.2; }
@@ -44,6 +45,11 @@ function a5_start(string $title): void
   .stamp { display: inline-block; padding: 2px 8px; border: 2px solid currentColor; border-radius: 4px; font-weight: 800; text-transform: uppercase; }
   .stamp--paid { color: #0E7A4D; } .stamp--unpaid, .stamp--part { color: #B00E16; } .stamp--void { color: #4F5D7A; }
   .foot { margin-top: 10px; padding-top: 6px; border-top: 1px dashed #4F5D7A; color: #4F5D7A; font-size: 10px; display: flex; justify-content: space-between; gap: 8px; }
+  @media screen and (max-width: 600px) {
+    .a5 { padding: 4mm; min-height: 0; }
+    .head, .title { flex-wrap: wrap; }
+    dl.meta { grid-template-columns: auto 1fr; }
+  }
   @media print {
     body { background: #fff; }
     .bar { display: none; }
