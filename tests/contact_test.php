@@ -27,6 +27,7 @@ test('with no phone, email or address the footer, header and home page show none
     $bar = $xp->query('//nav[contains(@class, "bottom-bar")]//a');
     assert_same(1, $bar->length, 'bottom bar has only Channel a doctor');
     assert_same('doctors.php', $bar->item(0)->getAttribute('href'));
+    assert_true(str_contains($bar->item(0)->getAttribute('class'), 'btn--line') && !str_contains($bar->item(0)->getAttribute('class'), 'btn--red'), 'Channel stays outlined, no red without an emergency number');
     assert_same(0, $xp->query('//*[contains(@class, "home-action--emergency") or contains(@class, "sheet__emergency")]')->length);
 });
 

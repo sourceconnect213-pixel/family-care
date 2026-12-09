@@ -95,7 +95,7 @@ Then open http://localhost:8080, http://localhost:8080/admin and http://localhos
 
 ## The redesign, two languages and photos
 
-The public site was redesigned in phase 1: a white and royal-blue look, red used only for channelling and emergency actions, a mobile-first layout with a phone bottom bar, and a home page built around the live channelling board. The admin panel and doctor portal keep their own look and are always in English.
+The public site was redesigned in phase 1: a white and royal-blue look, red used only for channelling and emergency actions, a mobile-first layout with a phone and tablet bottom bar (a red "Emergency call" button, shown only once an emergency number is entered in Admin → Hospital settings, and an outlined "Channel a doctor" button; on wider screens the header carries both instead), and a home page built around the live channelling board. The admin panel and doctor portal keep their own look and are always in English.
 
 **Two languages.** Every public page is in English and Sinhala. The language switch in the header (`?lang=si` or `?lang=en`) remembers the visitor's choice in a cookie. English text lives in `includes/lang/en.php` (the list of keys); Sinhala is in `includes/lang/si.php`; anything missing in Sinhala falls back to English. SMS messages are always English.
 

@@ -142,8 +142,9 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
 <?= $bottomBar ?>
 <?php else: ?>
 <nav class="bottom-bar" aria-label="<?= e(t('chrome.bottom_bar')) ?>">
-  <a class="btn btn--red" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
-  <?php if ($fcEmergency !== ''): ?><a class="btn btn--line btn--red" href="<?= e(tel($fcEmergency)) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a><?php endif; ?>
+  <?php // As the brief: Emergency is the red one, Channel a doctor the outlined one (with no emergency number, Channel stands alone) ?>
+  <?php if ($fcEmergency !== ''): ?><a class="btn btn--red bottom-bar__emergency" href="<?= e(tel($fcEmergency)) ?>" aria-label="<?= e(t('chrome.emergency_call') . ' ' . $fcEmergency) ?>"><?= icon('phone') ?><?= e(t('chrome.emergency_call')) ?></a><?php endif; ?>
+  <a class="btn btn--line bottom-bar__channel" href="<?= e(base_url('doctors.php')) ?>"><?= icon('calendar') ?><?= e(t('nav.channel')) ?></a>
 </nav>
 <?php endif; ?>
 <?php if ($fcWhatsapp !== null): ?>

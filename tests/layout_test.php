@@ -109,8 +109,9 @@ test('the emergency number from settings is on the page as a tel: link', functio
 test('the phone bottom bar has "Channel a doctor" and "Emergency call", and the body makes room for it', function () use ($en) {
     $x = page_xpath($en->body);
     assert_xpath($x, '//body[contains(concat(" ", @class, " "), " has-bottom-bar ")]');
-    assert_same('Channel a doctor', xtext($x, '//*[contains(concat(" ", @class, " "), " bottom-bar ")]//a[@href="doctors.php"][contains(@class, "btn--red")]'));
-    assert_same('Emergency call', xtext($x, '//*[contains(concat(" ", @class, " "), " bottom-bar ")]//a[@href="tel:+94112223333"][contains(concat(" ", @class, " "), " btn--line ")][contains(concat(" ", @class, " "), " btn--red ")]'));
+    // the brief: Emergency is the red-filled button, first; Channel a doctor is outlined and never red
+    assert_same('Emergency call', xtext($x, '//*[contains(concat(" ", @class, " "), " bottom-bar ")]/a[1][@href="tel:+94112223333"][contains(concat(" ", @class, " "), " btn--red ")][not(contains(concat(" ", @class, " "), " btn--line "))]'));
+    assert_same('Channel a doctor', xtext($x, '//*[contains(concat(" ", @class, " "), " bottom-bar ")]/a[2][@href="doctors.php"][contains(concat(" ", @class, " "), " btn--line ")][not(contains(concat(" ", @class, " "), " btn--red "))]'));
 });
 
 test('the footer has the phones, address, hours, page links, the IHT line and both sign-in links', function () use ($en) {

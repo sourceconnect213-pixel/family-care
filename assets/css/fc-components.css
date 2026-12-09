@@ -392,7 +392,7 @@ html:has(.sheet:target), html:has(.sheet.is-open) { overflow: hidden; }
 .sheet__links a[aria-current="page"] { padding-left: var(--s3); border-left: 4px solid var(--ink); }
 .sheet__links--minor a { min-height: var(--tap); font-size: var(--t-body); font-weight: 400; }
 
-/* ---------- Bottom bar: phones only ("Channel a doctor", "Emergency call"; the booking summary) ----------
+/* ---------- Bottom bar: phones and tablets ("Emergency call" red, "Channel a doctor" outlined; the booking summary) ----------
    Put .has-bottom-bar on <body> so the last content is not hidden behind it. */
 .bottom-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
