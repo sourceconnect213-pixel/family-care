@@ -19,6 +19,7 @@ if (is_post()) {
             'name'           => trim((string)($_POST['name'] ?? '')),
             'specialty_id'   => (int)($_POST['specialty_id'] ?? 0) ?: null,
             'qualifications' => trim((string)($_POST['qualifications'] ?? '')),
+            'title' => trim(mb_substr((string)($_POST['title'] ?? ''), 0, 120)) ?: null,
             'bio'            => trim((string)($_POST['bio'] ?? '')),
             'fee'            => (float)($_POST['fee'] ?? 0),
             'active'         => empty($_POST['active']) ? 0 : 1,
@@ -41,12 +42,12 @@ if (is_post()) {
 
         if (!$errors) {
             if ($doc) {
-                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=?, experience_years=?, reg_no=?, services=?, education=? WHERE id=?')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $id]);
+                $pdo->prepare('UPDATE doctors SET name=?, specialty_id=?, qualifications=?, bio=?, fee=?, active=?, photo=?, booking_mode=?, avatar=?, experience_years=?, reg_no=?, services=?, education=?, title=? WHERE id=?')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $data['title'], $id]);
                 flash('success', 'Doctor details saved.');
             } else {
-                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar, experience_years, reg_no, services, education) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education']]);
+                $pdo->prepare('INSERT INTO doctors (name, specialty_id, qualifications, bio, fee, active, photo, created_at, booking_mode, avatar, experience_years, reg_no, services, education, title) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                    ->execute([$data['name'], $data['specialty_id'], $data['qualifications'], $data['bio'], $data['fee'], $data['active'], $photo, date('Y-m-d H:i:s'), $data['booking_mode'], $data['avatar'], $data['experience_years'], $data['reg_no'], $data['services'], $data['education'], $data['title']]);
                 $id = (int)$pdo->lastInsertId();
                 flash('success', 'Doctor added. Now add their weekly sessions below so patients can book.');
             }
@@ -146,6 +147,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
         <option value="appointment"<?= ($doc['booking_mode'] ?? '') === 'appointment' ? ' selected' : '' ?>>Appointments only: patients call or WhatsApp; reception books the number</option>
       </select>
     </label>
+    <label class="span-2">Post <span class="help">(shown under the name)</span><input name="title" maxlength="120" value="<?= e($doc['title'] ?? '') ?>" placeholder="Consultant Cardiologist"></label>
     <label class="span-2">Qualifications <input name="qualifications" value="<?= e($doc['qualifications'] ?? '') ?>" placeholder="MBBS (Colombo), MD"></label>
     <label class="span-4">About the doctor <textarea name="bio" rows="3"><?= e($doc['bio'] ?? '') ?></textarea></label>
     <label class="span-1">Experience (years) <input name="experience_years" inputmode="numeric" maxlength="2" value="<?= e((string)($doc['experience_years'] ?? '')) ?>" placeholder="12"></label>

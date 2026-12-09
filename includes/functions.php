@@ -249,6 +249,48 @@ function save_doctor_login(int $doctorId, string $username, string $password, bo
     return null;
 }
 
+/** A doctor's questions and answers, shown on their public page and edited in the doctor portal */
+function doctor_faqs(int $doctorId): array
+{
+    $st = db()->prepare('SELECT * FROM doctor_faqs WHERE doctor_id = ? ORDER BY sort_order, id');
+    $st->execute([$doctorId]);
+    return $st->fetchAll();
+}
+
+/**
+ * A doctor asks for a portal account (portal/register.php). It waits, hidden from the website and unable to sign in,
+ * until the main admin or the development team approves it in Admin -> Doctor logins.
+ * @return array [?int id, array errors]
+ */
+function register_doctor_request(array $in): array
+{
+    $errors = [];
+    $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 120));
+    $title = trim(mb_substr((string)($in['title'] ?? ''), 0, 120));
+    $phone = normalize_phone((string)($in['phone'] ?? ''));
+    $username = strtolower(trim((string)($in['username'] ?? '')));
+    $password = (string)($in['password'] ?? '');
+    $spec = (int)($in['specialty_id'] ?? 0);
+    if (mb_strlen($name) < 3) $errors['name'] = 'Enter your full name, for example Dr. A. B. Perera.';
+    if (!valid_phone($phone)) $errors['phone'] = 'Enter a 10-digit mobile number, for example 0771234567.';
+    if ($spec && !get_specialty($spec)) $spec = 0;
+    if (!preg_match('/^[a-z0-9._-]{3,30}$/', $username)) $errors['username'] = 'Username: 3–30 letters, numbers, dots or dashes.';
+    else {
+        $taken = db()->prepare('SELECT 1 FROM doctors WHERE username = ?');
+        $taken->execute([$username]);
+        if ($taken->fetchColumn()) $errors['username'] = 'That username is taken. Try another.';
+    }
+    if (strlen($password) < 8) $errors['password'] = 'Password must be at least 8 characters.';
+    elseif ($password !== (string)($in['password2'] ?? '')) $errors['password2'] = 'The two passwords are not the same.';
+    if ($errors) return [null, $errors];
+    db()->prepare("INSERT INTO doctors (name, title, phone, specialty_id, qualifications, bio, fee, active, created_at, booking_mode, username, password_hash, login_enabled, must_change_password, pending)
+        VALUES (?,?,?,?,?, '', 0, 0, ?, 'channel', ?, ?, 0, 0, 1)")->execute([
+        $name, $title !== '' ? $title : null, $phone, $spec ?: null, trim(mb_substr((string)($in['qualifications'] ?? ''), 0, 200)),
+        date('Y-m-d H:i:s'), $username, password_hash($password, PASSWORD_DEFAULT),
+    ]);
+    return [(int)db()->lastInsertId(), []];
+}
+
 /** Easy-to-read temporary password, e.g. "Kp7m-Q2xw-9Rt" */
 function temp_password(): string
 {

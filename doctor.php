@@ -52,11 +52,13 @@ foreach ($schedules as $s) $byDay[(int)$s['weekday']][] = $s;
 $services = doctor_lines($doc['services'] ?? '');
 $education = doctor_lines($doc['education'] ?? '');
 $hasBio = trim((string)$doc['bio']) !== '';
+$faqs = doctor_faqs($id);
 $sections = array_filter([
     'timings' => $schedules ? t('doctor.sec_timings') : null,
     'about' => $hasBio ? t('doctor.about') : null,
     'services' => $services ? t('doctor.sec_services') : null,
     'education' => $education ? t('doctor.sec_education') : null,
+    'faq' => $faqs ? t('doctor.sec_faq') : null,
 ]);
 
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
@@ -78,6 +80,7 @@ require __DIR__ . '/includes/header.php';
       <?= shield($doc, 'lg') ?>
       <div class="doc-hero__body">
         <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
+        <?php if (trim((string)($doc['title'] ?? '')) !== ''): ?><p class="doc-hero__post"><?= e($doc['title']) ?></p><?php endif; ?>
         <?php if ($specName !== ''): ?><p class="doc-hero__spec"><?= e($specName) ?></p><?php endif; ?>
         <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doc-hero__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
         <?php if ((int)$doc['experience_years'] > 0): ?><p class="doc-hero__qual"><?= e(tn('doctor.experience', (int)$doc['experience_years'])) ?></p><?php endif; ?>
@@ -186,6 +189,14 @@ require __DIR__ . '/includes/header.php';
       <div class="doctor-education" id="education">
         <h2><?= e(t('doctor.sec_education')) ?></h2>
         <ul class="doc-list"><?php foreach ($education as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
+      </div>
+    <?php endif; ?>
+    <?php if ($faqs): ?>
+      <div class="doctor-faq" id="faq">
+        <h2><?= e(t('doctor.sec_faq')) ?></h2>
+        <?php foreach ($faqs as $f): ?>
+          <details class="faq"><summary><?= e($f['question']) ?></summary><div class="prose"><p><?= nl2br(e($f['answer'])) ?></p></div></details>
+        <?php endforeach; ?>
       </div>
     <?php endif; ?>
   </div>

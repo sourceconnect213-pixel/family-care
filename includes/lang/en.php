@@ -628,6 +628,7 @@ $s = [
     'account.ordered_by' => 'Requested by {doctor}',
     'account.download' => 'Download PDF',
     'account.report_locked' => 'Opens when the lab bill is paid',
+    'doctor.sec_faq' => 'Questions patients ask',
 ];
 $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

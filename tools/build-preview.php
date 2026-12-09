@@ -125,6 +125,7 @@ function map_url(string $path): ?string
         'portal/logout.php'      => 'portal/login.html',
         'portal/timetable.php'   => 'portal/timetable.html',
         'portal/password.php'    => 'portal/password.html',
+        'portal/register.php'    => 'portal/register.html',
     ];
     return isset($map[$file]) ? $map[$file] . $h : null;
 }
@@ -329,6 +330,7 @@ save_page(fetch('admin/print.php?date=' . date('Y-m-d', strtotime('+1 day')), $a
 $docJar = "$tmp/doctor.txt";
 $login = fetch('portal/login.php', $docJar);
 save_page($login, 'portal/login.html');
+save_page(fetch('portal/register.php', "$tmp/register.txt"), 'portal/register.html');
 fetch('portal/login.php', $docJar, ['csrf' => csrf_from($login), 'username' => 'demo', 'password' => 'preview-only']);
 // signing in opens the patient list, which marks bookings as seen; reset some so "New" shows
 $pdo->exec('UPDATE appointments SET seen_by_doctor = 0 WHERE doctor_id = ' . $demoId . ' AND id % 3 <> 0');

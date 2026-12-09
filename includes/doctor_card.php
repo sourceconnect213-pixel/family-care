@@ -39,6 +39,7 @@ $dcNextSaid = ($dcState['state'] ?? null) === 'starts' && $dcNext && $dcNext['da
   <?= shield($d, $dcCard ? 'lg' : 'md') ?>
   <div class="doc-tile__body">
     <h3 class="doc-tile__name"><a href="<?= e($dcProfile) ?>"><?= e($d['name']) ?></a></h3>
+    <?php if (trim((string)($d['title'] ?? '')) !== ''): ?><p class="doc-tile__post"><?= e($d['title']) ?></p><?php endif; ?>
     <?php if ($dcSpec !== ''): ?><p class="doc-tile__spec"><?= e($dcSpec) ?></p><?php endif; ?>
     <?php if (!$dcCard && trim((string)$d['qualifications']) !== ''): ?><p class="doc-card__qual"><?= e($d['qualifications']) ?></p><?php endif; ?>
     <?php if (!$dcCard && (int)($d['experience_years'] ?? 0) > 0): ?><p class="doc-card__qual"><?= e(tn('doctor.experience', (int)$d['experience_years'])) ?></p><?php endif; ?>

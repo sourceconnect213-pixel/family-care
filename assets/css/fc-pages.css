@@ -436,6 +436,11 @@
 .doc-hero__body { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
 .doc-hero h1 { margin: 0 0 var(--s2); }
 .doc-hero__spec { margin: 0; font-size: var(--t-lead); font-weight: 700; }
+.doc-hero__post { margin: 0 0 var(--s1); font-weight: 700; color: var(--blue); }
+.doc-tile__post { margin: 0; font-size: .9375rem; font-weight: 700; color: var(--blue); }
+.doctor-faq .faq { border-bottom: 1px solid var(--line); padding-block: var(--s3); }
+.doctor-faq .faq summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: flex; align-items: center; }
+.doctor-faq .faq .prose { margin-top: var(--s2); }
 .doc-hero__qual { margin: var(--s1) 0 0; color: var(--muted); }
 .doc-hero__fee { margin: var(--s3) 0 0; font-weight: 700; }
 .doc-hero__fee span { color: var(--muted); font-weight: 400; }

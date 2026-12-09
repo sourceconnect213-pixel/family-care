@@ -195,6 +195,8 @@ a.tile:hover { border-color: var(--ink); }
 .login { width: 100%; max-width: 26rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s6) var(--s5); }
 .login img { width: 56px; height: auto; margin-bottom: var(--s3); }
 .login h1 { font-size: 1.75rem; margin-bottom: var(--s1); }
+.login--wide { max-width: 32rem; }
+.login .stack select { width: 100%; }
 .login .btn { width: 100%; min-height: var(--tap-md); }
 
 /* ---------- Doctor portal ---------- */
@@ -269,3 +271,4 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .badge--unpaid { background: #FDE7E8; color: #9B0C13; border-color: #F3B7BA; }
 .badge--void { background: var(--paper); color: var(--muted); border-color: var(--muted); }
 .test-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 var(--s4); margin: 0 0 var(--s4); padding: 0; border: 0; }
+.faq-edit { border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s4); }
