@@ -21,6 +21,7 @@ $fcPatients = [
     ['opd.php', t('nav.opd')],
     ['timetable.php', t('nav.timetable')],
     ['check.php', t('nav.check')],
+    ['account.php', t('nav.patient')],
     ['news.php', t('nav.health_tips')],
 ];
 $fcPages = [];

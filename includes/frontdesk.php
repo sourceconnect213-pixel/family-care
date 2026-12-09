@@ -254,7 +254,7 @@ function patient_invoices(int $patientId, ?string $kind = null): array
 
 function patient_appointments(int $patientId): array
 {
-    $st = db()->prepare('SELECT a.*, d.name AS doctor_name, sp.name AS specialty, sc.start_time, sc.minutes_per_patient FROM appointments a
+    $st = db()->prepare('SELECT a.*, d.name AS doctor_name, sp.name AS specialty, sp.name_si AS specialty_si, sc.start_time, sc.minutes_per_patient FROM appointments a
         JOIN doctors d ON d.id = a.doctor_id JOIN schedules sc ON sc.id = a.schedule_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
         WHERE a.patient_id = ? ORDER BY a.appt_date DESC, sc.start_time DESC');
     $st->execute([$patientId]);
