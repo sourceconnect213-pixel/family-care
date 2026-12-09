@@ -53,12 +53,14 @@ $services = doctor_lines($doc['services'] ?? '');
 $education = doctor_lines($doc['education'] ?? '');
 $hasBio = trim((string)$doc['bio']) !== '';
 $faqs = doctor_faqs($id);
+$docReviews = testimonials($id);
 $sections = array_filter([
     'timings' => $schedules ? t('doctor.sec_timings') : null,
     'about' => $hasBio ? t('doctor.about') : null,
     'services' => $services ? t('doctor.sec_services') : null,
     'education' => $education ? t('doctor.sec_education') : null,
     'faq' => $faqs ? t('doctor.sec_faq') : null,
+    'reviews' => $docReviews ? t('home.reviews_title') : null,
 ]);
 
 $firstOpen = current(array_filter($chips, fn($c) => $c['state'] === 'open')) ?: null;
@@ -79,7 +81,7 @@ require __DIR__ . '/includes/header.php';
     <div class="doc-hero__row">
       <?= shield($doc, 'lg') ?>
       <div class="doc-hero__body">
-        <h1 id="doctor-name"><?= e($doc['name']) ?></h1>
+        <h1 id="doctor-name"><?= e($doc['name']) ?><?php if (trim((string)$doc['reg_no']) !== ''): ?> <span class="verified" title="<?= e(t('doctor.verified')) ?>"><?= icon('check') ?><span class="sr-only"><?= e(t('doctor.verified')) ?></span></span><?php endif; ?></h1>
         <?php if (trim((string)($doc['title'] ?? '')) !== ''): ?><p class="doc-hero__post"><?= e($doc['title']) ?></p><?php endif; ?>
         <?php if ($specName !== ''): ?><p class="doc-hero__spec"><?= e($specName) ?></p><?php endif; ?>
         <?php if (trim((string)$doc['qualifications']) !== ''): ?><p class="doc-hero__qual"><?= e($doc['qualifications']) ?></p><?php endif; ?>
@@ -196,6 +198,14 @@ require __DIR__ . '/includes/header.php';
         <h2><?= e(t('doctor.sec_faq')) ?></h2>
         <?php foreach ($faqs as $f): ?>
           <details class="faq"><summary><?= e($f['question']) ?></summary><div class="prose"><p><?= nl2br(e($f['answer'])) ?></p></div></details>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+    <?php if ($docReviews): ?>
+      <div class="doctor-reviews" id="reviews">
+        <h2><?= e(t('home.reviews_title')) ?></h2>
+        <?php foreach ($docReviews as $r): ?>
+          <blockquote class="doctor-review"><p><?= e($r['quote']) ?></p><footer><strong><?= e($r['name']) ?></strong><?= $r['detail'] ? ', ' . e($r['detail']) : '' ?></footer></blockquote>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>

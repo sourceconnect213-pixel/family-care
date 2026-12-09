@@ -486,6 +486,8 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
 .site-header__cta { display: none; }
 /* The emergency number beside "Channel a doctor" on wide screens (phones have it in the bottom bar) */
 .site-header__emergency { display: none; }
+/* "My account" (patients sign in): a small outline button on wide screens; on smaller ones it is in the menu */
+.site-header__account { display: none; }
 
 /* Where the menu's close link points without JavaScript: fixed, so going there never scrolls the page,
    and placed just before the menu button, so Tab carries on from there */
@@ -508,6 +510,11 @@ html:has(> body.has-bottom-bar) { scroll-padding-bottom: calc(96px + env(safe-ar
   .site-header__emergency:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 }
 @media (min-width: 80rem) {
+  .site-header__account {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s3);
+    border: 1px solid var(--ink); border-radius: var(--r-sm); color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .site-header__account:hover, .site-header__account[aria-current] { background: var(--mist); }
   .site-nav:not(:lang(si)) { display: block; }
   .menu-button:not(:lang(si)) { padding-inline: var(--s2); }
   .menu-button__label:not(:lang(si)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

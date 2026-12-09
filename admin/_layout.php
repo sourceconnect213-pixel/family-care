@@ -33,6 +33,7 @@ function admin_header(string $title, string $active = ''): void
             'posts'        => ['posts.php', 'Health tips & news'],
             'media'        => ['media.php', 'Photos & videos'],
             'packages'     => ['packages.php', 'Health checks'],
+            'testimonials' => ['testimonials.php', 'Patient reviews'],
             'vacancies'    => ['vacancies.php', 'Careers'],
             'courses'      => ['courses.php', setting('academy_short') . ' Training'],
         ],

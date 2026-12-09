@@ -1,6 +1,6 @@
 <?php
 /**
- * Patient account. Sign in with name and mobile: a 6-digit code goes to WhatsApp (or SMS until WhatsApp is set up),
+ * Patient account. Sign in with name and mobile: a 6-digit code goes by normal SMS (or WhatsApp if chosen in settings),
  * valid 5 minutes, 5 tries. Codes are stored hashed. Signed in, the patient sees their appointments (date, doctor,
  * token, price), bills (paid and due) and lab reports, which download only once their lab bill is fully paid.
  */
@@ -134,7 +134,7 @@ require __DIR__ . '/includes/header.php';
           <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="<?= e($phoneIn) ?>" placeholder="07X XXX XXXX" required maxlength="20">
         </div>
       </div>
-      <p class="muted"><?= e(t('account.how')) ?></p>
+      <p class="muted"><?= e(t(login_code_by_whatsapp() ? 'account.how_wa' : 'account.how')) ?></p>
       <button class="btn btn--block-phone" type="submit" data-busy="<?= e(t('account.sending')) ?>"><?= icon('chat') ?><?= e(t('account.send')) ?></button>
     </form>
 

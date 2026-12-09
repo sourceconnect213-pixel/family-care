@@ -10,15 +10,21 @@ function whatsapp_ready(): bool
     return setting('wa_token') !== '' && setting('wa_phone_id') !== '' && setting('wa_template') !== '';
 }
 
+/** Sign-in codes go as a normal SMS unless Hospital settings chooses WhatsApp (and WhatsApp is set up) */
+function login_code_by_whatsapp(): bool
+{
+    return setting('otp_channel', 'sms') === 'whatsapp' && whatsapp_ready();
+}
+
 /**
- * Send a 6-digit sign-in code to a patient's mobile, by WhatsApp when it is set up, otherwise by SMS.
+ * Send a 6-digit sign-in code to a patient's mobile: a normal SMS, or WhatsApp when chosen (falls back to SMS).
  * @return array ['ok' => bool, 'via' => 'whatsapp'|'sms'|'none', 'response' => string]
  */
 function send_login_code(string $phone, string $code): array
 {
     $number = sms_number($phone);
     if (!$number) return ['ok' => false, 'via' => 'none', 'response' => 'Invalid phone number'];
-    if (whatsapp_ready()) {
+    if (login_code_by_whatsapp()) {
         $url = 'https://graph.facebook.com/v21.0/' . rawurlencode(setting('wa_phone_id')) . '/messages';
         $body = json_encode([
             'messaging_product' => 'whatsapp',

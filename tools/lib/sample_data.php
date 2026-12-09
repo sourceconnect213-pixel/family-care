@@ -104,6 +104,15 @@ function seed_sample_data(PDO $pdo): array
 
     // No sample health checks: the page says "Coming soon" until the hospital adds packages (tests seed their own)
 
+    // Sample lab price list and patient reviews for the preview only, marked as samples (the live site starts with none)
+    $lt = $pdo->prepare('INSERT INTO lab_tests (name, price, active, sort_order) VALUES (?,?,1,?)');
+    foreach ([['Full blood count (FBC)', 650], ['Fasting blood sugar', 300], ['Lipid profile', 1800], ['HbA1c', 1600], ['Urine full report', 350]] as $i => [$n, $pr]) $lt->execute([$n, $pr, $i]);
+    $tm = $pdo->prepare("INSERT INTO testimonials (name, detail, quote, lang, doctor_id, active, sort_order, created_at) VALUES (?,?,?,'',?,1,?,?)");
+    foreach ([
+        ['Sample review', 'Preview only', 'This is how a patient review looks on the home page. The hospital adds real reviews, with permission, in Admin → Patient reviews.', $demoId],
+        ['Sample review', 'Preview only', 'A second sample, to show the slider moving on its own every few seconds. It stops when you point at it or press Pause.', null],
+    ] as $i => [$n, $d, $q, $doc]) $tm->execute([$n, $d, $q, $doc, $i, date('Y-m-d H:i:s')]);
+
     return [
         'demo_doctor_id' => $demoId,
         'admin' => ['admin', 'preview-only'],

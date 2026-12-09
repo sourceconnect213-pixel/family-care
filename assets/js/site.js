@@ -800,3 +800,62 @@ document.addEventListener('DOMContentLoaded', function () {
     update();
   });
 });
+
+// "What our patients say" (home): without JavaScript the reviews scroll sideways (scroll-snap). With it: arrows,
+// dots, and a new review every 6 seconds that stops on hover, on focus, with the Pause button, and never runs
+// under reduced motion (WCAG 2.2.2: moving content can be paused).
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.querySelector('[data-reviews]');
+  if (!box) return;
+  var track = box.querySelector('.reviews__track');
+  var slides = Array.prototype.slice.call(track.children);
+  if (slides.length < 2) return;
+  var prev = box.querySelector('.reviews__arrow--prev');
+  var next = box.querySelector('.reviews__arrow--next');
+  var controls = box.querySelector('.reviews__controls');
+  var dots = Array.prototype.slice.call(box.querySelectorAll('.reviews__dot'));
+  var pause = box.querySelector('.reviews__pause');
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var current = 0, timer = null, stopped = still, hovering = false;
+  prev.hidden = next.hidden = false;
+  controls.hidden = false;
+  if (still) { pause.hidden = true; }
+
+  function go(i) {
+    current = (i + slides.length) % slides.length;
+    track.scrollTo({ left: slides[current].offsetLeft - track.offsetLeft, behavior: still ? 'auto' : 'smooth' });
+    mark();
+  }
+  function mark() {
+    dots.forEach(function (d, i) { if (i === current) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+  }
+  function tick() { if (!stopped && !hovering && !box.contains(document.activeElement)) go(current + 1); }
+  function start() { clearInterval(timer); if (!stopped) timer = setInterval(tick, 6000); }
+
+  prev.addEventListener('click', function () { go(current - 1); });
+  next.addEventListener('click', function () { go(current + 1); });
+  dots.forEach(function (d, i) { d.addEventListener('click', function () { go(i); }); });
+  pause.addEventListener('click', function () {
+    stopped = !stopped;
+    pause.setAttribute('aria-pressed', stopped ? 'true' : 'false');
+    pause.textContent = stopped ? pause.getAttribute('data-play') : pause.getAttribute('data-pause');
+    start();
+  });
+  box.addEventListener('mouseenter', function () { hovering = true; });
+  box.addEventListener('mouseleave', function () { hovering = false; });
+  // a swipe or scroll by hand moves the dots too
+  var settle;
+  track.addEventListener('scroll', function () {
+    clearTimeout(settle);
+    settle = setTimeout(function () {
+      var x = track.scrollLeft, best = 0;
+      slides.forEach(function (s, i) { if (Math.abs(s.offsetLeft - track.offsetLeft - x) < Math.abs(slides[best].offsetLeft - track.offsetLeft - x)) best = i; });
+      current = best; mark();
+    }, 120);
+  });
+  track.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+  });
+  start();
+});

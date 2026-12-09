@@ -79,6 +79,7 @@ function db_migrate(PDO $pdo): void
     if ($version < 14) db_migrate_v14($pdo);
     if ($version < 15) db_migrate_v15($pdo);
     if ($version < 16) db_migrate_v16($pdo);
+    if ($version < 17) db_migrate_v17($pdo);
 }
 
 /** Version 1: core tables and sample data */
@@ -867,4 +868,28 @@ function suggest_doctor_username(string $name, int $exceptId = 0): string
         $taken->execute([$u, $exceptId]);
         if (!$taken->fetchColumn()) return $u;
     }
+}
+
+/**
+ * Version 17: patient reviews for the home page slider (added by staff, shown only when there are some), and the
+ * channel for patient sign-in codes: a normal SMS by default, WhatsApp only when chosen in Hospital settings
+ */
+function db_migrate_v17(PDO $pdo): void
+{
+    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS testimonials (
+        id $auto,
+        name VARCHAR(120) NOT NULL,
+        detail VARCHAR(120) NULL,
+        quote TEXT NOT NULL,
+        lang VARCHAR(2) NOT NULL DEFAULT '',
+        doctor_id INT NULL,
+        active INT NOT NULL DEFAULT 1,
+        sort_order INT NOT NULL DEFAULT 0,
+        created_at VARCHAR(19) NOT NULL
+    )$engine");
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('otp_channel', $have, true)) $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)')->execute(['otp_channel', 'sms']);
+    $pdo->exec("UPDATE settings SET svalue = '17' WHERE skey = 'schema_version'");
 }

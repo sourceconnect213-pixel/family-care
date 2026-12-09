@@ -249,6 +249,15 @@ function save_doctor_login(int $doctorId, string $username, string $password, bo
     return null;
 }
 
+/** Patient reviews shown in the current language (or both), newest order first within sort_order; $doctorId narrows to one doctor */
+function testimonials(?int $doctorId = null): array
+{
+    $sql = "SELECT * FROM testimonials WHERE active = 1 AND (lang = '' OR lang = ?)" . ($doctorId ? ' AND doctor_id = ?' : '') . ' ORDER BY sort_order, id DESC LIMIT 12';
+    $st = db()->prepare($sql);
+    $st->execute($doctorId ? [current_lang(), $doctorId] : [current_lang()]);
+    return $st->fetchAll();
+}
+
 /** A doctor's questions and answers, shown on their public page and edited in the doctor portal */
 function doctor_faqs(int $doctorId): array
 {
@@ -611,6 +620,7 @@ function normalize_phone(string $phone): string
 {
     $digits = preg_replace('/\D+/', '', $phone);
     if (str_starts_with($digits, '94') && strlen($digits) === 11) $digits = '0' . substr($digits, 2);
+    if (strlen($digits) === 9 && $digits[0] === '7') $digits = '0' . $digits; // typed after a "+94" prefix: 77 123 4567
     return $digits;
 }
 

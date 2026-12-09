@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Patient account (account.php): name + mobile, a 6-digit code by WhatsApp (Meta Cloud API, mocked here), profile with
+// Patient account (account.php): name + mobile, a 6-digit code by normal SMS (or WhatsApp when chosen; both mocked here), profile with
 // appointments, bills and lab reports; a report downloads only once its lab bill is fully paid.
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';
@@ -14,7 +14,7 @@ $mockDir = sys_get_temp_dir() . '/fc-wa-mock-' . getmypid();
 @mkdir($mockDir);
 $log = "$mockDir/requests.log";
 file_put_contents("$mockDir/router.php", '<?php file_put_contents(' . var_export($log, true) . ', file_get_contents("php://input") . "\n", FILE_APPEND);'
-    . ' header("Content-Type: application/json"); echo json_encode(["messages" => [["id" => "wamid.test"]]]);');
+    . ' header("Content-Type: application/json"); echo json_encode(["status" => "success", "messages" => [["id" => "wamid.test"]]]);');
 $sock = stream_socket_server('tcp://127.0.0.1:0');
 $mockPort = (int)explode(':', stream_socket_get_name($sock, false))[1];
 fclose($sock);
@@ -22,7 +22,7 @@ $mock = proc_open(['php', '-S', "127.0.0.1:$mockPort", "$mockDir/router.php"], [
 on_test_exit(function () use ($mock, $mockDir) { proc_terminate($mock); proc_close($mock); array_map('unlink', glob("$mockDir/*")); @rmdir($mockDir); });
 for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $mockPort); $i++) usleep(100000);
 putenv("FC_SMS_MOCK_URL=http://127.0.0.1:$mockPort/");
-foreach (['wa_token' => 'test-token', 'wa_phone_id' => '123456', 'wa_template' => 'login_code'] as $k => $v) {
+foreach (['wa_token' => 'test-token', 'wa_phone_id' => '123456', 'wa_template' => 'login_code', 'sms_provider' => 'notify_lk', 'otp_channel' => 'sms'] as $k => $v) {
     db()->prepare('UPDATE settings SET svalue = ? WHERE skey = ?')->execute([$v, $k]);
 }
 $base = start_server();
@@ -30,7 +30,9 @@ $base = start_server();
 function last_code(string $log): string
 {
     $lines = array_values(array_filter(explode("\n", (string)@file_get_contents($log))));
-    $req = json_decode((string)end($lines), true);
+    $last = (string)end($lines);
+    if (preg_match('/code is (\d{6})/', urldecode($last), $m)) return $m[1]; // an SMS
+    $req = json_decode($last, true);
     return (string)($req['template']['components'][0]['parameters'][0]['text'] ?? '');
 }
 
@@ -61,20 +63,38 @@ test('a wrong number is refused and sends nothing', function () use ($base, $log
     assert_true(!is_file($log), 'nothing sent');
 });
 
-test('the code goes by WhatsApp template, is stored hashed and is never logged', function () use ($base, $log) {
+test('by default the code goes as a normal SMS, is stored hashed and is never logged', function () use ($base, $log) {
     $c = new Client($base);
     $r = ask_code($c, 'Kamala Silva', '077 888 9990');
     assert_same(302, $r->code);
     $code = last_code($log);
     assert_true((bool)preg_match('/^\d{6}$/', $code), "code '$code'");
-    $req = json_decode(trim((string)file_get_contents($log)), true);
-    assert_same('94778889990', $req['to']);
-    assert_same('login_code', $req['template']['name']);
+    parse_str(trim((string)file_get_contents($log)), $sms);
+    assert_same('94778889990', $sms['to'] ?? null);
+    assert_contains((string)($sms['message'] ?? ''), "sign-in code is $code");
     $hash = db()->query("SELECT code_hash FROM otp_codes WHERE phone = '0778889990'")->fetchColumn();
     assert_true(password_verify($code, (string)$hash), 'hashed');
-    assert_true(!str_contains((string)$hash, $code));
     assert_same(0, (int)db()->query("SELECT COUNT(*) FROM sms_log WHERE message LIKE '%$code%' OR response LIKE '%$code%'")->fetchColumn());
-    assert_contains($c->get('account.php')->body, 'by WhatsApp to 0778889990');
+    $page = $c->get('account.php')->body;
+    assert_contains($page, 'by SMS to 0778889990');
+    assert_contains((new Client($base))->get('account.php')->body, 'like a normal text message');
+});
+
+test('chosen in settings, the code goes by WhatsApp template instead', function () use ($base, $log) {
+    db()->exec("UPDATE settings SET svalue = 'whatsapp' WHERE skey = 'otp_channel'");
+    try {
+        $c = new Client($base);
+        assert_same(302, ask_code($c, 'Wa Patient', '0778889980')->code);
+        $lines = array_values(array_filter(explode("\n", (string)file_get_contents($log))));
+        $req = json_decode((string)end($lines), true);
+        assert_same('94778889980', $req['to'] ?? null);
+        assert_same('login_code', $req['template']['name'] ?? null);
+        assert_true((bool)preg_match('/^\d{6}$/', last_code($log)));
+        assert_contains($c->get('account.php')->body, 'by WhatsApp to 0778889980');
+    } finally {
+        db()->exec("UPDATE settings SET svalue = 'sms' WHERE skey = 'otp_channel'");
+        db()->exec('DELETE FROM login_attempts');
+    }
 });
 
 test('a wrong code counts down; the right code signs in and registers the patient', function () use ($base, $log) {
