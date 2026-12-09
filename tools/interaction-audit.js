@@ -972,7 +972,7 @@ async function flow404(page, w, c) {
   for (const [key, link] of [['doctor.php?id=999999', 'doctors.php'], ['book.php?schedule=999999&date=2026-12-01', 'doctors.php'], ['book.php?doctor=999999', 'doctors.php'],
     ['post.php?id=999999', 'news.php'], ['page.php?slug=no-such-page', 'index.php'], ['specialty.php?id=999999', 'services.php']]) {
     await go(page, w, `${where} ${key}`, key, 404);
-    const main = page.locator('.not-found .btn').first();
+    const main = page.locator('.not-found a.btn').first();
     const href = await main.getAttribute('href');
     check(pageKey(new URL(href, page.url()).href) === link, `${where} ${key}`, `main link goes to ${href}, expected ${link}`);
     await submitAndWait(page, main);
