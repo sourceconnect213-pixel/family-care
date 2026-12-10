@@ -71,7 +71,7 @@ if (db_is_pgsql()) {
         $tables = $src->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
         $rows = 0;
         foreach ($tables as $t) {
-            $key = ['settings' => 'skey', 'translations' => 'tkey'][$t] ?? 'id';
+            $key = ['settings' => 'skey', 'translations' => 'tkey', 'files' => 'fkey'][$t] ?? 'id';
             $a = array_map(fn($r) => array_map($num, $r), $src->query("SELECT * FROM \"$t\" ORDER BY $key")->fetchAll());
             $b = array_map(fn($r) => array_map($num, $r), $pdo->query("SELECT * FROM $t ORDER BY $key")->fetchAll());
             assert_same($a, $b, $t);

@@ -113,6 +113,50 @@ How it works: the files keep the same names as keys (`doctors/abc.jpg`, `site/ab
 - **Back-ups:** R2 keeps one copy of each file. Copy the bucket regularly (for example with `rclone`), or keep `uploads/` as well.
 - **Tests:** R2 cannot be tested live yet; `tests/storage_test.php` checks the signing against AWS's published examples and runs uploads, downloads, deletes, `media.php` and the copy tool against a fake S3 server.
 
+## Hosting on Vercel
+
+The site also runs on [Vercel](https://vercel.com) as one serverless PHP function (the community runtime
+`vercel-php@0.7.4`, PHP 8.3), with the database on Supabase. `vercel.json` sends `/assets/…` straight to Vercel's CDN
+and every other address to `api/index.php`, which runs the page the address names (`/` → `index.php`, `/admin/` →
+`admin/index.php`) and answers 404 for everything else (`includes/`, `data/`, `tests/`, `tools/`, `uploads/`, hidden
+files, `..`). `.vercelignore` keeps tests, tools, documents and local data out of the deployment.
+
+1. Vercel → Add New → Project → import this GitHub repository. Framework preset: **Other**; no build command, no output directory.
+2. Settings → Environment Variables (Production, and Preview if you use it):
+
+   | Name | Value |
+   |---|---|
+   | `FC_DB_DRIVER` | `pgsql` |
+   | `FC_DB_HOST` | the Supabase pooler host (Supabase → Connect), e.g. `aws-0-ap-south-1.pooler.supabase.com` |
+   | `FC_DB_PORT` | `5432` (session pooler) or `6543` (transaction pooler, see below) |
+   | `FC_DB_NAME` | `postgres` |
+   | `FC_DB_USER` | `care_app.<project ref>` (the app role, never `postgres`) |
+   | `FC_DB_PASS` | the care_app password — mark it **Sensitive** |
+   | `FC_DB_SCHEMA` | `care` |
+   | `FC_DB_SSLMODE` | `require` |
+   | `FC_DB_EMULATE_PREPARES` | optional, `1` with the transaction pooler (port 6543): no server-side prepared statements |
+   | `FC_DB_ROLE_DEFAULTS` | optional, `1` together with the one above once the role has its defaults: `ALTER ROLE care_app SET search_path = care; ALTER ROLE care_app SET timezone = 'Asia/Colombo';` (the site then skips its per-connection `SET`s, which a transaction pooler cannot keep) |
+
+   With `FC_DB_DRIVER` set, `includes/config.local.php` is never read. Vercel sets `VERCEL=1` itself; that switches on
+   the two points below.
+3. Deploy, then Settings → Domains → add `carehospitalkelaniya.com` (and `www.`) and set the DNS records Vercel shows.
+4. Vercel's free Hobby plan is for non-commercial use only: a hospital website needs the **Pro** plan.
+
+What is different on Vercel (the disk there is read-only and every request may run on a fresh instance):
+
+- **Sessions** are kept in the database (table `sessions`; `FC_SESSIONS=db` or `files` chooses explicitly elsewhere).
+- **Uploaded files** (photos, videos, CVs, lab reports) are kept in the database (table `files`; `FC_STORAGE=db`,
+  `local` or `r2` chooses explicitly). Photos and videos are sent by `media.php` with year-long caching, so Vercel's CDN
+  serves them after the first visit; CVs and lab reports only through the pages that check who is asking.
+- **Uploads are limited to 4 MB** (Vercel refuses requests over 4.5 MB); the forms say so. Put longer videos on YouTube.
+- Vercel's PHP has no GD, so photos are stored as uploaded (checked, camera metadata such as GPS removed from JPEGs,
+  not resized). Resize large photos before uploading them.
+- Cache files (Google's sign-in certificates) go to the temp directory instead of `data/`.
+
+Back-ups: everything — content, bookings, sessions and uploaded files — is in the Supabase database, so Supabase's
+daily back-ups (Pro: point-in-time recovery) cover the whole site; keep an occasional `pg_dump` of the `care` schema of
+your own as well. Locally, `php -S 127.0.0.1:8123 api/index.php` runs the site the way Vercel does.
+
 ## Put it online (cPanel)
 
 1. Upload the website files to `public_html` (or a sub-folder). Do **not** upload `tests/`, `tools/`, `docs/` or `.github/`: they are for development and checks only. (If `tests/`, `tools/` or `docs/` are uploaded by mistake they are still blocked: each has a deny-all `.htaccess`, and every test and tool script answers 404 unless run from the command line. `.github/` holds no PHP.)
