@@ -70,13 +70,14 @@ admin_header('User manual', 'manual');
   <ol>
     <li>Type the patient's <strong>mobile number</strong>, name or patient number and search.</li>
     <li>A registered patient shows with their details, last visits and invoices. Open the name to see the full <strong>patient profile</strong>.</li>
-    <li>If nobody is found, the form to <strong>Register patient</strong> appears with the number already filled in. Add the name, age and gender and save.</li>
+    <li>If nobody is found, it says <strong>Not registered yet</strong>. To channel them now, go straight to <strong>Book an appointment</strong> below: the patient is registered with the booking. (<em>Only register them</em> registers without a booking.)</li>
   </ol>
   <h3>Book an appointment at the desk (walk-in or phone)</h3>
   <ol>
     <li>On the patient, under <strong>Book an appointment</strong>, choose the date and press <strong>Show sessions</strong>.</li>
-    <li>Pick the doctor and session, check the name and mobile number, and add a note if needed.</li>
-    <li>Press <strong>Book and make invoice</strong>. The patient gets the next number, and a channelling invoice is made straight away.</li>
+    <li>Pick the doctor and session, fill in or check the name, mobile number, age and gender, and add a note if needed. A new patient is registered from these details.</li>
+    <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>. A loyalty customer has the <em>Loyalty discount</em> ticked already.</li>
+    <li>Press <strong>Book and make invoice</strong>. The patient gets the next number, the channelling invoice is made and opens, marked Paid or Unpaid. A bill not paid yet is paid later on the same invoice (Record payment).</li>
     <li>Print the invoice and the <strong>doctor's slip</strong> (A5). The slip has the patient, age, doctor, date and number, with space for the doctor to write the medicine.</li>
   </ol>
   <h3>Today's patients</h3>

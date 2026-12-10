@@ -319,3 +319,7 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
   .editor__panel { position: static; }
   .editor__frame { height: 70vh; }
 }
+.pay-choice { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: 0; padding: 0; border: 0; }
+.pay-choice legend { width: 100%; padding: 0; margin-bottom: var(--s1); font-weight: 700; font-size: .9375rem; }
+.pay-choice { grid-column: 1 / -1; }
+.register-only summary { cursor: pointer; font-weight: 700; color: var(--navy, #0F2557); margin-bottom: var(--s3); }

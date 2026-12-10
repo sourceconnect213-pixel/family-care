@@ -177,3 +177,65 @@ test('the lab login cannot open invoices or patients', function () use ($base) {
     assert_same(302, $lab->get('admin/invoice.php?id=1')->code);
     assert_same(302, $lab->get('admin/patient.php?id=1')->code);
 });
+
+/* ---------- walk-in: details, doctor and payment in one step ---------- */
+
+/** The first open channelling session from today on: [schedule id, date] */
+function open_session(): array
+{
+    for ($i = 0; $i < 14; $i++) {
+        $d = date('Y-m-d', strtotime("+$i day"));
+        foreach (sessions_on($d) as $r) if (!in_array($r['state'], ['leave', 'walkin', 'full'], true) && ($i > 0 || strtotime("$d {$r['schedule']['end_time']}") > time())) return [(int)$r['schedule']['id'], $d];
+    }
+    throw new RuntimeException('no open session in the sample data');
+}
+
+test('an unregistered patient is booked in one step, registered with it, and paid in full or left unpaid', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $page = $desk->get('admin/reception.php?q=0764440001&date=' . $date);
+    assert_contains($page->body, 'they are registered with the booking');
+    assert_contains($page->body, 'name="payment" value="cash"');
+    foreach (['0764440001' => 'cash', '0764440002' => 'online', '0764440003' => ''] as $phone => $pay) {
+        $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+            'patient_name' => "Walk in $phone", 'phone' => $phone, 'age' => '40', 'gender' => 'female', 'payment' => $pay]);
+        assert_same(302, $r->code);
+        assert_true((bool)preg_match('/^invoice\.php\?id=(\d+)$/', (string)$r->location, $m), 'the booking opens its invoice: ' . $r->location);
+        $inv = get_invoice((int)$m[1]);
+        assert_same("Walk in $phone", (string)one('SELECT name FROM patients WHERE phone = ?', [$phone]), 'registered with the booking');
+        assert_same((int)one('SELECT id FROM patients WHERE phone = ?', [$phone]), (int)$inv['patient_id']);
+        if ($pay === '') {
+            assert_same('unpaid', $inv['status']);
+            assert_same(0, (int)one('SELECT COUNT(*) FROM payments WHERE invoice_id = ?', [$inv['id']]));
+        } else {
+            assert_same('paid', $inv['status']);
+            assert_same([$pay, (float)$inv['total']], [(string)one('SELECT method FROM payments WHERE invoice_id = ?', [$inv['id']]), (float)one('SELECT amount FROM payments WHERE invoice_id = ?', [$inv['id']])]);
+        }
+        $body = $desk->get('admin/' . $r->location)->body;
+        assert_contains($body, 'Print the invoice and the doctor slip here.');
+        assert_contains($body, 'slip.php?appointment=' . (int)$inv['appointment_id'] . '&amp;print=1');
+    }
+});
+
+test('a loyalty customer is booked with the discount ticked, then paid; a discount after full payment is refused', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $pt = find_or_create_patient(['name' => 'Loyal Walk In', 'phone' => '0764440009', 'age' => '50', 'gender' => 'male', 'nic' => '']);
+    db()->prepare('UPDATE patients SET loyalty = 1 WHERE id = ?')->execute([$pt['id']]);
+    $page = $desk->get('admin/reception.php?q=0764440009&date=' . $date);
+    assert_contains($page->body, '<input type="checkbox" name="loyalty" value="1" checked>');
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+        'patient_name' => 'Loyal Walk In', 'phone' => '0764440009', 'loyalty' => '1', 'payment' => 'online']);
+    preg_match('/id=(\d+)/', (string)$r->location, $m);
+    $inv = get_invoice((int)$m[1]);
+    assert_same([10, 'paid'], [(int)$inv['discount_pct'], $inv['status']]);
+    assert_same(round((float)$inv['subtotal'] * 0.9, 2), (float)$inv['paid'], 'paid the discounted total');
+    // a cash walk-in without the discount, fully paid: ticking loyalty afterwards would overpay it
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+        'patient_name' => 'Loyal Walk In', 'phone' => '0764440009', 'payment' => 'cash']);
+    preg_match('/id=(\d+)/', (string)$r->location, $m);
+    $id = (int)$m[1];
+    $r = $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'loyalty', 'loyalty' => '1']);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Take the payment back first');
+    assert_same([0, 'paid'], [(int)get_invoice($id)['discount_pct'], get_invoice($id)['status']]);
+});
