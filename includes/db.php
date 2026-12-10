@@ -22,10 +22,18 @@ function db_connect(array $options = []): PDO
         // and every table has Row Level Security on with no policies (see db_pg_secure()).
         if (!preg_match('/^[a-z_][a-z0-9_]{0,62}$/', DB_SCHEMA)) throw new RuntimeException('FC_DB_SCHEMA must be a plain lower-case name.');
         $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';sslmode=' . DB_SSLMODE;
+        // FC_DB_EMULATE_PREPARES=1: no server-side prepared statements, which Supabase's transaction pooler (port 6543)
+        // cannot keep between transactions. FC_DB_ROLE_DEFAULTS=1 as well: the database role already has search_path
+        // and timezone as defaults (ALTER ROLE … SET), so the per-connection SETs are skipped (a pooled connection
+        // must not carry session settings).
+        $emulate = getenv('FC_DB_EMULATE_PREPARES') === '1';
+        if ($emulate) $options += [PDO::ATTR_EMULATE_PREPARES => true];
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options + [PDO::ATTR_TIMEOUT => 10]);
         if (db_is_scratch()) $pdo->exec('CREATE SCHEMA IF NOT EXISTS ' . DB_SCHEMA);
-        $pdo->exec('SET search_path TO ' . DB_SCHEMA);
-        $pdo->exec("SET TIME ZONE 'Asia/Colombo'");
+        if (!($emulate && getenv('FC_DB_ROLE_DEFAULTS') === '1')) {
+            $pdo->exec('SET search_path TO ' . DB_SCHEMA);
+            $pdo->exec("SET TIME ZONE 'Asia/Colombo'");
+        }
         return $pdo;
     }
     if (DB_DRIVER === 'mysql') {
@@ -130,11 +138,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 17) db_migrate_v17($pdo);
     if ($version < 18) db_migrate_v18($pdo);
     if ($version < 19) db_migrate_v19($pdo);
+    if ($version < 20) db_migrate_v20($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 19;
+const DB_SCHEMA_VERSION = 20;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -985,4 +994,33 @@ function db_migrate_v19(PDO $pdo): void
         if (!in_array($k, $have, true)) $st->execute([$k, $v]);
     }
     $pdo->exec("UPDATE settings SET svalue = '19' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 20: sessions and uploaded files can live in the database (Vercel: no lasting disk; see includes/session_db.php
+ * and the 'db' backend of includes/storage.php). Both tables stay empty on a server that keeps them on disk.
+ */
+function db_migrate_v20(PDO $pdo): void
+{
+    $engine = db_engine();
+    $blob = db_is_pgsql() ? 'BYTEA' : (DB_DRIVER === 'mysql' ? 'LONGBLOB' : 'BLOB');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
+        id VARCHAR(128) PRIMARY KEY,
+        data TEXT NOT NULL,
+        updated_at INT NOT NULL
+    )$engine");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS files (
+        fkey VARCHAR(255) PRIMARY KEY,
+        content $blob NOT NULL,
+        content_type VARCHAR(100) NOT NULL,
+        size INT NOT NULL,
+        created_at INT NOT NULL
+    )$engine");
+    // old sessions are found and deleted by age
+    try {
+        $pdo->exec('CREATE INDEX ' . (DB_DRIVER === 'mysql' ? '' : 'IF NOT EXISTS ') . 'sessions_updated_at ON sessions (updated_at)');
+    } catch (PDOException $e) {
+        // MySQL has no IF NOT EXISTS for indexes: the index is already there from a run that stopped halfway
+    }
+    $pdo->exec("UPDATE settings SET svalue = '20' WHERE skey = 'schema_version'");
 }

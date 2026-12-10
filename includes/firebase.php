@@ -35,7 +35,9 @@ function firebase_web_config(): array
 /** Where the downloaded certificates are cached. FC_FIREBASE_CERTS_FILE (tests) points elsewhere. */
 function firebase_certs_file(): string
 {
-    return getenv('FC_FIREBASE_CERTS_FILE') ?: dirname(__DIR__) . '/data/firebase-certs.json';
+    if (getenv('FC_FIREBASE_CERTS_FILE')) return getenv('FC_FIREBASE_CERTS_FILE');
+    $dir = fc_cache_dir(); // data/, or the temp directory on Vercel (read-only disk)
+    return $dir . ($dir === sys_get_temp_dir() ? '/fc-firebase-certs.json' : '/firebase-certs.json');
 }
 
 /**
