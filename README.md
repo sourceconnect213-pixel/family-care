@@ -95,6 +95,24 @@ The live database is the Supabase project `zjdovqayygfnovjvylmr` (Mumbai). The w
 - **Tests:** `php tests/run.php` uses SQLite. To run the same tests on PostgreSQL, set `FC_DB_DRIVER=pgsql` and `FC_DB_HOST`/`FC_DB_PORT`/`FC_DB_USER`/`FC_DB_PASS` to a **local** server: each test file gets its own throw-away schema, and the runner refuses any host that is not on this machine.
 - **Back-ups:** Supabase keeps daily back-ups on paid plans. On the free plan, export regularly (Supabase → Database → Backups, or `pg_dump --schema=care`).
 
+## File storage: Cloudflare R2
+
+Uploaded files (doctor and website photos, videos, CVs from Careers, patient lab reports) are kept in `uploads/` on the server. That stays the default. Optionally they can live in a Cloudflare R2 bucket instead, so they survive a move to new hosting and do not fill the hosting disk. R2 is switched on only by settings in `includes/config.local.php` (never in the database or the admin panel); with `R2_BUCKET` missing or empty everything works from `uploads/` exactly as before. R2 is not enabled on the hospital's Cloudflare account yet.
+
+1. **Turn R2 on:** Cloudflare dashboard → R2 Object Storage → enable it (Cloudflare asks for a payment method even for the free tier).
+2. **Create the bucket**, for example `care-hospital-uploads`. Leave **Public access** off (no r2.dev address).
+3. **Create an API token:** R2 → Manage R2 API Tokens → Create API token, permission **Object Read & Write**, applied to **this bucket only** (not all buckets, never Admin). Copy the Access Key ID and Secret Access Key (shown once), and note the Account ID.
+4. **Fill in `includes/config.local.php`** (see the commented lines in `includes/config.local.example.php`): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Never commit that file.
+5. **Copy the existing files across** before switching over (see below), then upload a test photo in Admin and download a lab report to check.
+
+How it works: the files keep the same names as keys (`doctors/abc.jpg`, `site/abc.jpg`, `private/abc.pdf`), so the database does not change. Photos are still checked and resized on the server first, then uploaded. Requests are signed (AWS Signature V4) by `includes/s3.php`; `includes/storage.php` is the one place that decides between disk and R2.
+
+- **Photos and videos** are served by `media.php?f=site/abc.jpg`, which fetches them from the bucket with long browser caching. Optionally, give the bucket a **custom domain** (R2 → bucket → Settings → Custom Domains) and set `R2_PUBLIC_URL` to it, so images load straight from Cloudflare. A custom domain makes **every** object in that bucket public, so then also create a second bucket with no public access for private files and set `R2_PRIVATE_BUCKET` (give the token access to both buckets). Without `R2_PRIVATE_BUCKET` the site refuses to store CVs and lab reports rather than put them in a public bucket.
+- **CVs and lab reports stay private:** never make `private/` (or the private bucket) public, never give it a custom domain or r2.dev address. They are only ever sent by `admin/download.php`, `reports.php` and `account.php` after the usual checks (staff sign-in, report number and phone, patient account and paid invoice); `media.php` refuses them.
+- **Moving existing files:** `php tools/upload-to-r2.php` lists what it would copy from `uploads/` (a dry run, nothing changes); `php tools/upload-to-r2.php --apply` copies every file the bucket does not have yet, and can be run again safely. It never deletes local files: keep `uploads/` (and back it up) until the site has worked on R2 for a while. Like every tool it runs only from the command line and answers 404 on the web.
+- **Back-ups:** R2 keeps one copy of each file. Copy the bucket regularly (for example with `rclone`), or keep `uploads/` as well.
+- **Tests:** R2 cannot be tested live yet; `tests/storage_test.php` checks the signing against AWS's published examples and runs uploads, downloads, deletes, `media.php` and the copy tool against a fake S3 server.
+
 ## Put it online (cPanel)
 
 1. Upload the website files to `public_html` (or a sub-folder). Do **not** upload `tests/`, `tools/`, `docs/` or `.github/`: they are for development and checks only. (If `tests/`, `tools/` or `docs/` are uploaded by mistake they are still blocked: each has a deny-all `.htaccess`, and every test and tool script answers 404 unless run from the command line. `.github/` holds no PHP.)
@@ -210,6 +228,9 @@ assets/                                             CSS, JS, logo
 data/                                               SQLite database (not in git)
 uploads/doctors/, uploads/site/                     doctor and website photos (not in git)
 uploads/private/                                    CVs sent through Careers and patient lab reports: blocked from the web, staff download CVs in the Inbox
+includes/storage.php, includes/s3.php               uploaded files on disk (default) or in Cloudflare R2 (see File storage)
+media.php                                           photos and videos from R2 when the bucket has no public domain
+tools/upload-to-r2.php                              copies uploads/ to the R2 bucket (dry run unless --apply)
 ```
 
 ## Back-ups
