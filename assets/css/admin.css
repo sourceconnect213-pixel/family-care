@@ -88,6 +88,16 @@ textarea { min-height: 6rem; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
 input[type="checkbox"], input[type="radio"] { width: 22px; min-height: 22px; height: 22px; accent-color: var(--ink); flex: none; }
 input[type="file"] { padding: var(--s2); }
+/* Show / hide password (assets/js/admin.js wraps each password box) */
+.pw { position: relative; display: block; margin-top: var(--s1); font-weight: 400; }
+label > .pw > input { margin-top: 0; }
+.pw > input { padding-right: 5.25rem; }
+.pw__btn {
+  position: absolute; top: 0; right: 0; bottom: 0; min-width: 4.75rem; min-height: var(--tap);
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: .9375rem; font-weight: 700;
+  text-decoration: underline; cursor: pointer; border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.pw__btn:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border: 2px solid var(--ink); }
 label { display: block; font-weight: 700; font-size: .9375rem; }
 label > input, label > select, label > textarea { margin-top: var(--s1); font-weight: 400; font-size: 1rem; }
@@ -275,3 +285,16 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .badge--void { background: var(--paper); color: var(--muted); border-color: var(--muted); }
 .test-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 var(--s4); margin: 0 0 var(--s4); padding: 0; border: 0; }
 .faq-edit { border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s4); }
+
+/* ---------- User manual (admin/manual.php) ---------- */
+.manual { max-width: 60rem; }
+.manual .panel { margin-bottom: var(--s4); }
+.manual h3 { font-size: 1.0625rem; margin: var(--s4) 0 var(--s1); }
+.manual ol, .manual ul { padding-left: 1.25rem; }
+.manual li { margin-bottom: var(--s1); line-height: 1.55; }
+.manual__toc a { display: inline-block; min-height: var(--tap); padding: .6rem 0; }
+.manual code { overflow-wrap: anywhere; }
+@media print {
+  .manual__toc { display: none; }
+  .manual .panel { break-inside: avoid-page; border: 0; padding: 0; }
+}

@@ -28,3 +28,33 @@ document.addEventListener('DOMContentLoaded', function () {
   addEventListener('resize', sync);
   sync();
 });
+
+// Show / hide password: every password box gets a button that switches it to plain text and back. It is a toggle
+// (aria-pressed) whose label stays "Show password"; it runs on all admin and portal pages, sign-in and setup included.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('input[type="password"]').forEach(function (input) {
+    var wrap = document.createElement('span');
+    wrap.className = 'pw';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw__btn';
+    btn.textContent = 'Show';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      input.focus();
+    });
+    wrap.appendChild(btn);
+    // Never leave a password visible in a form that is sent (browsers may save text fields in autofill)
+    if (input.form) input.form.addEventListener('submit', function () {
+      input.type = 'password'; btn.textContent = 'Show'; btn.setAttribute('aria-pressed', 'false');
+    });
+  });
+});
