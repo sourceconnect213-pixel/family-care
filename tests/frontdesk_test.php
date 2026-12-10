@@ -335,3 +335,57 @@ test('a found patient shows Book a doctor with no booking, then big print button
         assert_contains($body, 'href="slip.php?appointment=' . $appt . '&amp;print=1">Print doctor slip</a>');
     }
 });
+
+test('reception types the doctor fee at booking; an amount that is not a price is refused before booking', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $page = $desk->get('admin/reception.php?date=' . $date);
+    assert_contains($page->body, 'name="doctor_fee"');
+    assert_contains($page->body, 'data-fee="');
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+        'patient_name' => 'Fee Patient', 'phone' => '0767770001', 'doctor_fee' => '2,500', 'payment' => 'cash']);
+    preg_match('/id=(\d+)/', (string)$r->location, $m);
+    $inv = get_invoice((int)$m[1]);
+    $fee = array_values(array_filter(invoice_items((int)$inv['id']), fn($it) => str_starts_with($it['description'], 'Doctor fee:')));
+    assert_same(2500.0, (float)$fee[0]['price']);
+    assert_same(round(2500 + (float)setting('hospital_fee'), 2), (float)$inv['total']);
+    assert_same(['paid', (float)$inv['total']], [$inv['status'], (float)$inv['paid']], 'paid the changed total');
+    $before = (int)one('SELECT COUNT(*) FROM appointments');
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+        'patient_name' => 'Fee Patient', 'phone' => '0767770002', 'doctor_fee' => 'abc']);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Enter the doctor fee as an amount');
+    assert_same($before, (int)one('SELECT COUNT(*) FROM appointments'), 'nothing booked');
+});
+
+test('Change prices on the invoice updates the total; a total below what is paid is refused', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    [$sch, $date] = open_session();
+    $page = $desk->get('admin/reception.php?date=' . $date);
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+        'patient_name' => 'Price Change', 'phone' => '0767770003']);
+    preg_match('/id=(\d+)/', (string)$r->location, $m);
+    $id = (int)$m[1];
+    $items = invoice_items($id);
+    $body = $desk->get('admin/invoice.php?id=' . $id)->body;
+    assert_contains($body, 'Change prices');
+    assert_contains($body, 'name="price[' . (int)$items[0]['id'] . ']"');
+    $prices = [];
+    foreach ($items as $i => $it) $prices[(int)$it['id']] = $i === 0 ? '3000' : '200';
+    $post = fn(array $p) => $desk->post('admin/invoice.php', ['csrf' => $page->csrf(), 'id' => $id, 'action' => 'prices', 'price' => $p]);
+    $post($prices);
+    $want = 3000 + 200 * (count($items) - 1);
+    assert_same([(float)$want, 'unpaid'], [(float)get_invoice($id)['total'], get_invoice($id)['status']]);
+    // paid in full, then a lower price would leave it overpaid: refused
+    add_payment($id, (float)$want, 'cash', null);
+    $prices[(int)$items[0]['id']] = '1000';
+    $r = $post($prices);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Take the payment back first');
+    assert_same((float)$want, (float)get_invoice($id)['total']);
+    // a higher price is fine: the rest is due
+    $prices[(int)$items[0]['id']] = '3500';
+    $post($prices);
+    assert_same(['part', (float)$want + 500], [get_invoice($id)['status'], (float)get_invoice($id)['total']]);
+    $prices[(int)$items[0]['id']] = '-5';
+    $r = $post($prices);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Enter each price as an amount');
+});

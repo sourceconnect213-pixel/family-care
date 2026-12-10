@@ -334,3 +334,4 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .visit-actions { margin: var(--s4) 0; padding: var(--s4); border: 2px solid var(--navy, #0F2557); border-radius: var(--r-md); background: var(--wash); }
 .visit-actions h3 { margin: 0 0 var(--s2); }
 .visit-actions p { margin: 0 0 var(--s3); }
+.doctor-fee small { display: block; font-weight: 400; }

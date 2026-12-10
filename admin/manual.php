@@ -70,6 +70,7 @@ admin_header('User manual', 'manual');
   <ol>
     <li>Open the <a href="walkin.php"><strong>New patient</strong></a> tab (also in the menu under Front desk).</li>
     <li>Choose the date (today unless you change it) and the doctor. Fill in the name, mobile number, age, gender and NIC, and what it is about.</li>
+    <li>To charge a different doctor fee, type it in <strong>Doctor fee (Rs.)</strong>. Leave it empty for the doctor's usual fee (shown under the box).</li>
     <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>.</li>
     <li>Press <strong>Book and make invoice</strong>. The patient is registered, gets a number, and the invoice opens with <strong>Print invoice</strong> and <strong>Doctor slip</strong>. If the mobile number is already registered, the booking goes on that patient.</li>
     <li>The bottom of the tab lists the patients booked at the desk today, with their print buttons.</li>
@@ -94,6 +95,13 @@ admin_header('User manual', 'manual');
     <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>. A loyalty customer has the <em>Loyalty discount</em> ticked already.</li>
     <li>Press <strong>Book and make invoice</strong>. The patient gets the next number, the channelling invoice is made and opens, marked Paid or Unpaid. A bill not paid yet is paid later on the same invoice (Record payment).</li>
     <li>Print the invoice and the <strong>doctor's slip</strong> (A5). The slip has the patient, age, doctor, date and number, with space for the doctor to write the medicine.</li>
+  </ol>
+  <h3>Change a price on an invoice</h3>
+  <ol>
+    <li>Open the invoice (press its number).</li>
+    <li>Under <strong>Change prices</strong>, type the new doctor fee, hospital charge or test price and press <strong>Save prices</strong>. The total and the amount due update.</li>
+    <li>If the invoice is already paid and the new total is lower, take the payment back first (Payments → Take back), change the price, then record the payment again.</li>
+    <li>A doctor's usual fee for every booking is changed in Doctors &amp; sessions (main admin).</li>
   </ol>
   <h3>Today's patients</h3>
   <p>The bottom of the Reception page lists everyone booked for today, with their doctor and invoice, so you can open, print or take payment quickly.</p>
