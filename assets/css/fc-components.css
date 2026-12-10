@@ -186,7 +186,7 @@
   70%, 100% { transform: scale(2.8); opacity: 0; }
 }
 
-/* ---------- The board: "Today at Care Hospital" (§4.4). The only dark element and the only shadow ----------
+/* ---------- The board: "OPD" (§4.4). The only dark element and the only shadow ----------
    <section class="board"><div class="board__head"><h2 class="board__title">…</h2><p class="board__date">…</p></div>
      <ol class="board__list"><li class="board__row"><span class="board__time">…</span>
        <span class="board__who"><span class="board__name">…</span><span class="board__what">…</span></span>

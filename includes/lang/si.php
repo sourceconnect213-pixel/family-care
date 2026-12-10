@@ -81,7 +81,7 @@ $s = [
     'book.step1'      => 'වේලාව තෝරන්න',
     'book.step2'      => 'ඔබේ විස්තර',
     'book.step3'      => 'තහවුරු කරන්න',
-    // Home page (index.php) and the "Today at Care Hospital" board (includes/ui.php board_html())
+    // Home page (index.php) and the "OPD" board (today's shifts and clinics) (includes/ui.php board_html())
     'home.h1'               => 'දිවා රෑ දෙකේම ඔබ වෙනුවෙන් වෛද්‍යවරයෙක්.',
     'home.lead'             => 'ඕනෑම වේලාවක අපගේ බාහිර රෝගී අංශයට පැමිණෙන්න, නැතහොත් විශේෂඥ වෛද්‍යවරයෙකු සමඟ අංකයක් වෙන් කරගන්න.',
     'home.search_label'     => 'වෛද්‍යවරයෙකු හෝ විශේෂඥතාවක් සොයන්න',
@@ -131,7 +131,7 @@ $s = [
     'dial.doctors_one'      => 'අද වෛද්‍යවරුන් {n}',
     'dial.doctors_other'    => 'අද වෛද්‍යවරුන් {n}',
     'dial.all'              => 'අද සියලු සැසි',
-    'board.title'           => 'අද Care Hospital හි',
+    'board.title'           => 'බාහිර රෝගී අංශය (OPD)',
     'board.opd_until'       => 'බාහිර රෝගී අංශය, {time} දක්වා',
     'board.night_until'     => 'රාත්‍රී රාජකාරිය, {time} දක්වා',
     'board.on_duty'         => 'රාජකාරියේ',
@@ -564,7 +564,7 @@ $s = [
     'online.sub'            => 'උපදේශනය සහ ඖෂධ ඇතුළුව. පිළිගැනීමේ කවුන්ටරයේදී මුදලින් හෝ මාර්ගගතව ගෙවන්න.',
     'online.cta'            => 'මාර්ගගතව චැනල් කරන්න',
     'online.note'           => 'මාර්ගගත චැනලිං: {price} තුළ උපදේශනය සහ ඔබේ ඖෂධ ඇතුළත්ය. පිළිගැනීමේ කවුන්ටරයේදී මුදලින් හෝ මාර්ගගත මුදල් හුවමාරුවකින් ගෙවන්න.',
-    'home.opd_today'        => 'අද OPD සේවයේ',
+    'home.opd_today'        => 'අද රාජකාරියේ සිටින වෛද්‍යවරු',
     'home.opd_today_none'   => 'අද දින OPD වෛද්‍යවරු මෙහි දැක්වේ.',
     'home.health_soon'      => 'ළඟදීම',
     'chrome.whatsapp'       => 'WhatsApp හරහා කතා කරන්න',

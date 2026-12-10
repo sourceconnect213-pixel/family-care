@@ -81,7 +81,7 @@ $s = [
     'book.step1'      => 'Choose a time',
     'book.step2'      => 'Your details',
     'book.step3'      => 'Confirm',
-    // Home page (index.php) and the "Today at Care Hospital" board (includes/ui.php board_html())
+    // Home page (index.php) and the "OPD" board (today's shifts and clinics) (includes/ui.php board_html())
     'home.h1'               => 'A doctor is here for you, day and night.',
     'home.lead'             => 'Walk in to our OPD any time, or book a numbered appointment with a specialist.',
     'home.search_label'     => 'Search for a doctor or specialty',
@@ -131,7 +131,7 @@ $s = [
     'dial.doctors_one'      => '{n} doctor today',
     'dial.doctors_other'    => '{n} doctors today',
     'dial.all'              => "All of today's sessions",
-    'board.title'           => 'Today at Care Hospital',
+    'board.title'           => 'OPD',
     'board.opd_until'       => 'OPD, walk in, until {time}',
     'board.night_until'     => 'OPD night duty, until {time}',
     'board.on_duty'         => 'On duty',
@@ -565,7 +565,7 @@ $s = [
     'online.sub'            => 'Consultation and medicine included. Pay at reception, cash or online.',
     'online.cta'            => 'Channel online',
     'online.note'           => 'Online channelling: {price} covers the consultation and your medicine. Pay at the reception counter, in cash or by online transfer.',
-    'home.opd_today'        => 'Today at OPD service',
+    'home.opd_today'        => 'Doctors on duty today',
     'home.opd_today_none'   => 'The OPD doctors for today will be listed here.',
     'home.health_soon'      => 'Coming soon',
     'chrome.whatsapp'       => 'Chat on WhatsApp',

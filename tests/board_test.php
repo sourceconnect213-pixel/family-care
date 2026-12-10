@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// The "Today at Care Hospital" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
+// The "OPD" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
 // using the real seeded roster (migration v4) and the demo channelling doctor (16:00–19:00 every day).
 //   Gamage    every day 17:00–21:00          Perera  Mon, Tue 08:00–17:00; Fri 14:00–17:00
 //   Wijesundara Wed, Sat, Sun 08:00–17:00; Mon–Sat 21:00–06:00 (night)    Vipulanga  Sun 21:00–06:00 (night)
@@ -275,9 +275,9 @@ function row_texts(DOMXPath $x): array
 
 $monday10 = at('2026-11-30 10:00');
 
-test('the board is titled "Today at Care Hospital" with the date of $now', function () use ($monday10) {
+test('the board is titled "OPD" with the date of $now', function () use ($monday10) {
     $x = html_xpath(board_html(board_of([]), $monday10));
-    assert_same('Today at Care Hospital', text_at($x, '//h2[' . has_class('board__title') . ']'));
+    assert_same('OPD', text_at($x, '//h2[' . has_class('board__title') . ']'));
     assert_same('Monday 30 November', text_at($x, '//*[' . has_class('board__date') . ']'));
 });
 
@@ -423,7 +423,7 @@ test('home: the actions under the hero are Channel a doctor, My booking and Emer
 test('home: the board is the first section in main, under the headline and search, before the actions; only one', function () use ($home) {
     $x = $home();
     assert_same(1, $x->query('//*[' . has_class('board') . ']')->length);
-    assert_same('Today at Care Hospital', text_at($x, '//*[' . has_class('board') . ']//h2'));
+    assert_same('OPD', text_at($x, '//*[' . has_class('board') . ']//h2'));
     $first = $x->query('//main//section')->item(0);
     assert_true($first !== null && str_contains(' ' . $first->getAttribute('class') . ' ', ' board '), 'first section in main: ' . ($first ? $first->getAttribute('class') : 'none'));
     assert_same(1, $x->query('//main//h1/following::*[' . has_class('board') . ']')->length, 'the headline comes first');
