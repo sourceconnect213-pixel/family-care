@@ -5,33 +5,76 @@ function db(): PDO
 {
     static $pdo = null;
     if ($pdo) return $pdo;
-
-    if (DB_DRIVER === 'mysql') {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
-            DB_USER, DB_PASS,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
-        );
-        $pdo->exec("SET time_zone = '+05:30'");
-    } else {
-        $dir = dirname(DB_SQLITE_PATH);
-        if (!is_dir($dir)) mkdir($dir, 0775, true);
-        $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_TIMEOUT => 10,
-        ]);
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        $pdo->exec('PRAGMA journal_mode = WAL');
-        $pdo->exec('PRAGMA busy_timeout = 10000');
-    }
+    $pdo = db_connect([PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     db_migrate($pdo);
+    return $pdo;
+}
+
+/**
+ * A new connection to the active database, without running the migrations: db() uses it, and the tests use it for a
+ * second connection that sees what the web server wrote. Errors throw; $options are added to the PDO options.
+ */
+function db_connect(array $options = []): PDO
+{
+    $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION] + $options;
+    if (DB_DRIVER === 'pgsql') {
+        // PostgreSQL (Supabase). Every table lives in DB_SCHEMA, which Supabase's public Data API does not expose,
+        // and every table has Row Level Security on with no policies (see db_pg_secure()).
+        if (!preg_match('/^[a-z_][a-z0-9_]{0,62}$/', DB_SCHEMA)) throw new RuntimeException('FC_DB_SCHEMA must be a plain lower-case name.');
+        $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';sslmode=' . DB_SSLMODE;
+        $pdo = new PDO($dsn, DB_USER, DB_PASS, $options + [PDO::ATTR_TIMEOUT => 10]);
+        if (db_is_scratch()) $pdo->exec('CREATE SCHEMA IF NOT EXISTS ' . DB_SCHEMA);
+        $pdo->exec('SET search_path TO ' . DB_SCHEMA);
+        $pdo->exec("SET TIME ZONE 'Asia/Colombo'");
+        return $pdo;
+    }
+    if (DB_DRIVER === 'mysql') {
+        $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, $options);
+        $pdo->exec("SET time_zone = '+05:30'");
+        return $pdo;
+    }
+    $dir = dirname(DB_SQLITE_PATH);
+    if (!is_dir($dir)) mkdir($dir, 0775, true);
+    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, $options + [PDO::ATTR_TIMEOUT => 10]);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('PRAGMA journal_mode = WAL');
+    $pdo->exec('PRAGMA busy_timeout = 10000');
     return $pdo;
 }
 
 function db_is_sqlite(): bool
 {
-    return DB_DRIVER !== 'mysql';
+    return DB_DRIVER !== 'mysql' && DB_DRIVER !== 'pgsql';
+}
+
+function db_is_pgsql(): bool
+{
+    return DB_DRIVER === 'pgsql';
+}
+
+/** The case-insensitive LIKE for searches people type: PostgreSQL's LIKE is case-sensitive, so it gets ILIKE */
+function db_like(): string
+{
+    return db_is_pgsql() ? 'ILIKE' : 'LIKE';
+}
+
+/** Was this a duplicate key (a UNIQUE or PRIMARY KEY clash)? SQLite and MySQL say 23000, PostgreSQL 23505. */
+function db_is_duplicate(PDOException $e): bool
+{
+    return in_array((string)$e->getCode(), ['23000', '23505'], true);
+}
+
+/** The column type of an auto-numbered primary key, for the active database */
+function db_auto(): string
+{
+    if (db_is_pgsql()) return 'SERIAL PRIMARY KEY';
+    return db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+}
+
+/** The table options that follow CREATE TABLE (…): MySQL only */
+function db_engine(): string
+{
+    return DB_DRIVER === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
 }
 
 /**
@@ -46,16 +89,21 @@ function db_is_scratch(): bool
         $tmp = realpath(sys_get_temp_dir());
         return $dir !== false && $tmp !== false && ($dir === $tmp || str_starts_with($dir, $tmp . DIRECTORY_SEPARATOR));
     };
+    if (db_is_pgsql()) {
+        // A throwaway schema on a database server on this machine (tests/run.php with FC_DB_DRIVER=pgsql); never Supabase
+        return in_array(DB_HOST, ['127.0.0.1', 'localhost', '::1'], true) && str_starts_with(DB_SCHEMA, 'fc_scratch_')
+            && getenv('FC_DB_SCHEMA') === DB_SCHEMA;
+    }
     // Both the database this process opened and the FC_DB_PATH it would pass on must be scratch files
     return db_is_sqlite() && $inTemp(DB_SQLITE_PATH) && $inTemp((string)getenv('FC_DB_PATH'));
 }
 
 function db_migrate(PDO $pdo): void
 {
-    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
-    $text = db_is_sqlite() ? 'TEXT' : 'VARCHAR(255)';
+    $auto = db_auto();
+    $text = DB_DRIVER === 'mysql' ? 'VARCHAR(255)' : 'TEXT';
     $long = 'TEXT';
-    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $engine = db_engine();
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
         skey VARCHAR(64) PRIMARY KEY,
@@ -80,6 +128,21 @@ function db_migrate(PDO $pdo): void
     if ($version < 15) db_migrate_v15($pdo);
     if ($version < 16) db_migrate_v16($pdo);
     if ($version < 17) db_migrate_v17($pdo);
+    if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
+}
+
+/** The schema version the migrations above reach */
+const DB_SCHEMA_VERSION = 17;
+
+/**
+ * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
+ * API roles can read or change nothing even if the schema were ever exposed. The website's own database role owns
+ * the tables, so RLS does not apply to it. Runs after every migration, so new tables are covered too.
+ */
+function db_pg_secure(PDO $pdo): void
+{
+    $tables = $pdo->query("SELECT tablename FROM pg_tables WHERE schemaname = current_schema()")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($tables as $t) $pdo->exec('ALTER TABLE ' . $t . ' ENABLE ROW LEVEL SECURITY');
 }
 
 /** Version 1: core tables and sample data */
@@ -529,6 +592,11 @@ function db_has_column(PDO $pdo, string $table, string $column): bool
         foreach ($pdo->query('PRAGMA table_info(' . $pdo->quote($table) . ')') as $c) if (strcasecmp($c['name'], $column) === 0) return true;
         return false;
     }
+    if (db_is_pgsql()) {
+        $st = $pdo->prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?');
+        $st->execute([strtolower($table), strtolower($column)]);
+        return (bool)$st->fetchColumn();
+    }
     $st = $pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
     $st->execute([$table, $column]);
     return (bool)$st->fetchColumn();
@@ -580,7 +648,7 @@ function db_migrate_v7(PDO $pdo): void
  */
 function db_migrate_v8(PDO $pdo): void
 {
-    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $engine = db_engine();
     $pdo->exec("CREATE TABLE IF NOT EXISTS translations (
         tkey VARCHAR(100) PRIMARY KEY,
         si TEXT NULL,
@@ -626,8 +694,8 @@ function db_migrate_v9(PDO $pdo): void
  */
 function db_migrate_v10(PDO $pdo): void
 {
-    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
-    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $auto = db_auto();
+    $engine = db_engine();
     $pdo->exec("CREATE TABLE IF NOT EXISTS media (
         id $auto,
         kind VARCHAR(12) NOT NULL CHECK (kind IN ('photo', 'video_file', 'video_link')),
@@ -655,8 +723,8 @@ function db_migrate_v11(PDO $pdo): void
 /** Version 12: lab reports staff upload and patients download with the report number and phone (reports.php) */
 function db_migrate_v12(PDO $pdo): void
 {
-    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
-    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $auto = db_auto();
+    $engine = db_engine();
     $pdo->exec("CREATE TABLE IF NOT EXISTS lab_reports (
         id $auto,
         ref VARCHAR(8) NOT NULL UNIQUE,
@@ -705,8 +773,8 @@ function db_migrate_v15(PDO $pdo): void
  */
 function db_migrate_v16(PDO $pdo): void
 {
-    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
-    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $auto = db_auto();
+    $engine = db_engine();
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS patients (
         id $auto,
@@ -876,8 +944,8 @@ function suggest_doctor_username(string $name, int $exceptId = 0): string
  */
 function db_migrate_v17(PDO $pdo): void
 {
-    $auto = db_is_sqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
-    $engine = db_is_sqlite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $auto = db_auto();
+    $engine = db_engine();
     $pdo->exec("CREATE TABLE IF NOT EXISTS testimonials (
         id $auto,
         name VARCHAR(120) NOT NULL,

@@ -122,7 +122,10 @@ test('the profile has a doc-hero with an lg shield, h1, Call to book and Directi
 });
 
 test('Directions: address first; with no address the map_url setting, but only an http(s) one; hidden when neither', function () use ($web, $demoId) {
-    $set = fn(string $k, string $v) => db()->prepare('INSERT OR REPLACE INTO settings (svalue, skey) VALUES (?, ?)')->execute([$v, $k]);
+    $set = function (string $k, string $v): void {
+        db()->prepare('DELETE FROM settings WHERE skey = ?')->execute([$k]);
+        db()->prepare('INSERT INTO settings (svalue, skey) VALUES (?, ?)')->execute([$v, $k]);
+    };
     $addr = (string)db()->query("SELECT svalue FROM settings WHERE skey = 'address'")->fetchColumn();
     $map = (string)db()->query("SELECT svalue FROM settings WHERE skey = 'map_url'")->fetchColumn();
     $dirs = fn() => preg_match_all('/<a class="btn btn--line" href="([^"]+)" target="_blank"/', $web->get("doctor.php?id=$demoId")->body, $m) ? $m[1] : [];

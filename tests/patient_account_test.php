@@ -153,7 +153,7 @@ test('the profile shows the booking, the bill to pay, and keeps an unpaid lab re
     file_put_contents(PRIVATE_UPLOAD_DIR . "/$file", "%PDF-1.4\n%%EOF\n");
     on_test_exit(fn() => @unlink(PRIVATE_UPLOAD_DIR . "/$file"));
     db()->prepare('INSERT INTO lab_reports (ref, patient_name, phone, test_name, file, created_at, patient_id, invoice_id, doctor_id) VALUES (?,?,?,?,?,?,?,?,?)')
-        ->execute(['PRF8TEST', 'Profile Patient', '0758889995', 'Lipid profile', $file, date('Y-m-d H:i:s'), $p['id'], $lab, get_invoice($lab)['doctor_id']]);
+        ->execute(['PRF8TEST', 'Profile Patient', '0758889995', 'Lipid profile', $file, time(), $p['id'], $lab, get_invoice($lab)['doctor_id']]);
     $rid = (int)db()->lastInsertId();
 
     $c = new Client($base);

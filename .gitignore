@@ -8,3 +8,6 @@ uploads/site/*
 !uploads/site/.gitkeep
 uploads/private/*
 !uploads/private/.htaccess
+
+# private server settings (database password)
+includes/config.local.php

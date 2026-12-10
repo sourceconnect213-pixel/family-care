@@ -29,12 +29,15 @@ async function startSite() {
   // Several workers: a one-thread `php -S` stalls every request behind a connection the browser opened early and left idle (preconnect),
   // which showed up as random waitForURL timeouts. SQLite runs in WAL with a busy timeout, so parallel requests are safe.
   const env = { ...process.env, FC_DB_PATH: db, FC_I18N_STRICT: '1', PHP_CLI_SERVER_WORKERS: process.env.PHP_CLI_SERVER_WORKERS || '4' };
+  // FC_DB_DRIVER=pgsql: a throwaway schema on the local PostgreSQL server instead of the SQLite file
+  if (process.env.FC_DB_DRIVER === 'pgsql') env.FC_DB_SCHEMA = 'fc_scratch_' + require('crypto').randomBytes(6).toString('hex');
   const seed = spawnSync('php', ['-r', 'require "includes/functions.php"; require "tools/lib/sample_data.php"; seed_sample_data(db());'], { cwd: ROOT, env, encoding: 'utf8' });
   if (seed.status !== 0) throw new Error(`Seeding the sample site failed:\n${seed.stdout}${seed.stderr}`);
   const port = await freePort();
   const server = spawn('php', ['-d', 'display_errors=1', '-S', `127.0.0.1:${port}`, '-t', ROOT], { cwd: ROOT, env, stdio: 'ignore' });
   const stop = () => {
     try { server.kill(); } catch { /* already gone */ }
+    if (env.FC_DB_SCHEMA) spawnSync('php', ['-r', `require "includes/db.php"; db_connect()->exec("DROP SCHEMA IF EXISTS ${env.FC_DB_SCHEMA} CASCADE");`], { cwd: ROOT, env, encoding: 'utf8' });
     fs.rmSync(dir, { recursive: true, force: true });
   };
   process.on('exit', stop);

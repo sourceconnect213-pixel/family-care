@@ -74,7 +74,17 @@ Colours come from the logo: navy blue `#0B2265` and red `#E30613`.
 location ~ ^/(data|uploads/private)/ { deny all; }
 ```
 
-No database server is needed: data is stored in `data/family_care.sqlite`, created automatically on first visit. To use MySQL instead, set `DB_DRIVER` to `mysql` in `includes/config.php`, fill in the connection details and create an empty database. The tables are created for you.
+No database server is needed: data is stored in `data/family_care.sqlite`, created automatically on first visit. The live site uses Supabase (PostgreSQL) instead: see [Database: Supabase](#database-supabase). MySQL also works: to use it, set `DB_DRIVER` to `mysql` in `includes/config.php`, fill in the connection details and create an empty database. The tables are created for you.
+
+## Database: Supabase
+
+The live database is the Supabase project `zjdovqayygfnovjvylmr` (Mumbai). The website's tables are in a private schema, `care`, that the Supabase web API does not serve, so the public API keys cannot read patient data.
+
+- **Who can read the data:** only the `care_app` database role, which owns the tables. `anon`, `authenticated` and `service_role` have no access to the schema. Row Level Security is on for every table with no policies, so any other role that ever gets access still sees no rows. The PHP code checks who may see what (admin roles, doctors see only their own patients, patients only their own records).
+- **Connect the website:** copy `includes/config.local.example.php` to `includes/config.local.php` on the server and put in the `care_app` password. The hosting needs PHP with `pdo_pgsql` and must allow outgoing connections to port 5432. Never put the password in `includes/config.php` or in git.
+- **Move a SQLite database across:** `php tools/sqlite-to-pgsql.php data/family_care.sqlite care > import.sql` writes one transaction that empties the `care` tables, copies every row (parents before children) and resets the id counters. Run it as `care_app`. The source must already be at the current schema version: open the site once on it first.
+- **Tests:** `php tests/run.php` uses SQLite. To run the same tests on PostgreSQL, set `FC_DB_DRIVER=pgsql` and `FC_DB_HOST`/`FC_DB_PORT`/`FC_DB_USER`/`FC_DB_PASS` to a **local** server: each test file gets its own throw-away schema, and the runner refuses any host that is not on this machine.
+- **Back-ups:** Supabase keeps daily back-ups on paid plans. On the free plan, export regularly (Supabase → Database → Backups, or `pg_dump --schema=care`).
 
 ## Put it online (cPanel)
 
@@ -194,4 +204,4 @@ uploads/private/                                    CVs sent through Careers and
 
 ## Back-ups
 
-Download `data/family_care.sqlite` and the `uploads/` folder regularly. That is the whole database.
+With SQLite: download `data/family_care.sqlite` and the `uploads/` folder regularly. That is the whole database. With Supabase: export the `care` schema (see [Database: Supabase](#database-supabase)) and download `uploads/`.

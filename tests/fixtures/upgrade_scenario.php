@@ -2,16 +2,15 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Not a *_test.php file. Builds a database as it was at schema version N, or upgrades it the way
 // production does (db() runs db_migrate()) and prints what is in it as JSON.
-// Usage: php upgrade_scenario.php build <N>   |   php upgrade_scenario.php upgrade      (FC_DB_PATH = the database)
+// Usage: php upgrade_scenario.php build <N>   |   php upgrade_scenario.php upgrade      (FC_DB_PATH, or FC_DB_SCHEMA with FC_DB_DRIVER=pgsql, = the database)
 require dirname(__DIR__, 2) . '/includes/db.php';
 
 $mode = $argv[1] ?? '';
 
 if ($mode === 'build') {
     $n = (int)$argv[2];
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-    $pdo->exec('PRAGMA foreign_keys = ON');
-    $auto = 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $pdo = db_connect([PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    $auto = db_auto();
     $pdo->exec('CREATE TABLE IF NOT EXISTS settings (skey VARCHAR(64) PRIMARY KEY, svalue TEXT)');
     foreach ([1 => 'db_migrate_v1', 2 => 'db_migrate_v2', 3 => 'db_migrate_v3', 4 => 'db_migrate_v4'] as $v => $fn) {
         if ($n >= $v) $fn($pdo, $auto, 'TEXT', 'TEXT', '');

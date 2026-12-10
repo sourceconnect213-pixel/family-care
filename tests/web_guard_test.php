@@ -5,6 +5,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // deny-all .htaccess, seed_sample_data() refuses a database outside the temp directory, and a request through
 // `php -S` to a guarded file answers 404 without creating or touching any database.
 require __DIR__ . '/lib/harness.php';
+require_once dirname(__DIR__) . '/includes/db.php';
 require __DIR__ . '/lib/http.php';
 
 $root = dirname(__DIR__);
@@ -58,8 +59,9 @@ test('seed_sample_data() refuses a database outside the temp directory', functio
     };
     $env = getenv();
     // No FC_DB_PATH at all: the real data/family_care.sqlite would be the active database. db() is never called,
-    // so nothing is created or migrated; the refusal comes first.
-    unset($env['FC_DB_PATH']);
+    // so nothing is created or migrated; the refusal comes first. With PostgreSQL, no FC_DB_SCHEMA means the live
+    // schema, care.
+    unset($env['FC_DB_PATH'], $env['FC_DB_SCHEMA']);
     $out = $run($env);
     assert_contains($out, 'REFUSED: seed_sample_data() only runs on a scratch database');
     assert_not_contains($out, 'SEEDED');
@@ -67,8 +69,13 @@ test('seed_sample_data() refuses a database outside the temp directory', functio
     $out = $run(['FC_DB_PATH' => "$root/tools/out/not-temp/guard.sqlite"] + $env);
     assert_contains($out, 'REFUSED: seed_sample_data() only runs on a scratch database');
     assert_true(!file_exists("$root/tools/out/not-temp"), 'no folder or database was created');
+    if (db_is_pgsql()) {
+        // A schema whose name is not fc_scratch_…, on the same server
+        $out = $run(['FC_DB_SCHEMA' => 'fc_live_guard'] + $env);
+        assert_contains($out, 'REFUSED: seed_sample_data() only runs on a scratch database');
+    }
     // A database in the temp directory (what tests/run.php, check-pages and build-preview use) is accepted
-    $out = $run(['FC_DB_PATH' => (string)getenv('FC_DB_PATH'), 'FC_GUARD_USE_DB' => '1'] + $env);
+    $out = $run(['FC_DB_PATH' => (string)getenv('FC_DB_PATH'), 'FC_GUARD_USE_DB' => '1'] + (db_is_pgsql() ? ['FC_DB_SCHEMA' => DB_SCHEMA] : []) + $env);
     assert_contains($out, 'SEEDED');
 });
 
@@ -78,11 +85,14 @@ test('a web request to a test or tool file answers 404 and writes nothing', func
     $dbDir = "$root/tools/out/web-guard-" . getmypid();
     $dbPath = "$dbDir/live.sqlite";
     $saved = getenv('FC_DB_PATH');
+    $savedSchema = getenv('FC_DB_SCHEMA');
     putenv("FC_DB_PATH=$dbPath");
+    if (db_is_pgsql()) putenv('FC_DB_SCHEMA=fc_live_guard'); // not a scratch schema; it does not exist
     try {
         $base = start_server();
     } finally {
         putenv("FC_DB_PATH=$saved");
+        if ($savedSchema !== false) putenv("FC_DB_SCHEMA=$savedSchema");
     }
     on_test_exit(function () use ($dbDir) {
         foreach (glob("$dbDir/*") ?: [] as $f) @unlink($f);
@@ -99,4 +109,5 @@ test('a web request to a test or tool file answers 404 and writes nothing', func
         assert_same('', trim($r->body), "$path prints nothing");
     }
     assert_true(!file_exists($dbPath) && !is_dir($dbDir), 'no database was created');
+    if (db_is_pgsql()) assert_same(false, db()->query("SELECT 1 FROM pg_namespace WHERE nspname = 'fc_live_guard'")->fetchColumn(), 'no schema was created');
 });

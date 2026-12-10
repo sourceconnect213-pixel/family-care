@@ -393,7 +393,7 @@ function doctors(?int $specialtyId = null, string $q = '', bool $activeOnly = tr
     $args = [];
     if ($activeOnly) $sql .= ' AND d.active = 1';
     if ($specialtyId) { $sql .= ' AND d.specialty_id = ?'; $args[] = $specialtyId; }
-    if ($q !== '') { $sql .= ' AND (d.name LIKE ? OR s.name LIKE ?)'; $args[] = "%$q%"; $args[] = "%$q%"; }
+    if ($q !== '') { $sql .= ' AND (d.name ' . db_like() . ' ? OR s.name ' . db_like() . ' ?)'; $args[] = "%$q%"; $args[] = "%$q%"; }
     $sql .= ' ORDER BY s.sort_order, d.name';
     $st = db()->prepare($sql);
     $st->execute($args);

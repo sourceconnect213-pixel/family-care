@@ -62,6 +62,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The same PHP tests and page sweep on PostgreSQL (the live database is Supabase). Each test file gets its own
+  # throw-away schema on this local service, never the live database.
+  checks-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      FC_DB_DRIVER: pgsql
+      FC_DB_HOST: 127.0.0.1
+      FC_DB_PORT: '5432'
+      FC_DB_NAME: postgres
+      FC_DB_USER: postgres
+      FC_DB_PASS: ci-only
+      FC_DB_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_pgsql, gd, curl, mbstring
+          coverage: none
+      - name: PHP tests on PostgreSQL
+        run: php tests/run.php
+      - name: Page sweep on PostgreSQL
+        env:
+          FC_DB_SCHEMA: fc_scratch_pages
+        run: php tools/check-pages.php
+
   build:
     runs-on: ubuntu-latest
     outputs:
@@ -94,7 +129,7 @@ jobs:
   # other branches just check that the preview builds. Nothing publishes while .preview-hold exists, or when a check fails.
   deploy:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.build.outputs.hold == 'false'
-    needs: [checks, build]
+    needs: [checks, checks-postgres, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -112,7 +147,7 @@ jobs:
   # See docs/deploy/cloudflare.md.
   cloudflare:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.build.outputs.hold == 'false'
-    needs: [checks, build]
+    needs: [checks, checks-postgres, build]
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

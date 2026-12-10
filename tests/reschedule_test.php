@@ -19,8 +19,7 @@ $base = start_server();
 /** Rows on a new connection: this process's own can show the data from before the web server wrote */
 function rows(string $sql, array $params = []): array
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-    $pdo->exec('PRAGMA busy_timeout = 10000');
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     $st = $pdo->prepare($sql);
     $st->execute($params);
     return $st->fetchAll();
@@ -305,12 +304,20 @@ test('if cancelling the old booking fails after the new one is inserted, the who
     // ABORT: the cancel UPDATE throws. IGNORE: it changes no row, which must count as a failure too.
     foreach (["ABORT, 'blocked'", 'IGNORE'] as $raise) {
         $ref = book($base, (int)sched($demo, $d)['id'], $d, '0701110010');
-        rows("CREATE TRIGGER t10_block BEFORE UPDATE OF status ON appointments WHEN NEW.status = 'cancelled' AND OLD.ref = '$ref' BEGIN SELECT RAISE($raise); END");
+        if (db_is_pgsql()) {
+            // the same two failures in PL/pgSQL: an error, or a row silently left unchanged
+            $act = $raise === 'IGNORE' ? 'RETURN NULL;' : "RAISE EXCEPTION 'blocked';";
+            rows("CREATE FUNCTION t10_fn() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.status = 'cancelled' AND OLD.ref = '$ref' THEN $act END IF; RETURN NEW; END \$\$");
+            rows('CREATE TRIGGER t10_block BEFORE UPDATE OF status ON appointments FOR EACH ROW EXECUTE FUNCTION t10_fn()');
+        } else {
+            rows("CREATE TRIGGER t10_block BEFORE UPDATE OF status ON appointments WHEN NEW.status = 'cancelled' AND OLD.ref = '$ref' BEGIN SELECT RAISE($raise); END");
+        }
         $before = all_appointments();
         try {
             $res = book_appointment($newSid, $new, $p, 'online', $ref);
         } finally {
-            rows('DROP TRIGGER t10_block');
+            rows(db_is_pgsql() ? 'DROP TRIGGER t10_block ON appointments' : 'DROP TRIGGER t10_block');
+            if (db_is_pgsql()) rows('DROP FUNCTION t10_fn()');
         }
         assert_same(false, $res['ok'], "RAISE($raise)");
         assert_same($before, all_appointments(), "RAISE($raise): the new booking is rolled back");

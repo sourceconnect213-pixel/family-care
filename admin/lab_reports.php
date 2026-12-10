@@ -61,7 +61,7 @@ if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) >
                         $ins->execute([$ref, $form['patient_name'], $phone, $form['test_name'], $name, time(), $patientId, $order['id'] ?? null, $order['doctor_id'] ?? null]);
                         break;
                     } catch (PDOException $e) { // only a taken ref (UNIQUE) is retried
-                        if ($e->getCode() !== '23000' || $try >= 9) { @unlink(PRIVATE_UPLOAD_DIR . '/' . $name); throw $e; }
+                        if (!db_is_duplicate($e) || $try >= 9) { @unlink(PRIVATE_UPLOAD_DIR . '/' . $name); throw $e; }
                     }
                 }
                 flash('success', "Report uploaded. Report number: $ref. Write it on the patient's receipt." . ($order && $order['status'] !== 'paid' ? ' The lab invoice is not fully paid yet, so the patient can open it only after paying.' : ''));

@@ -17,8 +17,7 @@ foreach (['reception' => 'reception', 'nurse' => 'lab', 'devteam' => 'dev'] as $
 /** A fresh-connection read: the web server writes the same SQLite file */
 function one(string $sql, array $params = []): mixed
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $pdo->exec('PRAGMA busy_timeout = 10000');
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $st = $pdo->prepare($sql);
     $st->execute($params);
     return $st->fetchAll(PDO::FETCH_NUM)[0][0] ?? null;

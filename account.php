@@ -47,7 +47,7 @@ if (is_post()) {
             $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             db()->prepare('DELETE FROM otp_codes WHERE phone = ? OR expires_at < ?')->execute([$phone, time()]);
             db()->prepare('INSERT INTO otp_codes (phone, name, code_hash, expires_at, attempts, created_at) VALUES (?,?,?,?,0,?)')
-                ->execute([$phone, trim(mb_substr($nameIn, 0, 120)), password_hash($code, PASSWORD_DEFAULT), time() + OTP_TTL, date('Y-m-d H:i:s')]);
+                ->execute([$phone, trim(mb_substr($nameIn, 0, 120)), password_hash($code, PASSWORD_DEFAULT), time() + OTP_TTL, time()]);
             // every code sent counts towards the per-device and per-number limits (15 minutes)
             login_failed($sendKey, false);
             login_failed('op:' . $phone, false);
@@ -228,7 +228,7 @@ require __DIR__ . '/includes/header.php';
       <li class="card report-list__item">
         <div>
           <strong><?= e($r['test_name']) ?></strong>
-          <small class="muted"><?= e(fmt_date(substr((string)$r['created_at'], 0, 10))) ?><?= $r['doctor_name'] ? ' · ' . e(t('account.ordered_by', ['doctor' => $r['doctor_name']])) : '' ?></small>
+          <small class="muted"><?= e(fmt_date(date('Y-m-d', (int)$r['created_at']))) ?><?= $r['doctor_name'] ? ' · ' . e(t('account.ordered_by', ['doctor' => $r['doctor_name']])) : '' ?></small>
         </div>
         <?php if ($open): ?>
         <form method="post" action="<?= e(base_url('account.php')) ?>">
