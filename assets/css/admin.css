@@ -272,6 +272,7 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .facts-grid dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .plain-list { margin: 0 0 var(--s4); padding: 0; list-style: none; }
 .plain-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+.print-list li { justify-content: space-between; }
 .lookup { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
 .lookup label { flex: 1 1 18rem; }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: var(--s3); margin-bottom: var(--s5); }

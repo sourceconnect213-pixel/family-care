@@ -167,6 +167,19 @@ test('prints open in the same tab (a new tab can land in another, signed-out bro
     assert_not_contains($slip, 'javascript:history.back()');
 });
 
+test('each visit has Print invoice and Doctor slip buttons, at reception and on the patient profile', function () use ($base) {
+    $desk = login_as($base, 'admin', 'desk2');
+    $apptId = (int)val("SELECT appointment_id FROM invoices WHERE appointment_id IS NOT NULL AND status <> 'void' ORDER BY id LIMIT 1");
+    $invId = (int)val('SELECT id FROM invoices WHERE appointment_id = ?', [$apptId]);
+    $pid = (int)val('SELECT patient_id FROM invoices WHERE id = ?', [$invId]);
+    $phone = (string)val('SELECT phone FROM patients WHERE id = ?', [$pid]);
+    foreach (['admin/reception.php?q=' . rawurlencode($phone), "admin/patient.php?id=$pid"] as $page) {
+        $body = $desk->get($page)->body;
+        assert_contains($body, 'class="btn btn--ghost btn--small" href="invoice.php?id=' . $invId . '&amp;print=1">Print invoice</a>');
+        assert_contains($body, 'class="btn btn--ghost btn--small" href="slip.php?appointment=' . $apptId . '&amp;print=1">Doctor slip</a>');
+    }
+});
+
 test('the doctor slip has room for the medicine only: no lab tests area', function () {
     $desk = login_as($GLOBALS['base'], 'admin', 'desk2');
     $apptId = (int)val('SELECT id FROM appointments ORDER BY id LIMIT 1');

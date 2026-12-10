@@ -109,18 +109,23 @@ admin_header('Reception', 'reception');
     <div><dt>Visits</dt><dd><?= count($visits) ?></dd></div>
     <div><dt>To pay</dt><dd class="<?= $due > 0 ? 'due' : '' ?>"><?= e(money($due)) ?></dd></div>
   </dl>
+  <?php $visitInvoice = []; foreach ($invoices as $i) if ($i['appointment_id'] && $i['status'] !== 'void') $visitInvoice[(int)$i['appointment_id']] ??= (int)$i['id']; ?>
   <?php if ($visits): ?>
   <h3>Last visits</h3>
-  <ul class="plain-list">
-    <?php foreach (array_slice($visits, 0, 5) as $v): ?><li><?= e(date('d M Y', strtotime($v['appt_date']))) ?> · <?= e($v['doctor_name']) ?> · token <?= (int)$v['number'] ?> · <?= status_badge($v['status']) ?></li><?php endforeach; ?>
+  <ul class="plain-list print-list">
+    <?php foreach (array_slice($visits, 0, 5) as $v): ?><li><span><?= e(date('d M Y', strtotime($v['appt_date']))) ?> · <?= e($v['doctor_name']) ?> · token <?= (int)$v['number'] ?> · <?= status_badge($v['status']) ?></span>
+      <span class="row-gap"><?php if (isset($visitInvoice[(int)$v['id']])): ?><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= $visitInvoice[(int)$v['id']] ?>&amp;print=1">Print invoice</a><?php endif; ?>
+      <a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$v['id'] ?>&amp;print=1">Doctor slip</a></span></li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
   <?php if ($invoices): ?>
   <h3>Invoices</h3>
-  <ul class="plain-list">
-    <?php foreach (array_slice($invoices, 0, 6) as $i): ?><li><a href="invoice.php?id=<?= (int)$i['id'] ?>"><?= e($i['invoice_no']) ?></a> · <?= $i['kind'] === 'lab' ? 'Lab' : 'Channelling' ?> · <?= e(money($i['total'])) ?> · <span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span> · <a href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></li><?php endforeach; ?>
+  <ul class="plain-list print-list">
+    <?php foreach (array_slice($invoices, 0, 6) as $i): ?><li><span><a href="invoice.php?id=<?= (int)$i['id'] ?>"><?= e($i['invoice_no']) ?></a> · <?= $i['kind'] === 'lab' ? 'Lab' : 'Channelling' ?> · <?= e(money($i['total'])) ?> · <span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span></span>
+      <a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
+  <?php if (!$invoices): ?><p class="muted">No invoices yet. Book an appointment below to make a channelling invoice, or open the profile and add lab tests to make a lab invoice. Each invoice then has its Print button here.</p><?php endif; ?>
 </section>
 <?php endif; ?>
 

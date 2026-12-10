@@ -58,7 +58,7 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/css/fc-base.css?v=13">
-<link rel="stylesheet" href="../assets/css/admin.css?v=15">
+<link rel="stylesheet" href="../assets/css/admin.css?v=16">
 <script src="../assets/js/admin.js?v=13" defer></script>
 </head>
 <body class="admin">
