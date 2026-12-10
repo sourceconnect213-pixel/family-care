@@ -593,7 +593,7 @@ function upcoming_sessions(int $doctorId): array
 /** All sessions running on a given date (for the "today" board and admin dashboard) */
 function sessions_on(string $date): array
 {
-    $st = db()->prepare('SELECT sc.*, d.name AS doctor_name, d.photo, d.booking_mode, sp.name AS specialty
+    $st = db()->prepare('SELECT sc.*, d.name AS doctor_name, d.photo, d.avatar, d.booking_mode, sp.name AS specialty
         FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
         WHERE sc.active = 1 AND d.active = 1 AND sc.weekday = ? ORDER BY sc.start_time, d.name');
     $st->execute([weekday_of($date)]);

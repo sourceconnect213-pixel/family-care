@@ -27,7 +27,7 @@ $board = today_board();
 $opdNow = null;
 foreach ($board['rows'] as $r) if ($r['kind'] === 'now') { $opdNow = $r['schedule']; break; }
 // "Doctors on duty today": every walk-in duty today, in time order (night duties read "9.00 pm – 6.00 am")
-$opdToday = duty_roster()[(int)date('w', page_now())] ?? [];
+$opdToday = opd_today_cards(page_now());
 $reviews = testimonials();
 $onlinePrice = (float)setting('online_channel_price', '5000');
 $healthSoon = !health_packages();
@@ -164,10 +164,8 @@ require __DIR__ . '/includes/header.php';
     <div class="opd-today">
       <h3 class="opd-today__title"><?= e(t('home.opd_today')) ?></h3>
       <?php if ($opdToday): ?>
-        <ul class="opd-today__list">
-          <?php foreach ($opdToday as $s): ?>
-            <li><span class="opd-today__time"><?= e(session_range($s)) ?></span> <strong><?= e($s['doctor_name']) ?></strong></li>
-          <?php endforeach; ?>
+        <ul class="opd-cards">
+          <?php foreach ($opdToday as $r) echo opd_card_html($r); ?>
         </ul>
       <?php else: ?>
         <p class="muted"><?= e(t('home.opd_today_none')) ?></p>

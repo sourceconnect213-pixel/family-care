@@ -175,6 +175,44 @@ function today_board(?int $now = null): array
     return ['clinic_date' => $clinicDate, 'clinics_tomorrow' => $clinicDate !== $today, 'rows' => [...$onDuty, ...$later]];
 }
 
+/**
+ * Today's OPD (walk-in) doctors for the home page's OPD cards: every walk-in shift today, plus last night's shift
+ * while it is still running, in start order. 'state' is 'now' (on duty), 'later' (starts later today), 'done'
+ * (finished) or 'off' (on leave). Each row is a sessions_on() row plus 'state'.
+ * @return list<array>
+ */
+function opd_today_cards(?int $now = null): array
+{
+    $now ??= time();
+    $today = date('Y-m-d', $now);
+    $rows = [];
+    $seen = [];
+    foreach ([...on_duty_now('walkin', $now), ...sessions_on($today)] as $r) {
+        if ($r['schedule']['booking_mode'] !== 'walkin') continue;
+        $key = board_key($r);
+        if (isset($seen[$key])) continue;
+        $seen[$key] = true;
+        $start = session_start_ts($r['schedule'], $r['date']);
+        $end = session_end_ts($r['schedule'], $r['date']);
+        $state = $r['state'] === 'leave' ? 'off' : ($start <= $now && $now < $end ? 'now' : ($now < $start ? 'later' : 'done'));
+        $rows[] = ['state' => $state, 'start_ts' => $start] + $r;
+    }
+    usort($rows, fn($a, $b) => $a['start_ts'] <=> $b['start_ts']);
+    return $rows;
+}
+
+/** One OPD doctor card (home OPD band): shield picture, name, shift times and a state chip */
+function opd_card_html(array $r): string
+{
+    $s = $r['schedule'];
+    $doc = ['photo' => $s['photo'] ?? null, 'avatar' => $s['avatar'] ?? null];
+    $label = ['now' => t('status.on_duty'), 'later' => t('home.opd_later'), 'done' => t('status.past'), 'off' => t('board.not_in')][$r['state']];
+    return '<li class="opd-card opd-card--' . $r['state'] . '">' . shield($doc, 'sm')
+        . '<span class="opd-card__body"><a class="opd-card__name" href="' . e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) . '">' . e($s['doctor_name']) . '</a>'
+        . '<span class="opd-card__time">' . e(session_range($s)) . '</span>'
+        . '<span class="opd-card__state">' . ($r['state'] === 'now' ? '<span class="pulse" aria-hidden="true"></span>' : '') . e($label) . '</span></span></li>';
+}
+
 /** The board lists at most this many clinics, then links to the timetable for the rest */
 const BOARD_MAX_CLINICS = 5;
 
@@ -196,8 +234,8 @@ function board_html(array $board, ?int $now = null): string
     foreach (board_rows_shown($board) as $r) {
         $s = $r['schedule'];
         if ($r['kind'] === 'clinic') {
-            if (++$clinicsShown === 1 && $board['clinics_tomorrow']) {
-                $items .= '<li class="board__sep"><h3 class="board__subtitle">' . e(t('board.tomorrow')) . '</h3></li>';
+            if (++$clinicsShown === 1) {
+                $items .= '<li class="board__sep"><h3 class="board__subtitle">' . e(t($board['clinics_tomorrow'] ? 'board.tomorrow' : 'board.clinics')) . '</h3></li>';
             }
             $what = spec_name($specs[$s['specialty'] ?? ''] ?? ['name' => (string)($s['specialty'] ?? '')]);
         } else {
@@ -228,11 +266,13 @@ function board_html(array $board, ?int $now = null): string
         . '</section>';
 }
 
-/** The rows the board lists: every shift, and the first BOARD_MAX_CLINICS clinics */
+/** The rows the board lists: every OPD shift, then the first BOARD_MAX_CLINICS clinics */
 function board_rows_shown(array $board): array
 {
+    // OPD shifts first, then the specialist clinics under their own heading (each group keeps its time order)
     $clinics = 0;
-    return array_values(array_filter($board['rows'], function ($r) use (&$clinics) { return $r['kind'] !== 'clinic' || ++$clinics <= BOARD_MAX_CLINICS; }));
+    $rows = array_filter($board['rows'], function ($r) use (&$clinics) { return $r['kind'] !== 'clinic' || ++$clinics <= BOARD_MAX_CLINICS; });
+    return [...array_values(array_filter($rows, fn($r) => $r['kind'] !== 'clinic')), ...array_values(array_filter($rows, fn($r) => $r['kind'] === 'clinic'))];
 }
 
 /** A board row's key for the live refresh (board_feed.php): "<schedule id>-<date>" */
