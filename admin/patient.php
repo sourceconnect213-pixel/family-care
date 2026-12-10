@@ -5,6 +5,7 @@
  * on the slip, reception ticks them here: that makes a separate lab invoice to print and pay.
  */
 require __DIR__ . '/_layout.php';
+require __DIR__ . '/_book_form.php';
 $me = require_admin();
 $pdo = db();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -62,6 +63,7 @@ admin_header($p['name'], 'reception');
       <a class="btn btn--red btn--small" href="reception.php?q=<?= e(urlencode($p['phone'])) ?>#book">New appointment</a>
     </div>
   </div>
+  <?php desk_visit_actions($visits, $visitInvoice, 'reception.php?q=' . urlencode($p['phone']) . '#book'); ?>
   <form method="post" class="grid-form">
     <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="save">
     <label>Name <input name="name" required value="<?= e($p['name']) ?>"></label>

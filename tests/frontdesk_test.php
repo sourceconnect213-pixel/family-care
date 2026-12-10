@@ -316,3 +316,22 @@ test('New patient tab: a mistake keeps what was typed; a failed extra-session bo
     assert_same($before, (int)one('SELECT COUNT(*) FROM schedules'));
     assert_same(0, (int)one('SELECT COUNT(*) FROM patients WHERE phone = ?', ['0765550012']));
 });
+
+test('a found patient shows Book a doctor with no booking, then big print buttons for the booking', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    $pt = find_or_create_patient(['name' => 'Lab Only Patient', 'phone' => '0766660001', 'age' => '16', 'gender' => 'male', 'nic' => '']);
+    $page = $desk->get('admin/reception.php?q=0766660001');
+    assert_contains($page->body, 'No doctor booked yet, so there is no channelling invoice or doctor slip to print.');
+    assert_contains($page->body, 'href="#book">Book a doctor</a>');
+    assert_contains($desk->get('admin/patient.php?id=' . (int)$pt['id'])->body, 'href="reception.php?q=0766660001#book">Book a doctor</a>');
+    [$sch, $date] = open_session();
+    $r = $desk->post('admin/reception.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => $sch, 'date' => $date,
+        'patient_name' => 'Lab Only Patient', 'phone' => '0766660001', 'payment' => 'cash']);
+    preg_match('/id=(\d+)/', (string)$r->location, $m);
+    $appt = (int)get_invoice((int)$m[1])['appointment_id'];
+    foreach (['admin/reception.php?q=0766660001', 'admin/patient.php?id=' . (int)$pt['id']] as $url) {
+        $body = $desk->get($url)->body;
+        assert_contains($body, 'href="invoice.php?id=' . (int)$m[1] . '&amp;print=1">Print channelling invoice</a>');
+        assert_contains($body, 'href="slip.php?appointment=' . $appt . '&amp;print=1">Print doctor slip</a>');
+    }
+});

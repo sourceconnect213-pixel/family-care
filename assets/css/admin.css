@@ -330,3 +330,7 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .desk-tabs a[aria-current="page"] { background: var(--navy, #0F2557); border-color: var(--navy, #0F2557); color: #fff; }
 .extra-time[hidden] { display: none; }
 .extra-time small { display: block; font-weight: 400; }
+/* Patient: the latest booking's print buttons, or Book a doctor */
+.visit-actions { margin: var(--s4) 0; padding: var(--s4); border: 2px solid var(--navy, #0F2557); border-radius: var(--r-md); background: var(--wash); }
+.visit-actions h3 { margin: 0 0 var(--s2); }
+.visit-actions p { margin: 0 0 var(--s3); }

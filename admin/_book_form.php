@@ -55,3 +55,30 @@ function desk_book_form(string $page, string $bookDate, ?array $patient, string 
   </form>
 <?php
 }
+/**
+ * "Channelling invoice and doctor slip" box on a patient (Reception and the patient profile). With a booking: the
+ * latest one (not cancelled) with big Print channelling invoice and Doctor slip buttons. Without one: says that both
+ * are made by booking a doctor, with a Book a doctor button, since there is nothing to print yet.
+ * $visitInvoice: appointment id => channelling invoice id.
+ */
+function desk_visit_actions(array $visits, array $visitInvoice, string $bookHref): void
+{
+    $v = null;
+    foreach ($visits as $row) if ($row['status'] !== 'cancelled') { $v = $row; break; }
+    ?>
+  <div class="visit-actions">
+    <h3>Channelling invoice and doctor slip</h3>
+    <?php if ($v): ?>
+      <p><?= e(date('d M Y', strtotime($v['appt_date']))) ?> · <?= e($v['doctor_name']) ?> · token <?= (int)$v['number'] ?> · <?= status_badge($v['status']) ?></p>
+      <div class="row-gap">
+        <?php if (isset($visitInvoice[(int)$v['id']])): ?><a class="btn btn--navy" href="invoice.php?id=<?= $visitInvoice[(int)$v['id']] ?>&amp;print=1">Print channelling invoice</a><?php endif; ?>
+        <a class="btn btn--navy" href="slip.php?appointment=<?= (int)$v['id'] ?>&amp;print=1">Print doctor slip</a>
+        <a class="btn btn--ghost" href="<?= e($bookHref) ?>">Book another doctor</a>
+      </div>
+    <?php else: ?>
+      <p class="muted">No doctor booked yet, so there is no channelling invoice or doctor slip to print. Book a doctor: both are made at once and open ready to print.</p>
+      <a class="btn btn--red" href="<?= e($bookHref) ?>">Book a doctor</a>
+    <?php endif; ?>
+  </div>
+<?php
+}

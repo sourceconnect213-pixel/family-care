@@ -112,6 +112,7 @@ admin_header('Reception', 'reception');
     <div><dt>To pay</dt><dd class="<?= $due > 0 ? 'due' : '' ?>"><?= e(money($due)) ?></dd></div>
   </dl>
   <?php $visitInvoice = []; foreach ($invoices as $i) if ($i['appointment_id'] && $i['status'] !== 'void') $visitInvoice[(int)$i['appointment_id']] ??= (int)$i['id']; ?>
+  <?php desk_visit_actions($visits, $visitInvoice, '#book'); ?>
   <?php if ($visits): ?>
   <h3>Last visits</h3>
   <ul class="plain-list print-list">
