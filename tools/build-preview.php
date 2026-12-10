@@ -121,6 +121,7 @@ function map_url(string $path): ?string
         'admin/sms.php'          => 'admin/sms.html',
         'admin/account.php'      => 'admin/account.html',
         'admin/manual.php'       => 'admin/manual.html',
+        'admin/editor.php'       => 'admin/editor.html',
         'portal/'                => 'portal/index.html',
         'portal/index.php'       => 'portal/index.html',
         'portal/login.php'       => 'portal/login.html',
@@ -226,6 +227,10 @@ function save_page(string $html, string $target, string $lang = 'en'): void
     if ($target === 'reports.html') { // a lab report cannot be downloaded from a static preview
         $html = preg_replace('#</h1>#', '</h1><p class="alert alert--info" role="note">' . htmlspecialchars(in_lang($lang, fn() => t('preview.reports'))) . '</p>', $html, 1);
     }
+    if ($target === 'admin/editor.html') { // the visual editor needs the live website: the preview shows the home page and says so
+        $html = preg_replace('#\bsrc="[^"]*fc_edit=1[^"]*"#', 'src="../index.html"', $html);
+        $html = preg_replace('#</h1>#', '</h1><p class="alert alert--info" role="note">The visual editor works on the live website only. Here it shows the home page, and nothing can be changed.</p>', $html, 1);
+    }
     $html = preg_replace('#<meta name="robots"[^>]*>#', '', $html);
     $html = str_replace('</head>', '<meta name="robots" content="noindex, nofollow">' . "\n</head>", $html);
     $note = in_lang($lang, fn() => [t('preview.label'), t('preview.note'), t('preview.website'), t('preview.admin'), t('preview.portal'), t('preview.alert')]);
@@ -304,7 +309,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages', 'reception', 'day', 'lab_orders', 'lab_tests', 'testimonials', 'manual'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages', 'reception', 'day', 'lab_orders', 'lab_tests', 'testimonials', 'manual', 'editor'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");

@@ -13,7 +13,10 @@ if (is_post()) {
         $price = str_replace(',', '', trim((string)($_POST['price'] ?? '')));
         if ($name === '') flash('error', 'Enter the test name.');
         elseif (!is_numeric($price) || (float)$price < 0) flash('error', 'Enter the price in rupees, for example 1500.');
-        else {
+        elseif (array_filter(lab_tests(false), fn($t) => (int)$t['id'] !== $id && mb_strtolower(trim($t['name'])) === mb_strtolower($name))) {
+            // Two tests with one name would leave reception guessing which price to tick
+            flash('error', '"' . $name . '" is already in the list. Change its price there instead of adding it again.');
+        } else {
             $args = [$name, round((float)$price, 2), empty($_POST['active']) ? 0 : 1, (int)($_POST['sort_order'] ?? 0)];
             if ($id) $pdo->prepare('UPDATE lab_tests SET name = ?, price = ?, active = ?, sort_order = ? WHERE id = ?')->execute([...$args, $id]);
             else $pdo->prepare('INSERT INTO lab_tests (name, price, active, sort_order) VALUES (?,?,?,?)')->execute($args);

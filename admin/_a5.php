@@ -114,7 +114,8 @@ function a5_head(): void
   <img src="../assets/img/logo.png" alt="" width="30" height="38">
   <div>
     <h1><?= e(setting('hospital_name')) ?>, <?= e(setting('hospital_town')) ?></h1>
-    <p><?= e(trim(preg_replace('/\s+/', ' ', setting('address')))) ?><?= setting('phone') !== '' ? ' · Tel ' . e(setting('phone')) : '' ?><?= setting('whatsapp') !== '' ? ' · WhatsApp ' . e(setting('whatsapp')) : '' ?></p>
+    <?php $a5Contact = array_filter([trim(preg_replace('/\s+/', ' ', setting('address'))), setting('phone') !== '' ? 'Tel ' . setting('phone') : '', setting('whatsapp') !== '' ? 'WhatsApp ' . setting('whatsapp') : ''], 'strlen'); ?>
+    <?php if ($a5Contact): ?><p><?= e(implode(' · ', $a5Contact)) ?></p><?php endif; ?>
   </div>
 </header>
 <?php

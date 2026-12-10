@@ -124,7 +124,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
           <div class="inline-status">
             <label class="sr-only" for="user-<?= (int)$a['id'] ?>">Username of <?= e($a['name']) ?></label>
             <input form="<?= $fid ?>" id="user-<?= (int)$a['id'] ?>" name="username" value="<?= e($a['username']) ?>" maxlength="30" required autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[a-z0-9._\-]{3,30}" title="3–30 small letters, numbers, dots or dashes">
-            <button form="<?= $fid ?>" class="btn btn--ghost btn--small" type="submit" aria-label="Save name and username of <?= e($a['name']) ?>">Save</button>
+            <button form="<?= $fid ?>" class="btn btn--ghost btn--small" type="submit" aria-label="Save name and username of <?= e($a['name']) ?>">Save name</button>
           </div>
         </td>
         <td data-label="Role">
@@ -134,7 +134,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
             <select id="role-<?= (int)$a['id'] ?>" name="role">
               <?php foreach ($giveRoles as $k => $l): ?><option value="<?= e($k) ?>"<?= $a['role'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
             </select>
-            <button class="btn btn--ghost btn--small" type="submit">Save</button>
+            <button class="btn btn--ghost btn--small" type="submit" aria-label="Save role of <?= e($a['name']) ?>">Save role</button>
           </form>
         </td>
         <td data-label="Last sign-in" class="nowrap"><?= e(time_ago($a['last_login_at'])) ?></td>

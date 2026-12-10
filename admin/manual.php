@@ -101,7 +101,7 @@ admin_header('User manual', 'manual');
 <section class="panel" id="lab">
   <h2>5. Laboratory: test prices, lab bills and reports</h2>
   <h3>Set the test prices (lab or main admin)</h3>
-  <p>In <a href="lab_tests.php">Laboratory → Lab test prices</a>, add each test with its name and price. A test that is already used on a bill can't be removed, but its price can be changed for new bills.</p>
+  <p>In <a href="lab_tests.php">Laboratory → Lab test prices</a>, add each test with its name and price. Each name can be in the list only once. A new price is used for new bills; bills already made keep the price they had, even if a test is removed.</p>
   <h3>Make a lab bill (reception)</h3>
   <ol>
     <li>The doctor writes the tests on the slip. The patient comes back to reception.</li>
@@ -196,8 +196,8 @@ admin_header('User manual', 'manual');
     <li><a href="account.php">Staff accounts</a>:
       <ul>
         <li><strong>Add</strong> an account with a name, username, password and role (Reception, Lab &amp; nurses, Staff or Main admin).</li>
-        <li><strong>Change a name or username</strong> in the table and press <em>Save</em> next to it. The person signs in with the new username and the same password. You can change your own too.</li>
-        <li><strong>Change a role</strong> with the role list and <em>Save</em>.</li>
+        <li><strong>Change a name or username</strong> in the table and press <em>Save name</em>. The person signs in with the new username and the same password. You can change your own too.</li>
+        <li><strong>Change a role</strong> with the role list and <em>Save role</em>.</li>
         <li><strong>Reset a password</strong>: type a new one and press <em>Reset</em>. The person is signed out on every device at once; give them the new password in person.</li>
         <li><strong>Remove</strong> someone who has left, on their last day. They can never sign in again, but their invoices and payments keep their name. Their username becomes free for someone new.</li>
         <li>You can't remove your own account, and there must always be at least one main admin.</li>
