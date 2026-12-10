@@ -42,6 +42,8 @@ if (is_post()) {
 $visits = patient_appointments($id);
 $channel = patient_invoices($id, 'channel');
 $lab = patient_invoices($id, 'lab');
+$visitInvoice = []; // appointment id => its channelling invoice, for the Print invoice button on each visit
+foreach ($channel as $i) if ($i['appointment_id'] && $i['status'] !== 'void') $visitInvoice[(int)$i['appointment_id']] ??= (int)$i['id'];
 $reports = patient_reports($id);
 $due = patient_due($id);
 $tests = lab_tests();
@@ -103,7 +105,8 @@ admin_header($p['name'], 'reception');
       <tr><td data-label="Date"><?= e(date('d M Y', strtotime($v['appt_date']))) ?></td><td data-label="Token" class="num"><?= (int)$v['number'] ?></td>
         <td data-label="Doctor"><?= e($v['doctor_name']) ?><br><small class="muted"><?= e($v['specialty'] ?? '') ?></small></td>
         <td data-label="About"><?= e((string)$v['notes']) ?: '–' ?></td><td data-label="Status"><?= status_badge($v['status']) ?></td>
-        <td data-label=""><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$v['id'] ?>&amp;print=1">Slip</a></td></tr>
+        <td data-label=""><span class="row-gap"><?php if (isset($visitInvoice[(int)$v['id']])): ?><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= $visitInvoice[(int)$v['id']] ?>&amp;print=1">Print invoice</a><?php endif; ?>
+          <a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$v['id'] ?>&amp;print=1">Doctor slip</a></span></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>
@@ -112,7 +115,7 @@ admin_header($p['name'], 'reception');
 <?php foreach (['Channelling invoices' => $channel, 'Lab invoices' => $lab] as $title => $rows): ?>
 <section class="panel">
   <h2><?= e($title) ?></h2>
-  <?php if (!$rows): ?><p class="muted">None yet.</p><?php else: ?>
+  <?php if (!$rows): ?><p class="muted"><?= $title === 'Lab invoices' ? 'None yet. Tick the lab tests above and press Make lab invoice.' : 'None yet. Press New appointment to book one: its invoice is made with it.' ?></p><?php else: ?>
   <div class="table-scroll"><table class="table table--stack">
     <thead><tr><th>Invoice</th><th>Date</th><th>Doctor</th><th>Total</th><th>Paid</th><th>Status</th><th></th></tr></thead>
     <tbody><?php foreach ($rows as $i): ?>
