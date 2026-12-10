@@ -74,3 +74,18 @@ document.addEventListener('DOMContentLoaded', function () {
     sync();
   });
 });
+
+// Front desk booking: show the picked doctor's usual fee under the Doctor fee box
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('select[data-extra-session]').forEach(function (select) {
+    var note = select.form && select.form.querySelector('[data-usual-fee]');
+    if (!note) return;
+    function sync() {
+      var opt = select.options[select.selectedIndex];
+      var fee = opt ? parseFloat(opt.getAttribute('data-fee') || '') : NaN;
+      note.textContent = isNaN(fee) ? '' : fee > 0 ? ' (Rs. ' + fee.toLocaleString('en-US') + ')' : ' (not set for this doctor)';
+    }
+    select.addEventListener('change', sync);
+    sync();
+  });
+});

@@ -173,9 +173,9 @@ function channel_invoice_items(array $appt): array
         return [['description' => 'Online channelling: ' . $appt['doctor_name'] . ' (consultation and medicine)', 'price' => $onlinePrice]];
     }
     $items = [];
-    if ((float)($appt['fee'] ?? 0) > 0) $items[] = ['description' => 'Doctor fee: ' . $appt['doctor_name'], 'price' => (float)$appt['fee']];
+    // the doctor fee line is always there (Rs. 0 when the doctor has no usual fee), so reception can set it on the invoice
+    $items[] = ['description' => 'Doctor fee: ' . $appt['doctor_name'], 'price' => max(0, (float)($appt['fee'] ?? 0))];
     if ((float)setting('hospital_fee') > 0) $items[] = ['description' => 'Hospital charge', 'price' => (float)setting('hospital_fee')];
-    if (!$items) $items[] = ['description' => 'Channelling: ' . $appt['doctor_name'], 'price' => 0];
     return $items;
 }
 
@@ -363,6 +363,10 @@ function extra_session(int $doctorId, string $date, string $start): array|string
 function desk_book(array $in, int $adminId): array
 {
     [$p, $errors] = validate_patient($in);
+    // a doctor fee typed at the desk (empty: the doctor's usual fee)
+    $feeTyped = trim((string)($in['doctor_fee'] ?? ''));
+    $fee = $feeTyped === '' ? null : parse_price($feeTyped);
+    if ($feeTyped !== '' && $fee === null) $errors['doctor_fee'] = 'Enter the doctor fee as an amount, like 1500, or leave it empty for the usual fee.';
     if ($errors) return ['ok' => false, 'error' => implode(' ', $errors)];
     $date = (string)($in['date'] ?? '');
     $choice = (string)($in['schedule'] ?? '');
@@ -388,6 +392,11 @@ function desk_book(array $in, int $adminId): array
     $appt = $res['appointment'];
     $inv = appointment_invoice((int)$appt['id']);
     $msg = 'Booked token No. ' . $appt['number'] . ' with ' . $appt['doctor_name'] . ' for ' . $p['name'] . '.';
+    if ($inv && $fee !== null) {
+        set_invoice_doctor_fee((int)$inv['id'], $fee, (string)$appt['doctor_name']);
+        $inv = get_invoice((int)$inv['id']);
+        $msg .= ' Doctor fee ' . money($fee) . '.';
+    }
     if ($inv && !empty($in['loyalty'])) {
         set_invoice_loyalty((int)$inv['id'], true);
         $inv = get_invoice((int)$inv['id']);
@@ -402,4 +411,59 @@ function desk_book(array $in, int $adminId): array
         $msg .= ' Not paid yet.';
     }
     return ['ok' => true, 'message' => $msg . ' Print the invoice and the doctor slip here.', 'invoice' => $inv, 'appointment' => $appt];
+}
+
+/** "1,500" or "1500.00" → 1500.0; null when it is not an amount from 0 up to Rs. 10,000,000 */
+function parse_price(string $raw): ?float
+{
+    $raw = str_replace([',', ' '], '', trim($raw));
+    if (preg_match('/^rs\.?/i', $raw)) $raw = (string)preg_replace('/^rs\.?/i', '', $raw);
+    if ($raw === '' || !is_numeric($raw) || (float)$raw < 0 || (float)$raw > 10000000) return null;
+    return round((float)$raw, 2);
+}
+
+/**
+ * Change item prices on an invoice (the doctor fee, hospital charge or a lab test price for this patient). The loyalty
+ * discount and the total are worked out again. Refused when the invoice is cancelled, or when the new total would be
+ * less than what is already paid (take the payment back first).
+ * $prices: item id => price as typed. @return ?string what is wrong, or null when saved
+ */
+function set_invoice_prices(int $invoiceId, array $prices): ?string
+{
+    $inv = get_invoice($invoiceId);
+    if (!$inv || $inv['status'] === 'void') return 'That invoice is cancelled.';
+    $items = invoice_items($invoiceId);
+    $new = [];
+    $sub = 0.0;
+    foreach ($items as $it) {
+        $id = (int)$it['id'];
+        if (array_key_exists($id, $prices)) {
+            $p = parse_price((string)$prices[$id]);
+            if ($p === null) return 'Enter each price as an amount (0 or more), like 1500.';
+            $new[$id] = $p;
+        }
+        $sub += ($new[$id] ?? (float)$it['price']) * max(1, (int)$it['qty']);
+    }
+    $total = round($sub - round($sub * (int)$inv['discount_pct'] / 100, 2), 2);
+    if ((float)$inv['paid'] > $total + 0.001) {
+        return 'The new total (' . money($total) . ') is less than what is already paid (' . money($inv['paid']) . '). Take the payment back first, change the price, then record the payment again.';
+    }
+    $st = db()->prepare('UPDATE invoice_items SET price = ? WHERE id = ? AND invoice_id = ?');
+    foreach ($new as $id => $p) $st->execute([$p, $id, $invoiceId]);
+    invoice_recalc($invoiceId);
+    return null;
+}
+
+/** The doctor's fee on a channelling invoice: the doctor fee line (or the one channelling line) gets this price; added when there is none */
+function set_invoice_doctor_fee(int $invoiceId, float $fee, string $doctorName): ?string
+{
+    foreach (invoice_items($invoiceId) as $it) {
+        if (preg_match('/^(Doctor fee|Channelling|Online channelling):/', (string)$it['description'])) {
+            return set_invoice_prices($invoiceId, [(int)$it['id'] => (string)$fee]);
+        }
+    }
+    db()->prepare('INSERT INTO invoice_items (invoice_id, lab_test_id, description, qty, price) VALUES (?,?,?,?,?)')
+        ->execute([$invoiceId, null, 'Doctor fee: ' . $doctorName, 1, round($fee, 2)]);
+    invoice_recalc($invoiceId);
+    return null;
 }

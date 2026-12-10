@@ -10,6 +10,7 @@ function desk_book_form(string $page, string $bookDate, ?array $patient, string 
     $today = date('Y-m-d');
     $sessions = array_filter(sessions_on($bookDate, true), fn($r) => !in_array($r['state'], ['leave', 'walkin'], true));
     $doctors = doctors(null, '', true);
+    $fees = array_column($doctors, 'fee', 'id'); // usual doctor fee, shown in the Doctor fee box when a doctor is picked
     // a time for an extra session: the next quarter hour today, 9 am on a later day
     $t = $bookDate === $today ? (int)(ceil((time() + 60) / 900) * 900) : strtotime("$bookDate 09:00");
     $extraTime = date('Y-m-d', $t) === $bookDate ? date('H:i', $t) : '23:00';
@@ -29,17 +30,18 @@ function desk_book_form(string $page, string $bookDate, ?array $patient, string 
         <?php if (!$sessions): ?><option value="">Choose a doctor…</option><?php endif; ?>
         <?php if ($sessions): ?><optgroup label="Sessions on <?= e(fmt_date($bookDate, 'D j M')) ?>">
         <?php foreach ($sessions as $r): $s = $r['schedule']; ?>
-          <option value="<?= (int)$s['id'] ?>"<?= $r['state'] === 'full' ? ' disabled' : '' ?>><?= e(fmt_time($s['start_time'])) ?> · <?= e($s['doctor_name']) ?> (<?= (int)$r['booked'] ?>/<?= (int)$s['max_patients'] ?><?= $r['state'] === 'full' ? ', full' : '' ?><?= !empty($s['on_date']) ? ', extra session' : '' ?>)</option>
+          <option value="<?= (int)$s['id'] ?>" data-fee="<?= e((string)(float)($fees[$s['doctor_id']] ?? 0)) ?>"<?= $r['state'] === 'full' ? ' disabled' : '' ?>><?= e(fmt_time($s['start_time'])) ?> · <?= e($s['doctor_name']) ?> (<?= (int)$r['booked'] ?>/<?= (int)$s['max_patients'] ?><?= $r['state'] === 'full' ? ', full' : '' ?><?= !empty($s['on_date']) ? ', extra session' : '' ?>)</option>
         <?php endforeach; ?>
         </optgroup><?php endif; ?>
         <optgroup label="Extra session (doctor has no session then)">
         <?php foreach ($doctors as $d): ?>
-          <option value="new:<?= (int)$d['id'] ?>"><?= e($d['name']) ?> · extra session</option>
+          <option value="new:<?= (int)$d['id'] ?>" data-fee="<?= e((string)(float)$d['fee']) ?>"><?= e($d['name']) ?> · extra session</option>
         <?php endforeach; ?>
         </optgroup>
       </select>
     </label>
     <label class="extra-time">Extra session time <input type="time" name="extra_time" value="<?= e($extraTime) ?>"><small class="muted">Only for an extra session</small></label>
+    <label class="doctor-fee">Doctor fee (Rs.) <input name="doctor_fee" inputmode="decimal" autocomplete="off" placeholder="Usual fee"><small class="muted">Empty: the doctor's usual fee<span data-usual-fee></span></small></label>
     <label>Patient name <input name="patient_name" required autocomplete="off" value="<?= e($patient['name'] ?? '') ?>"></label>
     <label>Mobile <input name="phone" type="tel" required autocomplete="off" value="<?= e($patient['phone'] ?? $phone) ?>"></label>
     <label>Age <input name="age" type="number" min="0" max="120" value="<?= e((string)($patient['age'] ?? '')) ?>"></label>

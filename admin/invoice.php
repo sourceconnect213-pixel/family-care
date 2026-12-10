@@ -26,6 +26,9 @@ if (is_post()) {
             set_invoice_loyalty($id, !empty($_POST['loyalty']));
             flash('success', !empty($_POST['loyalty']) ? 'Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added. The invoice is updated.' : 'Loyalty discount removed.');
         }
+    } elseif ($action === 'prices') {
+        $err = set_invoice_prices($id, array_map('strval', (array)($_POST['price'] ?? [])));
+        flash($err ? 'error' : 'success', $err ?? 'Prices changed. The invoice total is updated.');
     } elseif ($action === 'pay') {
         $amount = (float)str_replace(',', '', (string)($_POST['amount'] ?? ''));
         $err = add_payment($id, $amount, (string)($_POST['method'] ?? ''), (int)$me['id']);
@@ -124,6 +127,19 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
 </section>
 
 <?php if ($inv['status'] !== 'void'): ?>
+<section class="panel">
+  <h2>Change prices</h2>
+  <p class="muted">Change the doctor fee or any other price on this invoice, then press Save prices. The total and the amount due are worked out again.</p>
+  <form method="post" class="grid-form">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="prices">
+    <?php foreach ($items as $it): ?>
+      <label class="span-2"><?= e($it['description']) ?><?= (int)$it['qty'] > 1 ? ' × ' . (int)$it['qty'] : '' ?> (Rs.)
+        <input name="price[<?= (int)$it['id'] ?>]" inputmode="decimal" required value="<?= e(number_format((float)$it['price'], 2, '.', '')) ?>"></label>
+    <?php endforeach; ?>
+    <div><button class="btn btn--navy" type="submit">Save prices</button></div>
+  </form>
+</section>
+
 <section class="panel">
   <h2>Loyalty discount</h2>
   <form method="post" class="row-gap">
