@@ -18,6 +18,7 @@ $st = db()->prepare('SELECT i.*, p.name AS patient_name, p.phone, p.patient_no, 
     WHERE ' . implode(' AND ', $where) . ' ORDER BY i.id DESC LIMIT 200');
 $st->execute($args);
 $rows = $st->fetchAll();
+$canInvoice = admin_can('invoice.php', current_admin()['role']); // the lab login sees orders, reception prints the bills
 admin_header('Lab orders & bills', 'lab_orders');
 ?>
 <form class="filters" method="get">
@@ -34,7 +35,7 @@ admin_header('Lab orders & bills', 'lab_orders');
     <thead><tr><th>Invoice</th><th>Patient</th><th>Tests</th><th>Doctor</th><th>Payment</th><th>Report</th></tr></thead>
     <tbody><?php foreach ($rows as $r): $items = invoice_items((int)$r['id']); ?>
       <tr><td data-label="Invoice"><a href="invoice.php?id=<?= (int)$r['id'] ?>"><?= e($r['invoice_no']) ?></a><br><small class="muted"><?= e(date('d M, g.i a', strtotime($r['created_at']))) ?></small>
-          <br><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['id'] ?>&amp;print=1" target="_blank">Print lab invoice</a></td>
+          <?php if ($canInvoice): ?><br><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['id'] ?>&amp;print=1" target="_blank">Print lab invoice</a><?php endif; ?></td>
         <td data-label="Patient"><strong><?= e((string)$r['patient_name']) ?></strong><br><small class="muted"><?= e((string)$r['patient_no']) ?> · <?= e((string)$r['phone']) ?></small></td>
         <td data-label="Tests"><?= e(implode(', ', array_column($items, 'description'))) ?></td>
         <td data-label="Doctor"><?= e((string)$r['doctor_name']) ?></td>

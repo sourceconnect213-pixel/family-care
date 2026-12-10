@@ -11,10 +11,16 @@
  */
 function hospital_experience_years(?int $now = null): int
 {
-    $set = trim(setting('experience_years_hospital'));
+    return experience_years_from(setting('experience_years_hospital'), setting('founded_year'), $now ?? time());
+}
+
+/** hospital_experience_years() for given setting values */
+function experience_years_from(string $set, string $founded, int $now): int
+{
+    $set = trim($set);
     if ($set !== '' && ctype_digit($set) && (int)$set > 0) return (int)$set;
-    $founded = trim(setting('founded_year'));
-    $year = (int)date('Y', $now ?? time());
+    $founded = trim($founded);
+    $year = (int)date('Y', $now);
     if (!ctype_digit($founded) || (int)$founded < 1800 || (int)$founded >= $year) return 0;
     return $year - (int)$founded;
 }

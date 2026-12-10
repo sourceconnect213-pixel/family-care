@@ -6,6 +6,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/lib/harness.php';
 require __DIR__ . '/lib/http.php';
 require dirname(__DIR__) . '/includes/functions.php';
+require dirname(__DIR__) . '/tools/lib/sample_data.php';
+
+$seed = seed_sample_data(db());
 
 const FB_PROJECT = 'care-test-project';
 
@@ -185,7 +188,8 @@ test('switched off, no Firebase script is loaded and even a valid token is refus
         $c = new Client($base);
         $body = $c->get('account.php')->body;
         assert_not_contains($body, 'account-firebase.js');
-        assert_not_contains($body, 'gstatic');
+        assert_not_contains($body, 'firebasejs');
+        assert_not_contains($body, 'data-firebase');
         $r = fb_post($c, ['name' => 'Firebase Patient', 'phone' => '0771234567', 'id_token' => fb_token(fb_claims(), $fbKey)]);
         assert_same(200, $r->code);
         assert_contains($r->body, 'switched off');
@@ -203,13 +207,24 @@ test('the Firebase action needs the CSRF token', function () use ($base, $fbKey)
     assert_not_contains($c->get('account.php')->body, 'Hello,');
 });
 
-test('admin Hospital settings saves the Firebase settings and keeps the WhatsApp token box a password field', function () use ($base) {
-    $html = (function () {
-        ob_start();
-        $src = file_get_contents(dirname(__DIR__) . '/admin/settings.php');
-        ob_end_clean();
-        return $src;
-    })();
-    foreach (['firebase_enabled', 'firebase_api_key', 'firebase_project_id', 'firebase_auth_domain'] as $k) assert_contains($html, "'$k'");
-    assert_contains($html, "elseif (\$type === 'secret')");
+test('admin Hospital settings saves the Firebase settings and keeps the WhatsApp token box a password field', function () use ($base, $seed) {
+    $c = new Client($base);
+    $login = $c->get('admin/login.php');
+    assert_same(302, $c->post('admin/login.php', ['csrf' => $login->csrf(), 'username' => $seed['admin'][0], 'password' => $seed['admin'][1]])->code, 'sign in');
+    $page = $c->get('admin/settings.php');
+    assert_same(200, $page->code);
+    foreach (['firebase_enabled', 'firebase_api_key', 'firebase_project_id', 'firebase_auth_domain'] as $k) assert_contains($page->body, 'name="' . $k . '"');
+    assert_contains($page->body, 'type="password" name="wa_token"');
+    preg_match_all('/<(?:input|textarea|select)[^>]*name="([a-z_]+)"[^>]*>/', $page->body, $m);
+    $fields = ['csrf' => $page->csrf()];
+    foreach (array_unique($m[1]) as $name) if ($name !== 'csrf') $fields[$name] = setting($name);
+    $fields = array_merge($fields, ['firebase_enabled' => '1', 'firebase_api_key' => 'AIzaSaved', 'firebase_project_id' => ' My-Project ', 'firebase_auth_domain' => 'my-project.firebaseapp.com', 'otp_channel' => 'whatsapp', 'wa_token' => '']);
+    assert_same(302, $c->post('admin/settings.php', $fields)->code);
+    $saved = db()->query("SELECT skey, svalue FROM settings WHERE skey LIKE 'firebase_%' OR skey = 'otp_channel'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    assert_same('1', $saved['firebase_enabled']);
+    assert_same('AIzaSaved', $saved['firebase_api_key']);
+    assert_same('my-project', $saved['firebase_project_id']);
+    assert_same('whatsapp', $saved['otp_channel'], 'the sign-in channel select saves');
+    assert_contains($c->get('admin/settings.php')->body, '<option value="1" selected>');
+    fb_settings(['firebase_api_key' => 'AIzaTestKey', 'firebase_project_id' => FB_PROJECT, 'otp_channel' => 'sms']);
 });

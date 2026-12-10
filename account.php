@@ -3,6 +3,8 @@
  * Patient account. Sign in with name and mobile: a 6-digit code goes by normal SMS (or WhatsApp if chosen in settings),
  * valid 5 minutes, 5 tries. Codes are stored hashed. Signed in, the patient sees their appointments (date, doctor,
  * token, price), bills (paid and due) and lab reports, which download only once their lab bill is fully paid.
+ * Optional (Hospital settings): Firebase phone sign-in, where Google sends the SMS code and we check its ID token
+ * (includes/firebase.php, assets/js/account-firebase.js); the code above stays the fallback and the no-JavaScript path.
  */
 require __DIR__ . '/includes/functions.php';
 

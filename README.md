@@ -59,6 +59,15 @@ Each **doctor gets their own login** at `/portal`. There they see only their own
 
 **Patient accounts.** Patients sign in at `/account.php` (or from the band on the home page) with their name and mobile number; a 6-digit code (5 minutes, 5 tries) comes as a **normal SMS** through the SMS gateway in Admin → SMS messages. If you prefer WhatsApp, choose it in Admin → Hospital settings → "Patient sign-in codes go by" and fill in the Meta WhatsApp Cloud API details (access token, phone number ID, an approved *authentication* template); if WhatsApp fails, the code still goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
 
+**Patient sign-in with Firebase (optional).** Instead of the hospital's own code, Google's Firebase Authentication can send and check the SMS code. It is off by default; with it off, or in a browser without JavaScript, or if Firebase fails before sending, sign-in works exactly as above. To switch it on:
+
+1. In the [Firebase console](https://console.firebase.google.com/) create a project (or use an existing one) and add a **Web app** to it.
+2. Authentication → Sign-in method: enable **Phone**.
+3. Authentication → Settings → Authorized domains: add `carehospitalkelaniya.com` (and `www.carehospitalkelaniya.com` if the site answers there).
+4. From the web app's config (`firebaseConfig`), copy `apiKey`, `projectId` and `authDomain` into Admin → Hospital settings → the Firebase fields, and set "Patient sign-in with Firebase" to On. The API key is public by design (it goes to the browser); access is limited by the authorized domains.
+
+The sign-in page then loads the Firebase JS SDK (pinned version, from `www.gstatic.com`, on that page only) with an invisible reCAPTCHA. After the patient types the code, the browser sends Firebase's ID token to the site, which checks it against Google's public certificates (signature, expiry, project, issuer) and that it is for the number typed, then signs the patient in the usual way. Google's certificates are cached in `data/firebase-certs.json`. **Cost:** Firebase phone sign-in is billed per SMS on the Blaze (pay-as-you-go) plan, at Google's rate for Sri Lanka, with a daily SMS quota per project; set a budget alert in Google Cloud and, if you like, restrict SMS regions to Sri Lanka (Authentication → Settings → SMS region policy).
+
 **Patient reviews.** Admin → Patient reviews holds the quotes for the home page slider "What our patients say" (arrows, dots, a new review every 6 seconds with a Pause button). Add only real reviews, with the patient's permission. A review can be English-only, Sinhala-only or both, and can be linked to a doctor so it also shows on that doctor's page. With no reviews the section is hidden.
 
 **Doctors' own accounts.** A doctor can ask for a login at `/portal/register.php`. The request stays switched off and hidden from the website until the main admin approves it in Admin → Doctor logins (a note appears on the dashboard).
@@ -184,7 +193,8 @@ reports.php                                         patients download lab report
 health-checks.php                                   health check packages
 academy.php                                         IHT Training courses and applications
 book.php, booking.php, check.php                    booking, confirmation, check/cancel
-account.php                                         patient account: WhatsApp code sign-in, appointments, bills, reports
+account.php                                         patient account: SMS/WhatsApp or Firebase code sign-in, appointments, bills, reports
+includes/firebase.php, assets/js/account-firebase.js  optional Firebase phone sign-in (ID token check, browser side)
 admin/reception.php, patient.php, invoice.php,      front desk: lookup, patient profile, invoices (A5),
 admin/slip.php, day.php                               doctor slip (A5), day totals
 admin/lab_orders.php, lab_tests.php                 lab invoices and test prices
