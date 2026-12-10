@@ -118,7 +118,7 @@ admin_header('Reception', 'reception');
   <?php if ($invoices): ?>
   <h3>Invoices</h3>
   <ul class="plain-list">
-    <?php foreach (array_slice($invoices, 0, 6) as $i): ?><li><a href="invoice.php?id=<?= (int)$i['id'] ?>"><?= e($i['invoice_no']) ?></a> · <?= $i['kind'] === 'lab' ? 'Lab' : 'Channelling' ?> · <?= e(money($i['total'])) ?> · <span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span> · <a href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1" target="_blank"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></li><?php endforeach; ?>
+    <?php foreach (array_slice($invoices, 0, 6) as $i): ?><li><a href="invoice.php?id=<?= (int)$i['id'] ?>"><?= e($i['invoice_no']) ?></a> · <?= $i['kind'] === 'lab' ? 'Lab' : 'Channelling' ?> · <?= e(money($i['total'])) ?> · <span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span> · <a href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
 </section>
@@ -190,8 +190,8 @@ admin_header('Reception', 'reception');
         <td data-label="Invoice"><?= $r['invoice_id'] ? '<a href="invoice.php?id=' . (int)$r['invoice_id'] . '">' . e($r['invoice_no']) . '</a><br><small>' . e(money($r['total'])) . '</small>' : '–' ?></td>
         <td data-label="Paid"><?php if ($r['invoice_id']): ?><span class="badge badge--<?= e($r['pay_status']) ?>"><?= e(INVOICE_STATUSES[$r['pay_status']] ?? '') ?></span><?php endif; ?></td>
         <td data-label=""><div class="row-gap">
-          <?php if ($r['invoice_id']): ?><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['invoice_id'] ?>&amp;print=1" target="_blank">Print invoice</a><?php endif; ?>
-          <a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1" target="_blank">Doctor slip</a>
+          <?php if ($r['invoice_id']): ?><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['invoice_id'] ?>&amp;print=1">Print invoice</a><?php endif; ?>
+          <a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$r['id'] ?>&amp;print=1">Doctor slip</a>
         </div></td>
       </tr>
     <?php endforeach; ?>

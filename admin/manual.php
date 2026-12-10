@@ -77,7 +77,7 @@ admin_header('User manual', 'manual');
     <li>On the patient, under <strong>Book an appointment</strong>, choose the date and press <strong>Show sessions</strong>.</li>
     <li>Pick the doctor and session, check the name and mobile number, and add a note if needed.</li>
     <li>Press <strong>Book and make invoice</strong>. The patient gets the next number, and a channelling invoice is made straight away.</li>
-    <li>Print the invoice and the <strong>doctor's slip</strong> (A5). The slip has the patient, age, doctor, date and number, with space for the doctor to write medicine and lab tests.</li>
+    <li>Print the invoice and the <strong>doctor's slip</strong> (A5). The slip has the patient, age, doctor, date and number, with space for the doctor to write the medicine.</li>
   </ol>
   <h3>Today's patients</h3>
   <p>The bottom of the Reception page lists everyone booked for today, with their doctor and invoice, so you can open, print or take payment quickly.</p>

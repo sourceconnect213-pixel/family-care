@@ -103,7 +103,7 @@ admin_header($p['name'], 'reception');
       <tr><td data-label="Date"><?= e(date('d M Y', strtotime($v['appt_date']))) ?></td><td data-label="Token" class="num"><?= (int)$v['number'] ?></td>
         <td data-label="Doctor"><?= e($v['doctor_name']) ?><br><small class="muted"><?= e($v['specialty'] ?? '') ?></small></td>
         <td data-label="About"><?= e((string)$v['notes']) ?: '–' ?></td><td data-label="Status"><?= status_badge($v['status']) ?></td>
-        <td data-label=""><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$v['id'] ?>&amp;print=1" target="_blank">Slip</a></td></tr>
+        <td data-label=""><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$v['id'] ?>&amp;print=1">Slip</a></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>
@@ -121,7 +121,7 @@ admin_header($p['name'], 'reception');
         <td data-label="Total"><?= e(money($i['total'])) ?><?= (float)$i['discount'] > 0 ? ' <small class="muted">(−' . (int)$i['discount_pct'] . '%)</small>' : '' ?></td>
         <td data-label="Paid"><?= e(money($i['paid'])) ?></td>
         <td data-label="Status"><span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span></td>
-        <td data-label=""><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1" target="_blank"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></td></tr>
+        <td data-label=""><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>

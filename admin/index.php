@@ -69,7 +69,7 @@ admin_header('Dashboard', 'dashboard');
         <td data-label="Status"><?= e(['open' => 'Taking bookings', 'full' => 'Full', 'closed' => 'Online booking closed', 'leave' => 'On leave', 'walkin' => 'OPD duty (walk-in)'][$r['state']] ?? '') ?></td>
         <td class="nowrap">
           <a class="tap" href="index.php?schedule=<?= (int)$s['id'] ?>#checkin"<?= (int)$s['id'] === $selected ? ' aria-current="true"' : '' ?>>Check in</a> ·
-          <a class="tap" href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>" target="_blank">Print list</a>
+          <a class="tap" href="print.php?date=<?= e($today) ?>&amp;schedule=<?= (int)$s['id'] ?>">Print list</a>
         </td>
       </tr>
     <?php endforeach; ?>

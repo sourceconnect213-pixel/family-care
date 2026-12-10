@@ -35,7 +35,7 @@ admin_header('Lab orders & bills', 'lab_orders');
     <thead><tr><th>Invoice</th><th>Patient</th><th>Tests</th><th>Doctor</th><th>Payment</th><th>Report</th></tr></thead>
     <tbody><?php foreach ($rows as $r): $items = invoice_items((int)$r['id']); ?>
       <tr><td data-label="Invoice"><a href="invoice.php?id=<?= (int)$r['id'] ?>"><?= e($r['invoice_no']) ?></a><br><small class="muted"><?= e(date('d M, g.i a', strtotime($r['created_at']))) ?></small>
-          <?php if ($canInvoice): ?><br><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['id'] ?>&amp;print=1" target="_blank">Print lab invoice</a><?php endif; ?></td>
+          <?php if ($canInvoice): ?><br><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$r['id'] ?>&amp;print=1">Print lab invoice</a><?php endif; ?></td>
         <td data-label="Patient"><strong><?= e((string)$r['patient_name']) ?></strong><br><small class="muted"><?= e((string)$r['patient_no']) ?> · <?= e((string)$r['phone']) ?></small></td>
         <td data-label="Tests"><?= e(implode(', ', array_column($items, 'description'))) ?></td>
         <td data-label="Doctor"><?= e((string)$r['doctor_name']) ?></td>

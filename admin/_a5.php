@@ -44,8 +44,8 @@ function a5_issuer_form(string $value, string $button, array $opts = []): string
         . ' <button' . (isset($opts['button_class']) ? ' class="' . e($opts['button_class']) . '"' : '') . ' type="submit">' . e($button) . '</button></form>';
 }
 
-/** $issuer: show the "Issued by" box in the bar, filled with this name (null: no box) */
-function a5_start(string $title, ?string $issuer = null): void
+/** $issuer: show the "Issued by" box in the bar, filled with this name (null: no box); $back: where Back goes */
+function a5_start(string $title, ?string $issuer = null, string $back = 'reception.php'): void
 {
     ?><!DOCTYPE html>
 <html lang="en">
@@ -85,8 +85,7 @@ function a5_start(string $title, ?string $issuer = null): void
   tr.total td { border-top: 2px solid #0F2557; border-bottom: 0; font-weight: 800; font-size: 13px; }
   .box { min-height: 60mm; margin-top: 6px; padding: 6px; border: 1px solid #0F2557; border-radius: 4px; }
   .box h3 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-  .box--rx { min-height: 78mm; }
-  .box--lab { min-height: 40mm; }
+  .box--rx { min-height: 120mm; }
   .stamp { display: inline-block; padding: 2px 8px; border: 2px solid currentColor; border-radius: 4px; font-weight: 800; text-transform: uppercase; }
   .stamp--paid { color: #0E7A4D; } .stamp--unpaid, .stamp--part { color: #B00E16; } .stamp--void { color: #4F5D7A; }
   .foot { margin-top: 10px; padding-top: 6px; border-top: 1px dashed #4F5D7A; color: #4F5D7A; font-size: 10px; display: flex; justify-content: space-between; gap: 8px; }
@@ -103,7 +102,7 @@ function a5_start(string $title, ?string $issuer = null): void
 </style>
 </head>
 <body>
-<div class="bar"><button type="button" onclick="window.print()">Print (A5)</button><?= $issuer !== null ? a5_issuer_form($issuer, 'Save name and print') : '' ?><a href="javascript:history.back()">Back</a></div>
+<div class="bar"><button type="button" onclick="window.print()">Print (A5)</button><?= $issuer !== null ? a5_issuer_form($issuer, 'Save name and print') : '' ?><a href="<?= e($back) ?>">Back</a></div>
 <?php
 }
 

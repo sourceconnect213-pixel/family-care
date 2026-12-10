@@ -48,7 +48,7 @@ $kindLabel = $isLab ? 'Lab invoice' : 'Channelling invoice';
 if (($_GET['print'] ?? '') === '1') {
     db()->prepare('UPDATE invoices SET printed_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $id]);
     $issuer = a5_issuer($me);
-    a5_start($kindLabel . ' ' . $inv['invoice_no'], $issuer);
+    a5_start($kindLabel . ' ' . $inv['invoice_no'], $issuer, 'invoice.php?id=' . $id);
     ?>
 <article class="a5">
   <?php a5_head(); ?>
@@ -93,8 +93,8 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
     <h2><?= e($inv['patient_name'] ?? 'Patient') ?> <small class="muted"><?= e($inv['patient_no'] ?? '') ?></small></h2>
     <div class="row-gap">
       <span class="badge badge--<?= e(['paid' => 'completed', 'part' => 'arrived', 'unpaid' => 'booked', 'void' => 'cancelled'][$inv['status']] ?? 'booked') ?>"><?= e(INVOICE_STATUSES[$inv['status']] ?? '') ?></span>
-      <?= a5_issuer_form(admin_print_name($me), $isLab ? 'Print lab invoice (A5)' : 'Print invoice (A5)', ['action' => 'invoice.php', 'hidden' => ['id' => $id], 'new_tab' => true, 'class' => 'row-gap print-as', 'button_class' => 'btn btn--navy btn--small']) ?>
-      <?php if ($inv['appointment_id']): ?><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$inv['appointment_id'] ?>&amp;print=1" target="_blank">Doctor slip</a><?php endif; ?>
+      <?= a5_issuer_form(admin_print_name($me), $isLab ? 'Print lab invoice (A5)' : 'Print invoice (A5)', ['action' => 'invoice.php', 'hidden' => ['id' => $id], 'class' => 'row-gap print-as', 'button_class' => 'btn btn--navy btn--small']) ?>
+      <?php if ($inv['appointment_id']): ?><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$inv['appointment_id'] ?>&amp;print=1">Doctor slip</a><?php endif; ?>
       <?php if ($inv['patient_id']): ?><a class="btn btn--ghost btn--small" href="patient.php?id=<?= (int)$inv['patient_id'] ?>">Patient profile</a><?php endif; ?>
     </div>
   </div>

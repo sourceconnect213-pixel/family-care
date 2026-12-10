@@ -1,8 +1,8 @@
 <?php
 /**
  * The doctor's slip, A5: reception prints it when the patient arrives. It carries the patient (name, age, phone,
- * patient number), the doctor, the date and the token number; the doctor writes the medicine and any lab tests on it,
- * and the patient brings it back to reception (lab tests go on a separate lab invoice: Patient profile → Add lab tests).
+ * patient number), the doctor, the date and the token number; the doctor writes the medicine on it, and the patient
+ * brings it back to reception (lab tests go on a separate lab invoice: Patient profile → Add lab tests).
  * The footer names who issued it ("Issued by", see admin/_a5.php).
  */
 require __DIR__ . '/_layout.php';
@@ -18,7 +18,7 @@ $inv = appointment_invoice((int)$a['id']);
 a5_handle_issuer($me, 'slip.php?appointment=' . (int)$a['id'] . '&print=1');
 $issuer = a5_issuer($me);
 
-a5_start('Slip ' . $a['ref'], $issuer);
+a5_start('Slip ' . $a['ref'], $issuer, $inv ? 'invoice.php?id=' . (int)$inv['id'] : 'reception.php');
 ?>
 <article class="a5">
   <?php a5_head(); ?>
@@ -36,7 +36,6 @@ a5_start('Slip ' . $a['ref'], $issuer);
     <?php if ($a['notes']): ?><dt>About</dt><dd><?= e($a['notes']) ?></dd><?php endif; ?>
   </dl>
   <section class="box box--rx"><h3>Rx · Medicine</h3></section>
-  <section class="box box--lab"><h3>Lab tests</h3></section>
-  <footer class="foot"><span>Bring this slip back to reception. Pay for lab tests before they are done.</span><span>Printed <?= e(date('d M Y, g.i a')) ?><?= $issuer !== '' ? ' · Issued by ' . e($issuer) : '' ?></span></footer>
+  <footer class="foot"><span>Bring this slip back to reception.</span><span>Printed <?= e(date('d M Y, g.i a')) ?><?= $issuer !== '' ? ' · Issued by ' . e($issuer) : '' ?></span></footer>
 </article>
 <?php a5_end(($_GET['print'] ?? '') === '1');

@@ -95,6 +95,8 @@ function base_url(string $path = ''): string
 
 function redirect(string $url): never
 {
+    // save the session first: the browser asks for the next page at once, maybe on another Vercel instance
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     header('Location: ' . $url);
     exit;
 }
