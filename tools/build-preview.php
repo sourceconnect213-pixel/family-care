@@ -120,6 +120,7 @@ function map_url(string $path): ?string
         'admin/translations.php' => 'admin/translations.html',
         'admin/sms.php'          => 'admin/sms.html',
         'admin/account.php'      => 'admin/account.html',
+        'admin/manual.php'       => 'admin/manual.html',
         'portal/'                => 'portal/index.html',
         'portal/index.php'       => 'portal/index.html',
         'portal/login.php'       => 'portal/login.html',
@@ -303,7 +304,7 @@ $adminJar = "$tmp/admin.txt";
 $login = fetch('admin/login.php', $adminJar);
 save_page($login, 'admin/login.html');
 fetch('admin/login.php', $adminJar, ['csrf' => csrf_from($login), 'username' => 'admin', 'password' => 'preview-only']);
-foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages', 'reception', 'day', 'lab_orders', 'lab_tests', 'testimonials'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
+foreach (['index', 'appointments', 'doctors', 'leaves', 'specialties', 'settings', 'translations', 'account', 'inbox', 'vacancies', 'courses', 'media', 'lab_reports', 'packages', 'reception', 'day', 'lab_orders', 'lab_tests', 'testimonials', 'manual'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");
 foreach ($docIds as $id) save_page(fetch("admin/doctor_edit.php?id=$id", $adminJar), "admin/doctor-$id.html");
 save_page(fetch('admin/doctor_edit.php', $adminJar), 'admin/doctor-new.html');
 foreach (['content', 'services', 'pages', 'posts'] as $p) save_page(fetch("admin/$p.php", $adminJar), "admin/$p.html");

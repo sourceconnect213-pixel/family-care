@@ -42,6 +42,7 @@ function admin_header(string $title, string $active = ''): void
             'sms'          => ['sms.php', 'SMS messages', 'main'],
             'translations' => ['translations.php', 'Translations', 'main'],
             'account'      => ['account.php', in_array($admin['role'] ?? '', ['main', 'dev'], true) ? 'Staff accounts' : 'My account'],
+            'manual'       => ['manual.php', 'User manual'],
         ],
     ];
     ?><!DOCTYPE html>
@@ -56,8 +57,8 @@ function admin_header(string $title, string $active = ''): void
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="../assets/css/fc-base.css?v=13">
-<link rel="stylesheet" href="../assets/css/admin.css?v=13">
-<script src="../assets/js/admin.js?v=11" defer></script>
+<link rel="stylesheet" href="../assets/css/admin.css?v=14">
+<script src="../assets/js/admin.js?v=12" defer></script>
 </head>
 <body class="admin">
 <?php if ($admin): ?>
