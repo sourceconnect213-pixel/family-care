@@ -225,7 +225,7 @@ const ADMIN_ROLES = ['dev' => 'Development team', 'main' => 'Main admin', 'recep
 
 /** Roles that may open only some pages: the first page is where they land after signing in */
 const ROLE_PAGES = [
-    'reception' => ['reception.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'account.php', 'manual.php', 'logout.php'],
+    'reception' => ['reception.php', 'walkin.php', 'patient.php', 'invoice.php', 'slip.php', 'day.php', 'appointments.php', 'print.php', 'lab_orders.php', 'account.php', 'manual.php', 'logout.php'],
     'lab' => ['lab_orders.php', 'lab_reports.php', 'lab_tests.php', 'account.php', 'manual.php', 'logout.php'],
 ];
 
@@ -431,7 +431,8 @@ function doctors(?int $specialtyId = null, string $q = '', bool $activeOnly = tr
 
 function doctor_schedules(int $doctorId, bool $activeOnly = true): array
 {
-    $sql = 'SELECT * FROM schedules WHERE doctor_id = ?' . ($activeOnly ? ' AND active = 1' : '') . ' ORDER BY weekday, start_time';
+    // weekly sessions only: one-day extra sessions (on_date) come up in sessions_on() for their date
+    $sql = 'SELECT * FROM schedules WHERE doctor_id = ? AND on_date IS NULL' . ($activeOnly ? ' AND active = 1' : '') . ' ORDER BY weekday, start_time';
     $st = db()->prepare($sql);
     $st->execute([$doctorId]);
     return $st->fetchAll();
@@ -483,10 +484,13 @@ function session_state(array $sch, string $date): array
 {
     $out = ['state' => 'open', 'booked' => 0, 'next' => null, 'leave' => null];
     if (!$sch['active'] || weekday_of($date) !== (int)$sch['weekday']) return ['state' => 'invalid'] + $out;
+    $extra = !empty($sch['on_date']);
+    if ($extra && $sch['on_date'] !== $date) return ['state' => 'invalid'] + $out;
 
     $leave = is_on_leave((int)$sch['doctor_id'], (int)$sch['id'], $date);
     if ($leave) return ['state' => 'leave', 'leave' => $leave['reason'] ?: 'Doctor not available'] + $out;
-    if (doctor_mode((int)$sch['doctor_id']) === 'walkin') return ['state' => 'walkin'] + $out;
+    // an extra session is made by reception to book a patient, so it takes bookings whatever the doctor's mode
+    if (!$extra && doctor_mode((int)$sch['doctor_id']) === 'walkin') return ['state' => 'walkin'] + $out;
 
     $out['booked'] = booked_count((int)$sch['id'], $date);
     $cutoff = strtotime("$date {$sch['start_time']}") - 60 * (int)setting('close_before_min', '30');
@@ -619,13 +623,17 @@ function upcoming_sessions(int $doctorId): array
     return $out;
 }
 
-/** All sessions running on a given date (for the "today" board and admin dashboard) */
-function sessions_on(string $date): array
+/**
+ * All sessions running on a given date (for the "today" board and admin dashboard).
+ * $withExtra: also the one-day extra sessions reception made for that date (admin pages only; the public site shows
+ * the weekly timetable).
+ */
+function sessions_on(string $date, bool $withExtra = false): array
 {
     $st = db()->prepare('SELECT sc.*, d.name AS doctor_name, d.photo, d.avatar, d.booking_mode, sp.name AS specialty
         FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
-        WHERE sc.active = 1 AND d.active = 1 AND sc.weekday = ? ORDER BY sc.start_time, d.name');
-    $st->execute([weekday_of($date)]);
+        WHERE sc.active = 1 AND d.active = 1 AND sc.weekday = ? AND ' . ($withExtra ? '(sc.on_date IS NULL OR sc.on_date = ?)' : 'sc.on_date IS NULL') . ' ORDER BY sc.start_time, d.name');
+    $st->execute($withExtra ? [weekday_of($date), $date] : [weekday_of($date)]);
     $rows = [];
     foreach ($st->fetchAll() as $s) {
         $rows[] = ['schedule' => $s, 'date' => $date] + session_state($s, $date);
@@ -701,6 +709,10 @@ function book_appointment(int $scheduleId, string $date, array $patient, string 
             return ['ok' => false, 'error' => booking_state_error($state['state'])];
         }
 
+        if ($source === 'online' && !empty($sch['on_date'])) {
+            $pdo->exec('ROLLBACK');
+            return ['ok' => false, 'error' => booking_state_error('invalid')];
+        }
         if ($source === 'online' && doctor_mode((int)$sch['doctor_id']) === 'appointment') {
             $pdo->exec('ROLLBACK');
             return ['ok' => false, 'error' => t_phone('book.err_appointment', setting('phone'))];
@@ -975,7 +987,7 @@ function page_now(): int
 function duty_roster(?int $specialtyId = null): array
 {
     $sql = "SELECT sc.*, d.name AS doctor_name FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id
-        WHERE sc.active = 1 AND d.active = 1 AND d.booking_mode = 'walkin'" . ($specialtyId ? ' AND d.specialty_id = ' . (int)$specialtyId : '') . '
+        WHERE sc.active = 1 AND sc.on_date IS NULL AND d.active = 1 AND d.booking_mode = 'walkin'" . ($specialtyId ? ' AND d.specialty_id = ' . (int)$specialtyId : '') . '
         ORDER BY sc.start_time, d.name';
     $out = [];
     foreach ([1, 2, 3, 4, 5, 6, 0] as $w) $out[$w] = [];

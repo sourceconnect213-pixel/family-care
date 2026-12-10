@@ -11,7 +11,7 @@ $todayCount = (int)$q("SELECT COUNT(*) FROM appointments WHERE appt_date = ? AND
 $weekCount = (int)$q("SELECT COUNT(*) FROM appointments WHERE appt_date > ? AND appt_date <= ? AND status <> 'cancelled'", [$today, date('Y-m-d', strtotime('+7 days'))])->fetchColumn();
 $newToday = (int)$q("SELECT COUNT(*) FROM appointments WHERE created_at >= ?", [$today . ' 00:00:00'])->fetchColumn();
 $doctorCount = (int)$pdo->query('SELECT COUNT(*) FROM doctors WHERE active = 1')->fetchColumn();
-$sessions = sessions_on($today);
+$sessions = sessions_on($today, true);
 // Selected session for the check-in list: only today's sessions count. Default: the one running now (a bookable
 // session before leave / walk-in duty), else the next one to start, else the last of the day.
 $selected = 0;

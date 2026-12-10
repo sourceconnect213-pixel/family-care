@@ -329,3 +329,77 @@ function save_print_name(int $adminId, string $name): string
     db()->prepare('UPDATE admins SET print_name = ? WHERE id = ?')->execute([$name !== '' ? $name : null, $adminId]);
     return $name;
 }
+
+/**
+ * A one-day extra session, so reception can book a patient with a doctor who has no session that day.
+ * The doctor's extra session on that date at that time is reused, so the second patient gets token 2.
+ * @return array{0: int, 1: bool}|string [schedule id, made now] or what is wrong, for the desk
+ */
+function extra_session(int $doctorId, string $date, string $start): array|string
+{
+    if (!get_doctor($doctorId)) return 'Pick a doctor for the extra session.';
+    if (!valid_ymd($date) || $date < date('Y-m-d')) return 'Pick today or a later date.';
+    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $start)) return 'Give the time the doctor will see the patient.';
+    $pdo = db();
+    $st = $pdo->prepare('SELECT id FROM schedules WHERE doctor_id = ? AND on_date = ? AND start_time = ?');
+    $st->execute([$doctorId, $date, $start]);
+    if ($id = (int)$st->fetchColumn()) {
+        $pdo->prepare('UPDATE schedules SET active = 1 WHERE id = ?')->execute([$id]);
+        return [$id, false];
+    }
+    // three hours, ending by midnight (an extra session never runs into the next day)
+    $end = date('H:i', min(strtotime("$date $start") + 3 * 3600, strtotime("$date 23:59")));
+    $pdo->prepare('INSERT INTO schedules (doctor_id, weekday, start_time, end_time, max_patients, minutes_per_patient, room, active, on_date)
+        VALUES (?, ?, ?, ?, 50, 10, NULL, 1, ?)')->execute([$doctorId, weekday_of($date), $start, $end, $date]);
+    return [(int)$pdo->lastInsertId(), true];
+}
+
+/**
+ * Book at the front desk, from the Reception and New patient forms: registers a new patient by mobile number, books
+ * the session (or an extra session: schedule "new:<doctor id>" with extra_time), makes the channelling invoice, adds
+ * the loyalty discount when ticked and records the payment when paid now.
+ * @return array{ok: bool, error?: string, message?: string, invoice?: ?array, appointment?: array}
+ */
+function desk_book(array $in, int $adminId): array
+{
+    [$p, $errors] = validate_patient($in);
+    if ($errors) return ['ok' => false, 'error' => implode(' ', $errors)];
+    $date = (string)($in['date'] ?? '');
+    $choice = (string)($in['schedule'] ?? '');
+    $made = false;
+    if (str_starts_with($choice, 'new:')) {
+        $extra = extra_session((int)substr($choice, 4), $date, (string)($in['extra_time'] ?? ''));
+        if (is_string($extra)) return ['ok' => false, 'error' => $extra];
+        [$scheduleId, $made] = $extra;
+    } else {
+        $scheduleId = (int)$choice;
+        if ($scheduleId <= 0) return ['ok' => false, 'error' => 'Pick a doctor and session.'];
+    }
+    $res = book_appointment($scheduleId, $date, $p, 'admin');
+    if (!$res['ok']) {
+        // an extra session made for this booking only goes again when the booking did not happen
+        if ($made) {
+            $st = db()->prepare('SELECT COUNT(*) FROM appointments WHERE schedule_id = ?');
+            $st->execute([$scheduleId]);
+            if ((int)$st->fetchColumn() === 0) db()->prepare('DELETE FROM schedules WHERE id = ? AND on_date IS NOT NULL')->execute([$scheduleId]);
+        }
+        return ['ok' => false, 'error' => $res['error']];
+    }
+    $appt = $res['appointment'];
+    $inv = appointment_invoice((int)$appt['id']);
+    $msg = 'Booked token No. ' . $appt['number'] . ' with ' . $appt['doctor_name'] . ' for ' . $p['name'] . '.';
+    if ($inv && !empty($in['loyalty'])) {
+        set_invoice_loyalty((int)$inv['id'], true);
+        $inv = get_invoice((int)$inv['id']);
+        $msg .= ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.';
+    }
+    // Paid at the counter now: the whole invoice, cash or online. "Not paid yet" leaves it unpaid (pay later on the invoice).
+    $pay = (string)($in['payment'] ?? '');
+    if ($inv && isset(PAY_METHODS[$pay])) {
+        $err = add_payment((int)$inv['id'], round((float)$inv['total'] - (float)$inv['paid'], 2), $pay, $adminId);
+        $msg .= $err ? ' The payment was not recorded: ' . $err : ' Paid in full (' . PAY_METHODS[$pay] . ').';
+    } else {
+        $msg .= ' Not paid yet.';
+    }
+    return ['ok' => true, 'message' => $msg . ' Print the invoice and the doctor slip here.', 'invoice' => $inv, 'appointment' => $appt];
+}

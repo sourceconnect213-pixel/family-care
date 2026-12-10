@@ -323,3 +323,10 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
 .pay-choice legend { width: 100%; padding: 0; margin-bottom: var(--s1); font-weight: 700; font-size: .9375rem; }
 .pay-choice { grid-column: 1 / -1; }
 .register-only summary { cursor: pointer; font-weight: 700; color: var(--navy, #0F2557); margin-bottom: var(--s3); }
+/* Reception tabs: Find a patient | New patient */
+.desk-tabs { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
+.desk-tabs a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 700; text-decoration: none; }
+.desk-tabs a:hover { border-color: var(--navy, #0F2557); }
+.desk-tabs a[aria-current="page"] { background: var(--navy, #0F2557); border-color: var(--navy, #0F2557); color: #fff; }
+.extra-time[hidden] { display: none; }
+.extra-time small { display: block; font-weight: 400; }

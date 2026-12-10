@@ -140,11 +140,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 19) db_migrate_v19($pdo);
     if ($version < 20) db_migrate_v20($pdo);
     if ($version < 21) db_migrate_v21($pdo);
+    if ($version < 22) db_migrate_v22($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 21;
+const DB_SCHEMA_VERSION = 22;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1037,4 +1038,15 @@ function db_migrate_v21(PDO $pdo): void
     // English texts changed in the visual editor (Sinhala ones were already in translations.si)
     db_add_column($pdo, 'translations', 'en', db_is_pgsql() || DB_DRIVER === 'sqlite' ? 'TEXT' : 'TEXT NULL');
     $pdo->exec("UPDATE settings SET svalue = '21' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v22: one-day extra sessions (schedules.on_date). Reception adds one when a patient needs a doctor on a day the
+ * doctor has no weekly session. A row with on_date runs on that date only; weekly lists (timetable, doctor pages,
+ * online booking) leave it out.
+ */
+function db_migrate_v22(PDO $pdo): void
+{
+    db_add_column($pdo, 'schedules', 'on_date', 'VARCHAR(10)');
+    $pdo->exec("UPDATE settings SET svalue = '22' WHERE skey = 'schema_version'");
 }

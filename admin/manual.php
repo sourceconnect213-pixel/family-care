@@ -65,7 +65,22 @@ admin_header('User manual', 'manual');
 
 <section class="panel" id="reception">
   <h2>3. Reception: patients, bookings and invoices</h2>
-  <p>Open <a href="reception.php">Front desk → Reception</a>.</p>
+  <p>Open <a href="reception.php">Front desk → Reception</a>. It has two tabs: <strong>Find a patient</strong> and <strong>New patient</strong>.</p>
+  <h3>New patient (no search needed)</h3>
+  <ol>
+    <li>Open the <a href="walkin.php"><strong>New patient</strong></a> tab (also in the menu under Front desk).</li>
+    <li>Choose the date (today unless you change it) and the doctor. Fill in the name, mobile number, age, gender and NIC, and what it is about.</li>
+    <li>Under <strong>Payment</strong>, choose <em>Not paid yet</em>, <em>Paid in full · Cash</em> or <em>Paid in full · Online / bank transfer</em>.</li>
+    <li>Press <strong>Book and make invoice</strong>. The patient is registered, gets a number, and the invoice opens with <strong>Print invoice</strong> and <strong>Doctor slip</strong>. If the mobile number is already registered, the booking goes on that patient.</li>
+    <li>The bottom of the tab lists the patients booked at the desk today, with their print buttons.</li>
+  </ol>
+  <h3>When the doctor has no session that day</h3>
+  <ol>
+    <li>In <em>Doctor and session</em>, scroll to <strong>Extra session</strong> and pick the doctor.</li>
+    <li>Give the <strong>Extra session time</strong> (when the doctor will see the patient) and book as usual.</li>
+    <li>A one-day session is made for that doctor, date and time. The next patient for the same doctor and time joins it and gets the next number. It is shown only to staff; the website timetable does not change.</li>
+    <li>A doctor on leave that day cannot be booked.</li>
+  </ol>
   <h3>Find a patient</h3>
   <ol>
     <li>Type the patient's <strong>mobile number</strong>, name or patient number and search.</li>
