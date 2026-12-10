@@ -20,6 +20,7 @@ if (!$ok) {
     exit('Not found.');
 }
 $type = $types[pathinfo($name, PATHINFO_EXTENSION)];
+// s-maxage: Vercel's CDN keeps the file too, so it is read from the database once, not on every visit
 $cache = 'Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable';
 
 // a video player asks for pieces (Range); a simple single range is answered with 206
@@ -73,12 +74,12 @@ if (storage_is_db()) {
 }
 
 $r = s3_request('GET', $key, null, $range ? ['range' => $range] : [],
-    function (int $status, array $h) use ($type, $cache): bool {
+    function (int $status, array $h) use ($type): bool {
         if ($status !== 200 && $status !== 206) return false;
         http_response_code($status);
         header('Content-Type: ' . $type);
         header('X-Content-Type-Options: nosniff');
-        header($cache);
+        header('Cache-Control: public, max-age=31536000, immutable');
         header('Accept-Ranges: bytes');
         foreach (['content-length' => 'Content-Length', 'content-range' => 'Content-Range', 'etag' => 'ETag', 'last-modified' => 'Last-Modified'] as $k => $name) {
             if (isset($h[$k])) header("$name: " . $h[$k]);
