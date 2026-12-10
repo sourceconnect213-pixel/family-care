@@ -53,10 +53,10 @@ function media_items(bool $homeOnly = false): array
     return db()->query('SELECT * FROM media WHERE published = 1' . ($homeOnly ? ' AND on_home = 1' : '') . ' ORDER BY sort_order, id' . ($homeOnly ? ' LIMIT 6' : ''))->fetchAll();
 }
 
-/** The largest uploaded video in bytes: 25 MB, or the server's upload_max_filesize when that is lower */
+/** The largest uploaded video in bytes: 25 MB (4 MB on Vercel), or the server's upload_max_filesize when that is lower */
 function media_video_limit(): int
 {
-    return min(25 * 1024 * 1024, ini_bytes('upload_max_filesize'));
+    return min(upload_mb(25) * 1024 * 1024, ini_bytes('upload_max_filesize'));
 }
 
 /** media_video_limit() for people: "25 MB", "2 MB", "7.5 MB" */
@@ -84,7 +84,7 @@ function media_save_video(array $f): array
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
     if (!isset(MEDIA_VIDEO_TYPES[$ext]) || MEDIA_VIDEO_TYPES[$ext] !== $mime) return $fail('Video must be an MP4 or WebM file.');
 
-    if (!storage_is_r2() && !is_dir(SITE_UPLOAD_DIR) && !@mkdir(SITE_UPLOAD_DIR, 0775, true) && !is_dir(SITE_UPLOAD_DIR)) return $fail('Couldn\'t save the video. Check that the uploads folder is writable.');
+    if (storage_is_local() && !is_dir(SITE_UPLOAD_DIR) && !@mkdir(SITE_UPLOAD_DIR, 0775, true) && !is_dir(SITE_UPLOAD_DIR)) return $fail('Couldn\'t save the video. Check that the uploads folder is writable.');
     $name = bin2hex(random_bytes(10)) . ".$ext";
     // only a file PHP received in this request is stored (as move_uploaded_file() always required)
     if (!is_uploaded_file($f['tmp_name']) || !storage_put("site/$name", $f['tmp_name'], MEDIA_VIDEO_TYPES[$ext])) {

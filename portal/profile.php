@@ -76,7 +76,7 @@ portal_header('My profile', 'profile');
     <label class="span-4">Services <span class="help">(one per line, shown to patients)</span><textarea name="services" rows="4" maxlength="3000"><?= e((string)($_POST['services'] ?? $doc['services'] ?? '')) ?></textarea></label>
     <label class="span-4">Education <span class="help">(one per line, shown to patients)</span><textarea name="education" rows="4" maxlength="3000"><?= e((string)($_POST['education'] ?? $doc['education'] ?? '')) ?></textarea></label>
     <div class="span-4 photo-field">
-      <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Photo (JPG, PNG or WebP, up to <?= upload_mb(3) ?> MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
       <?php if ($doc['photo']): ?><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove my photo</label><?php endif; ?>
     </div>
     <div class="span-4">

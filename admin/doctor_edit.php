@@ -156,7 +156,7 @@ admin_header($doc ? 'Edit ' . $doc['name'] : 'Add a doctor', 'doctors');
     <label class="span-2">Education <span class="help">(one per line)</span><textarea name="education" rows="4" maxlength="3000"><?= e($doc['education'] ?? '') ?></textarea></label>
     <div class="span-2 photo-field">
       <?php if ($doc): ?><?= doctor_avatar($doc) ?><?php endif; ?>
-      <label>Photo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Photo (JPG, PNG or WebP, up to <?= upload_mb(3) ?> MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
       <?php if (!empty($doc['photo'])): ?><label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label><?php endif; ?>
     </div>
     <div class="span-4">

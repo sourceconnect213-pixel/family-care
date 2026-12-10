@@ -40,7 +40,7 @@ admin_header('Website: home page', 'content');
 
   <section class="panel">
     <h2>Photos</h2>
-    <p class="muted">Use your own photos of the hospital, staff or patients (with their permission). Wide photos work best: at least 1600 pixels across, under 5 MB.</p>
+    <p class="muted">Use your own photos of the hospital, staff or patients (with their permission). Wide photos work best: at least 1600 pixels across, under <?= upload_mb(5) ?> MB.</p>
     <div class="grid-form">
       <?php foreach (['hero_image' => 'Home page photo (shows beside "About us")', 'about_image' => 'Photo beside "About us" (shows only when there is no home page photo)'] as $k => $label): $url = site_image_url(setting($k)); ?>
         <div class="span-2 photo-field">

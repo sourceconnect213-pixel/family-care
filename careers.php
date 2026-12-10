@@ -74,7 +74,7 @@ require __DIR__ . '/includes/header.php';
         </div>
         <?php enquiry_contact_fields($v, $errors, 'job'); ?>
         <div class="field">
-          <label for="f-job-cv"><?= e(t('careers.cv')) ?></label>
+          <label for="f-job-cv"><?= e(t('careers.cv', ['mb' => upload_mb(5)])) ?></label>
           <input id="f-job-cv" type="file" name="cv" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"<?= isset($errors['cv']) ? ' aria-invalid="true" aria-describedby="e-job-cv"' : '' ?>>
           <?php enquiry_error($errors, 'job', 'cv'); ?>
         </div>

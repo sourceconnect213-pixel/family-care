@@ -87,13 +87,13 @@ function enquiry_sent(string $kind): bool
 }
 
 /**
- * Save a CV/document outside public reach. PDF or Word, up to 5 MB.
+ * Save a CV/document outside public reach. PDF or Word, up to 5 MB (4 MB on Vercel).
  * @return array [stored name|null, original name|null, error|null]
  */
 function save_private_file(array $f): array
 {
     if ($f['error'] !== UPLOAD_ERR_OK) return [null, null, t('form.err_upload')];
-    if ($f['size'] > 5 * 1024 * 1024) return [null, null, t('form.err_size')];
+    if ($f['size'] > upload_mb(5) * 1024 * 1024) return [null, null, t('form.err_size', ['mb' => upload_mb(5)])];
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
     $ext = [
         'application/pdf' => 'pdf',
@@ -101,7 +101,7 @@ function save_private_file(array $f): array
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
     ][$mime] ?? null;
     if (!$ext) return [null, null, t('form.err_type')];
-    if (!storage_is_r2() && !is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
+    if (storage_is_local() && !is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
     $name = bin2hex(random_bytes(12)) . '.' . $ext;
     // stored under private/ (uploads/private or the R2 bucket): never given a public address
     if (!is_uploaded_file($f['tmp_name']) || !storage_put("private/$name", $f['tmp_name'], $mime)) return [null, null, t('form.err_save')];
