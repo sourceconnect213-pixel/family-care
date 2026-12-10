@@ -11,6 +11,12 @@ function photo_dir(string $dir): array
     return $dir === 'doctors' ? [UPLOAD_DIR, UPLOAD_URL] : [SITE_UPLOAD_DIR, SITE_UPLOAD_URL];
 }
 
+/** The storage key of a photo file: "doctors/abc.jpg" or "site/abc.jpg" (see includes/storage.php) */
+function photo_key(string $name, string $dir): string
+{
+    return ($dir === 'doctors' ? 'doctors' : 'site') . '/' . $name;
+}
+
 /** "abc.jpg" → "abc_600.jpg" */
 function photo_card_name(string $name): string
 {
@@ -40,7 +46,7 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     if ($f['size'] > $limitMb * 1024 * 1024) return [$replace, "Photo must be smaller than $limitMb MB."];
 
     [$path] = photo_dir($dir);
-    if (!is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, PHOTO_SAVE_FAILED];
+    if (!storage_is_r2() && !is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, PHOTO_SAVE_FAILED];
     $name = bin2hex(random_bytes(10)) . '.' . $ext;
     $card = photo_card_name($name);
 
@@ -51,9 +57,18 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
         $enc = [$bytes, $bytes];
     }
     [$full, $small] = $enc;
-    if (@file_put_contents("$path/$name", $full) === false || @file_put_contents("$path/$card", $small) === false) {
-        @unlink("$path/$name");
-        @unlink("$path/$card");
+    // both copies are written to local temporary files first, then handed to the storage (uploads/ or R2)
+    $type = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$ext];
+    $ok = true;
+    foreach ([$name => $full, $card => $small] as $file => $bytes) {
+        $tmp = tempnam(sys_get_temp_dir(), 'fc-photo-');
+        $ok = $tmp !== false && @file_put_contents($tmp, $bytes) !== false && storage_put(photo_key($file, $dir), $tmp, $type);
+        if ($tmp !== false) @unlink($tmp);
+        if (!$ok) break;
+    }
+    if (!$ok) {
+        storage_delete(photo_key($name, $dir));
+        storage_delete(photo_key($card, $dir));
         return [$replace, PHOTO_SAVE_FAILED];
     }
     if ($replace) delete_photo($replace, $dir);
@@ -148,15 +163,16 @@ function photo_scale_encode(GdImage $im, int $maxWidth, string $ext): ?string
 function delete_photo(?string $name, string $dir): void
 {
     if (!$name || !preg_match(PHOTO_NAME_PATTERN, $name)) return;
-    [$path] = photo_dir($dir);
-    @unlink("$path/$name");
-    @unlink("$path/" . photo_card_name($name));
+    storage_delete(photo_key($name, $dir));
+    storage_delete(photo_key(photo_card_name($name), $dir));
 }
 
 /** URL of a photo ($card = the smaller copy, when it exists), or null when there is no such photo */
 function photo_url(?string $name, string $dir, bool $card = false): ?string
 {
     if (!$name || !preg_match(PHOTO_NAME_PATTERN, $name)) return null;
+    // R2: no request per photo on every page; save_photo() always stores the card copy next to the full one
+    if (storage_is_r2()) return storage_public_url(photo_key($card ? photo_card_name($name) : $name, $dir));
     [$path, $url] = photo_dir($dir);
     if (!is_file("$path/$name")) return null;
     if ($card && is_file("$path/" . photo_card_name($name))) $name = photo_card_name($name);

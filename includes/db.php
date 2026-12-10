@@ -128,11 +128,13 @@ function db_migrate(PDO $pdo): void
     if ($version < 15) db_migrate_v15($pdo);
     if ($version < 16) db_migrate_v16($pdo);
     if ($version < 17) db_migrate_v17($pdo);
+    if ($version < 18) db_migrate_v18($pdo);
+    if ($version < 19) db_migrate_v19($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 17;
+const DB_SCHEMA_VERSION = 19;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -960,4 +962,27 @@ function db_migrate_v17(PDO $pdo): void
     $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array('otp_channel', $have, true)) $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)')->execute(['otp_channel', 'sms']);
     $pdo->exec("UPDATE settings SET svalue = '17' WHERE skey = 'schema_version'");
+}
+
+/**
+ * Version 18: the name a staff member prints as "Issued by" on A5 invoices and slips (admins.print_name, empty: their
+ * account name), and the hospital's years of experience for the home page (empty: worked out from founded_year)
+ */
+function db_migrate_v18(PDO $pdo): void
+{
+    db_add_column($pdo, 'admins', 'print_name', 'VARCHAR(60)');
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('experience_years_hospital', $have, true)) $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)')->execute(['experience_years_hospital', '']);
+    $pdo->exec("UPDATE settings SET svalue = '18' WHERE skey = 'schema_version'");
+}
+
+/** Version 19: optional patient sign-in with Firebase phone authentication, off until set up in Hospital settings */
+function db_migrate_v19(PDO $pdo): void
+{
+    $have = $pdo->query('SELECT skey FROM settings')->fetchAll(PDO::FETCH_COLUMN);
+    $st = $pdo->prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)');
+    foreach (['firebase_enabled' => '0', 'firebase_api_key' => '', 'firebase_project_id' => '', 'firebase_auth_domain' => ''] as $k => $v) {
+        if (!in_array($k, $have, true)) $st->execute([$k, $v]);
+    }
+    $pdo->exec("UPDATE settings SET svalue = '19' WHERE skey = 'schema_version'");
 }

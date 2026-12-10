@@ -67,7 +67,7 @@ function media_video_limit_mb(): string
 
 /**
  * Save an uploaded video (MP4 or WebM, checked by its real type, not the name or the browser's word) under a random
- * name in uploads/site. A refused upload is never moved, so PHP deletes its temporary file at the end of the request;
+ * name in uploads/site (or the R2 bucket, see includes/storage.php). A refused upload is never moved, so PHP deletes its temporary file at the end of the request;
  * a move that fails halfway leaves nothing behind.
  * @return array{ok: bool, name: ?string, error: ?string}
  */
@@ -84,10 +84,10 @@ function media_save_video(array $f): array
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
     if (!isset(MEDIA_VIDEO_TYPES[$ext]) || MEDIA_VIDEO_TYPES[$ext] !== $mime) return $fail('Video must be an MP4 or WebM file.');
 
-    if (!is_dir(SITE_UPLOAD_DIR) && !@mkdir(SITE_UPLOAD_DIR, 0775, true) && !is_dir(SITE_UPLOAD_DIR)) return $fail('Couldn\'t save the video. Check that the uploads folder is writable.');
+    if (!storage_is_r2() && !is_dir(SITE_UPLOAD_DIR) && !@mkdir(SITE_UPLOAD_DIR, 0775, true) && !is_dir(SITE_UPLOAD_DIR)) return $fail('Couldn\'t save the video. Check that the uploads folder is writable.');
     $name = bin2hex(random_bytes(10)) . ".$ext";
-    if (!@move_uploaded_file($f['tmp_name'], SITE_UPLOAD_DIR . "/$name")) {
-        @unlink(SITE_UPLOAD_DIR . "/$name");
+    // only a file PHP received in this request is stored (as move_uploaded_file() always required)
+    if (!is_uploaded_file($f['tmp_name']) || !storage_put("site/$name", $f['tmp_name'], MEDIA_VIDEO_TYPES[$ext])) {
         return $fail('Couldn\'t save the video. Check that the uploads folder is writable.');
     }
     return ['ok' => true, 'name' => $name, 'error' => null];
@@ -96,7 +96,7 @@ function media_save_video(array $f): array
 /** Deletes an item's own files (its photo, video and poster); names that are not ours are ignored */
 function media_delete_files(array $item): void
 {
-    if ($item['kind'] === 'video_file' && preg_match(MEDIA_VIDEO_PATTERN, (string)$item['file'])) @unlink(SITE_UPLOAD_DIR . '/' . $item['file']);
+    if ($item['kind'] === 'video_file' && preg_match(MEDIA_VIDEO_PATTERN, (string)$item['file'])) storage_delete('site/' . $item['file']);
     else delete_photo($item['file'], 'site');
     delete_photo($item['poster'], 'site');
 }
@@ -133,7 +133,7 @@ function media_tile(array $item): string
     } elseif ($item['kind'] === 'video_file') {
         $type = MEDIA_VIDEO_TYPES[pathinfo((string)$item['file'], PATHINFO_EXTENSION)] ?? null;
         if (!$type || !preg_match(MEDIA_VIDEO_PATTERN, (string)$item['file'])) return '';
-        $src = base_url(SITE_UPLOAD_URL . '/' . $item['file']);
+        $src = storage_public_url('site/' . $item['file']);
         $media = '<video class="media-tile__media" controls playsinline preload="none"' . ($poster ? ' poster="' . e($poster) . '"' : '')
             . ' aria-label="' . e($title) . '"><source src="' . e($src) . '" type="' . $type . '"><a href="' . e($src) . '">' . e(t('media.download')) . '</a></video>';
     } elseif ($link && $link['host'] === 'youtube') {

@@ -22,7 +22,7 @@ $good = ['action' => 'save', 'name' => 'Test Check', 'price' => '3000', 'tests' 
 $count = fn() => (int)db()->query('SELECT COUNT(*) FROM packages')->fetchColumn();
 
 test('migration v13 adds report_hours and tag; six sample packages seed', function () {
-    assert_same('17', setting('schema_version'));
+    assert_same((string)DB_SCHEMA_VERSION, setting('schema_version'));
     db()->query('SELECT report_hours, tag FROM packages')->fetchAll();
     assert_same(6, (int)db()->query('SELECT COUNT(*) FROM packages')->fetchColumn());
 });

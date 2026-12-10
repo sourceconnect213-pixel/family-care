@@ -299,3 +299,33 @@ function day_summary(string $date): array
         'billed' => $byKind['channel']['total'] + $byKind['lab']['total'],
     ];
 }
+
+/* ---------- "Issued by" on A5 prints ---------- */
+
+/** The longest "Issued by" name a print carries */
+const PRINT_NAME_MAX = 60;
+
+/** A name for "Issued by": one line, no control characters (the Sinhala joiner U+200D stays), at most PRINT_NAME_MAX characters */
+function clean_print_name(string $name): string
+{
+    $name = preg_replace('/[\p{Cc}\p{Zl}\p{Zp}\s]+/u', ' ', mb_scrub($name, 'UTF-8')) ?? '';
+    return trim(mb_substr(trim($name), 0, PRINT_NAME_MAX));
+}
+
+/** The name a staff member's prints say "Issued by": the one they saved (admins.print_name), else their account name */
+function admin_print_name(array $admin): string
+{
+    $st = db()->prepare('SELECT print_name, name FROM admins WHERE id = ?');
+    $st->execute([(int)($admin['id'] ?? 0)]);
+    $row = $st->fetch() ?: ['print_name' => null, 'name' => $admin['name'] ?? ''];
+    $saved = clean_print_name((string)$row['print_name']);
+    return $saved !== '' ? $saved : clean_print_name((string)$row['name']);
+}
+
+/** Save the "Issued by" name for next time ('' clears it: the account name is used). @return string the name saved */
+function save_print_name(int $adminId, string $name): string
+{
+    $name = clean_print_name($name);
+    db()->prepare('UPDATE admins SET print_name = ? WHERE id = ?')->execute([$name !== '' ? $name : null, $adminId]);
+    return $name;
+}

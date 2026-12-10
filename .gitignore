@@ -11,3 +11,6 @@ uploads/private/*
 
 # private server settings (database password)
 includes/config.local.php
+
+# Firebase sign-in: cached Google certificates
+data/firebase-certs.json

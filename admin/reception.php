@@ -118,7 +118,7 @@ admin_header('Reception', 'reception');
   <?php if ($invoices): ?>
   <h3>Invoices</h3>
   <ul class="plain-list">
-    <?php foreach (array_slice($invoices, 0, 6) as $i): ?><li><a href="invoice.php?id=<?= (int)$i['id'] ?>"><?= e($i['invoice_no']) ?></a> · <?= $i['kind'] === 'lab' ? 'Lab' : 'Channelling' ?> · <?= e(money($i['total'])) ?> · <span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span></li><?php endforeach; ?>
+    <?php foreach (array_slice($invoices, 0, 6) as $i): ?><li><a href="invoice.php?id=<?= (int)$i['id'] ?>"><?= e($i['invoice_no']) ?></a> · <?= $i['kind'] === 'lab' ? 'Lab' : 'Channelling' ?> · <?= e(money($i['total'])) ?> · <span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span> · <a href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1" target="_blank"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
 </section>

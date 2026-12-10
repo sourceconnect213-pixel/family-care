@@ -15,7 +15,7 @@ if (is_post()) {
         redirect('inbox.php?id=' . $id);
     }
     if ($row && ($_POST['action'] ?? '') === 'delete') {
-        if ($row['attachment']) @unlink(PRIVATE_UPLOAD_DIR . '/' . basename($row['attachment']));
+        if ($row['attachment']) storage_delete('private/' . basename($row['attachment']));
         $pdo->prepare('DELETE FROM enquiries WHERE id = ?')->execute([$id]);
         flash('success', 'Message deleted.');
     }

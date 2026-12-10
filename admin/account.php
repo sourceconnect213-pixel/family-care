@@ -26,6 +26,12 @@ if (is_post()) {
         }
         redirect('account.php');
     }
+    if ($action === 'print_name') {
+        // "Issued by" on A5 invoices and slips: any staff member sets their own (empty: their account name)
+        $saved = save_print_name((int)$me['id'], input_str($_POST, 'print_name'));
+        flash('success', 'Your printouts will say "Issued by ' . ($saved !== '' ? $saved : $me['name']) . '".');
+        redirect('account.php');
+    }
 
     // Everything below manages other people's accounts: main admin only
     if (!$isMain) { flash('error', 'Only the main admin can manage staff accounts.'); redirect('account.php'); }
@@ -129,6 +135,16 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
     <label>New password <input type="password" name="new" required minlength="8" autocomplete="new-password"></label>
     <label>Repeat new password <input type="password" name="new2" required minlength="8" autocomplete="new-password"></label>
     <div><button class="btn btn--navy" type="submit">Change password</button></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>Name on printouts</h2>
+  <p class="muted">Invoices and doctor's slips say "Issued by" this name. You can also change it next to the Print button each time.</p>
+  <form method="post" class="stack">
+    <?= csrf_field() ?><input type="hidden" name="action" value="print_name">
+    <label>Issued by <input name="print_name" maxlength="<?= PRINT_NAME_MAX ?>" autocomplete="name" value="<?= e(admin_print_name($me)) ?>"></label>
+    <p class="muted">Leave it empty to use your account name (<?= e($me['name']) ?>).</p>
+    <div><button class="btn btn--navy" type="submit">Save name</button></div>
   </form>
 </section>
 <?php if ($isMain): ?>

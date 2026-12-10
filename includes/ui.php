@@ -5,6 +5,20 @@
  * Styles live in assets/css/fc-components.css (.icon, .shield, .board, .steps) and fc-pages.css.
  */
 
+/**
+ * The hospital's years of experience for the home page: the setting experience_years_hospital when filled in, else the
+ * years since founded_year (the dispensary opened); 0 when neither is known (the stat is then hidden). $now: for tests.
+ */
+function hospital_experience_years(?int $now = null): int
+{
+    $set = trim(setting('experience_years_hospital'));
+    if ($set !== '' && ctype_digit($set) && (int)$set > 0) return (int)$set;
+    $founded = trim(setting('founded_year'));
+    $year = (int)date('Y', $now ?? time());
+    if (!ctype_digit($founded) || (int)$founded < 1800 || (int)$founded >= $year) return 0;
+    return $year - (int)$founded;
+}
+
 /** Stroke icons on a 24 px grid, drawn for this site. Names are part of the page templates' contract. */
 const UI_ICONS = [
     'calendar' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',

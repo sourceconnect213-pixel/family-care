@@ -223,6 +223,7 @@ require __DIR__ . '/includes/header.php';
         <li><strong><?= count($doctorsAll) ?></strong> <span><?= e(tn('home.stat_doctors', count($doctorsAll))) ?></span></li>
         <li><strong><?= $specialtyCount ?></strong> <span><?= e(tn('home.stat_specialties', $specialtyCount)) ?></span></li>
         <li><strong><?= e(t('home.stat_opd_value')) ?></strong> <span><?= e(t('home.stat_opd')) ?></span></li>
+        <?php if ($years = hospital_experience_years(page_now())): ?><li class="home-numbers__years"><strong><?= e(t('home.stat_years_value', ['n' => $years])) ?></strong> <span><?= e(t('home.stat_years')) ?></span></li><?php endif; ?>
         <?php if (setting('founded_year') !== ''): ?><li><strong><?= e(setting('founded_year')) ?></strong> <span><?= e(t('home.history', ['year' => setting('founded_year'), 'hospital_year' => setting('hospital_year')])) ?></span></li><?php endif; ?>
       </ul>
       <?php if ($about): ?><a class="btn btn--line" href="<?= e(base_url('page.php?slug=about')) ?>"><?= e(t('home.about_more')) ?></a><?php endif; ?>

@@ -32,7 +32,7 @@ if (is_post()) {
         if (is_string($res)) flash('error', $res);
         else {
             if (!empty($_POST['loyalty'])) set_invoice_loyalty($res, true);
-            flash('success', 'Lab invoice made. Print it and take the payment before the slip goes to the lab.');
+            flash('success', 'Lab invoice made, separate from the channelling invoice. Print it with "Print lab invoice" and take the payment before the slip goes to the lab.');
             redirect('invoice.php?id=' . $res);
         }
     }
@@ -121,7 +121,7 @@ admin_header($p['name'], 'reception');
         <td data-label="Total"><?= e(money($i['total'])) ?><?= (float)$i['discount'] > 0 ? ' <small class="muted">(−' . (int)$i['discount_pct'] . '%)</small>' : '' ?></td>
         <td data-label="Paid"><?= e(money($i['paid'])) ?></td>
         <td data-label="Status"><span class="badge badge--<?= e($i['status']) ?>"><?= e(INVOICE_STATUSES[$i['status']] ?? '') ?></span></td>
-        <td data-label=""><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1" target="_blank">Print</a></td></tr>
+        <td data-label=""><a class="btn btn--ghost btn--small" href="invoice.php?id=<?= (int)$i['id'] ?>&amp;print=1" target="_blank"><?= $i['kind'] === 'lab' ? 'Print lab invoice' : 'Print invoice' ?></a></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>

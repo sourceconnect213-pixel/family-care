@@ -122,6 +122,9 @@ form.inline { display: inline; }
 .panel__head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
 .panel__head h2 { margin: 0; }
 .row-gap { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+/* "Issued by" box next to a Print button (admin/_a5.php a5_issuer_form()) */
+.print-as { margin: 0; }
+.print-as input { width: 12rem; max-width: 100%; }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); }
 @media (max-width: 56rem) { .two-col { grid-template-columns: minmax(0, 1fr); } }
 .narrow-panel { max-width: 30rem; }
