@@ -35,7 +35,10 @@ function setting(string $key, string $default = ''): string
         $cache = [];
         foreach (db()->query('SELECT skey, svalue FROM settings') as $r) $cache[$r['skey']] = $r['svalue'];
     }
-    return $cache[$key] ?? $default;
+    $value = $cache[$key] ?? $default;
+    // Visual editor: hospital details shown as text are marked so a click edits them (includes/editor.php)
+    if (defined('FC_EDIT_SETTINGS') && isset(FC_EDIT_SETTINGS[$key]) && $value !== '' && fc_edit_mode()) return fc_edit_mark('s', $key, $value);
+    return $value;
 }
 
 /** Old name for fmt_price() (includes/ui.php), kept for the admin screens: one price format on every page, "Rs. 4,500" */
@@ -940,6 +943,7 @@ require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/forms.php';
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/editor.php';
 require_once __DIR__ . '/ui.php';
 require_once __DIR__ . '/dial.php';
 

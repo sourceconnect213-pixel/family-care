@@ -172,7 +172,18 @@ admin_header('User manual', 'manual');
     <li><a href="media.php">Photos &amp; videos</a>: add photos, a video link (YouTube) or a short video file. Only use photos you have permission to show.</li>
     <li><a href="packages.php">Health checks</a>: add packages with prices. While there are none, the site says "Coming soon".</li>
     <li><a href="testimonials.php">Patient reviews</a>, <a href="vacancies.php">Careers</a> and <a href="courses.php">Training</a> courses.</li>
-    <li><strong>Translations</strong> (main admin): change any English or Sinhala text on the site, including the home page headline.</li>
+    <li><a href="editor.php"><strong>Visual editor</strong></a> (main admin): the easiest way to change words on the website.
+      <ol>
+        <li>Choose the page and the language at the top. The website shows in the preview.</li>
+        <li>Every text you can change has a dashed outline. Click it.</li>
+        <li>On the right, change the English and the Sinhala text, then press <strong>Save</strong>. The preview and the live website change at once.</li>
+        <li>Parts like <code>{town}</code> or <code>{n}</code> must stay as they are: the website puts the real value there.</li>
+        <li><strong>Back to the original text</strong> puts back the text the website came with.</li>
+        <li>Turn <strong>Edit mode</strong> off to click links and move to other pages. Use <strong>Phone view</strong> to see the page as on a phone.</li>
+        <li>The hospital name, town, welcome line, address and opening hours can be changed here too. Doctors, departments, articles, photos and prices have their own pages.</li>
+      </ol>
+    </li>
+    <li><a href="translations.php"><strong>Translations</strong></a> (main admin): a list of every Sinhala text on the site, with the English next to it. Use it to check or improve many Sinhala texts at once.</li>
     <li>Use only <strong>real hospital information</strong>. Don't publish sample or test data.</li>
   </ul>
 </section>

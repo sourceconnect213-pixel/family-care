@@ -151,5 +151,6 @@ $fcBack = basename((string)parse_url($fcUri, PHP_URL_PATH)) . (($fcQ = (string)p
 <a class="wa-float" href="https://wa.me/<?= e($fcWhatsapp) ?>" rel="noopener"><?= icon('chat') ?><span class="sr-only"><?= e(t('chrome.whatsapp')) ?> <?= e(setting('whatsapp')) ?></span></a>
 <?php endif; ?>
 <script src="<?= $fcAsset('assets/js/site.js') ?>" defer></script>
+<?= fc_edit_footer() ?>
 </body>
 </html>

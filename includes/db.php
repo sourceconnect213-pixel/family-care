@@ -1029,9 +1029,12 @@ function db_migrate_v20(PDO $pdo): void
 /**
  * v21: staff accounts are removed by date instead of deleted (admins.removed_at), so invoices, payments and other
  * records keep the name of the person who made them. A removed account can't sign in and is not listed.
+ * Also translations.en: English texts changed in the admin's visual editor.
  */
 function db_migrate_v21(PDO $pdo): void
 {
     db_add_column($pdo, 'admins', 'removed_at', 'VARCHAR(19)');
+    // English texts changed in the visual editor (Sinhala ones were already in translations.si)
+    db_add_column($pdo, 'translations', 'en', db_is_pgsql() || DB_DRIVER === 'sqlite' ? 'TEXT' : 'TEXT NULL');
     $pdo->exec("UPDATE settings SET svalue = '21' WHERE skey = 'schema_version'");
 }

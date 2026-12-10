@@ -31,15 +31,18 @@ if (is_post()) {
                 . (count($lost) === 1 ? 'it' : 'them') . ' and save again.');
             redirect($back);
         }
-        $pdo->prepare('DELETE FROM translations WHERE tkey = ?')->execute([$key]);
-        $pdo->prepare('INSERT INTO translations (tkey, si, reviewed, updated_at) VALUES (?,?,1,?)')
-            ->execute([$key, $si === '' ? null : $si, $now]);
+        // Only the Sinhala text changes here: an English text changed in the visual editor stays
+        i18n_save_override($pdo, $key, 'si', $si, $now);
         flash('success', 'Saved ' . $key . '.');
     } elseif ($action === 'review') {
         i18n_mark_reviewed($pdo, $key, $now);
         flash('success', 'Marked ' . $key . ' as reviewed.');
     } elseif ($action === 'reset') {
-        $pdo->prepare('DELETE FROM translations WHERE tkey = ?')->execute([$key]);
+        // Back to the file's Sinhala text; an English text changed in the visual editor stays
+        $st = $pdo->prepare('SELECT en FROM translations WHERE tkey = ?');
+        $st->execute([$key]);
+        if (trim((string)$st->fetchColumn()) !== '') i18n_save_override($pdo, $key, 'si', '', $now);
+        else $pdo->prepare('DELETE FROM translations WHERE tkey = ?')->execute([$key]);
         flash('success', 'Reset ' . $key . ' to the default text.');
     }
     redirect($back);
