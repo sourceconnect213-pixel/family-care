@@ -207,10 +207,11 @@ function opd_card_html(array $r): string
     $s = $r['schedule'];
     $doc = ['photo' => $s['photo'] ?? null, 'avatar' => $s['avatar'] ?? null];
     $label = ['now' => t('status.on_duty'), 'later' => t('home.opd_later'), 'done' => t('status.past'), 'off' => t('board.not_in')][$r['state']];
-    return '<li class="opd-card opd-card--' . $r['state'] . '">' . shield($doc, 'sm')
-        . '<span class="opd-card__body"><a class="opd-card__name" href="' . e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) . '">' . e($s['doctor_name']) . '</a>'
+    // the whole card is the link to the doctor's profile (a large tap target)
+    return '<li><a class="opd-card opd-card--' . $r['state'] . '" href="' . e(base_url('doctor.php?id=' . (int)$s['doctor_id'])) . '">' . shield($doc, 'sm')
+        . '<span class="opd-card__body"><span class="opd-card__name">' . e($s['doctor_name']) . '</span>'
         . '<span class="opd-card__time">' . e(session_range($s)) . '</span>'
-        . '<span class="opd-card__state">' . ($r['state'] === 'now' ? '<span class="pulse" aria-hidden="true"></span>' : '') . e($label) . '</span></span></li>';
+        . '<span class="opd-card__state">' . ($r['state'] === 'now' ? '<span class="pulse" aria-hidden="true"></span>' : '') . e($label) . '</span></span></a></li>';
 }
 
 /** The board lists at most this many clinics, then links to the timetable for the rest */
