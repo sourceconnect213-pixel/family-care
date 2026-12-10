@@ -16,11 +16,10 @@ if (is_post()) {
     if (strlen($pass) < 8) $errors[] = 'Password must be at least 8 characters.';
     if ($pass !== ($_POST['password2'] ?? '')) $errors[] = 'The two passwords don\'t match.';
     if (!$errors) {
+        $hash = password_hash($pass, PASSWORD_DEFAULT);
         db()->prepare("INSERT INTO admins (username, name, password_hash, created_at, role, last_login_at) VALUES (?, ?, ?, ?, 'main', ?)")
-            ->execute([$v['username'], $v['name'], password_hash($pass, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), date('Y-m-d H:i:s')]);
-        session_regenerate_id(true);
-        $_SESSION['admin_id'] = (int)db()->lastInsertId();
-        $_SESSION['admin_seen'] = time();
+            ->execute([$v['username'], $v['name'], $hash, date('Y-m-d H:i:s'), date('Y-m-d H:i:s')]);
+        admin_sign_in((int)db()->lastInsertId(), $hash);
         flash('success', 'Main admin account created. Next, check the hospital details, then set up logins for your doctors and staff.');
         redirect('settings.php');
     }

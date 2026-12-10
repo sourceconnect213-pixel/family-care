@@ -36,6 +36,7 @@ admin_header('User manual', 'manual');
     <li><strong>Doctors sign in</strong> separately at <code><?= e(base_url('portal/')) ?></code>.</li>
     <li>Every password box has a <strong>Show</strong> button. Tap it to see what you typed, and tap <strong>Hide</strong> to cover it again. Check that nobody is looking at your screen first.</li>
     <li>After 5 wrong passwords, sign-in is blocked for 15 minutes. If you forgot your password, ask the main admin to set a new one.</li>
+    <li>When you change your password in <a href="account.php">My account</a>, every other device signed in to your account is signed out.</li>
     <li>On a phone, open the menu with the <strong>Menu</strong> button at the top.</li>
     <li>Always <strong>Sign out</strong> on a shared computer when you leave the desk.</li>
   </ul>
@@ -181,7 +182,16 @@ admin_header('User manual', 'manual');
   <ul>
     <li><a href="settings.php">Hospital settings</a>: name, address, phone numbers, email, map, social links, opening hours, hospital charge, how many days ahead patients can book, when online booking closes, online channelling price, loyalty discount %, the years shown on the home page, and how patient sign-in codes are sent (SMS or WhatsApp).</li>
     <li><a href="sms.php">SMS messages</a>: enter the SMS provider details and choose who gets messages. Use <em>Send a test SMS</em> to check. <strong>Until SMS is set up, patients don't get booking texts or sign-in codes.</strong></li>
-    <li><a href="account.php">Staff accounts</a>: add an account (name, username, password, role), change a role, set a new password or remove someone who has left. Remove accounts of people who leave the hospital on their last day.</li>
+    <li><a href="account.php">Staff accounts</a>:
+      <ul>
+        <li><strong>Add</strong> an account with a name, username, password and role (Reception, Lab &amp; nurses, Staff or Main admin).</li>
+        <li><strong>Change a name or username</strong> in the table and press <em>Save</em> next to it. The person signs in with the new username and the same password. You can change your own too.</li>
+        <li><strong>Change a role</strong> with the role list and <em>Save</em>.</li>
+        <li><strong>Reset a password</strong>: type a new one and press <em>Reset</em>. The person is signed out on every device at once; give them the new password in person.</li>
+        <li><strong>Remove</strong> someone who has left, on their last day. They can never sign in again, but their invoices and payments keep their name. Their username becomes free for someone new.</li>
+        <li>You can't remove your own account, and there must always be at least one main admin.</li>
+      </ul>
+    </li>
     <li>Secret keys (SMS, WhatsApp) are never shown again after saving. Leave the box empty to keep the saved one.</li>
   </ul>
 </section>

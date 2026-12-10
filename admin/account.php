@@ -7,7 +7,14 @@ $isDev = $me['role'] === 'dev';
 // Roles this account may give: only the development team can make (or change) development team accounts
 $giveRoles = $isDev ? ADMIN_ROLES : array_diff_key(ADMIN_ROLES, ['dev' => 1]);
 
-$mainCount = fn() => (int)$pdo->query("SELECT COUNT(*) FROM admins WHERE role IN ('main', 'dev')")->fetchColumn();
+$mainCount = fn() => (int)$pdo->query("SELECT COUNT(*) FROM admins WHERE role IN ('main', 'dev') AND removed_at IS NULL")->fetchColumn();
+// Is this username free? (removed accounts give theirs up, see 'delete' below)
+$usernameFree = function (string $u, int $exceptId = 0) use ($pdo): bool {
+    $st = $pdo->prepare('SELECT 1 FROM admins WHERE username = ? AND id <> ?');
+    $st->execute([$u, $exceptId]);
+    return !$st->fetchColumn();
+};
+$validUsername = fn(string $u): bool => (bool)preg_match('/^[a-z0-9._-]{3,30}$/', $u);
 
 if (is_post()) {
     verify_csrf();
@@ -20,9 +27,10 @@ if (is_post()) {
         elseif (strlen($new) < 8) flash('error', 'New password must be at least 8 characters.');
         elseif ($new !== ($_POST['new2'] ?? '')) flash('error', 'The two new passwords don\'t match.');
         else {
-            $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $me['id']]);
-            session_regenerate_id(true);
-            flash('success', 'Password changed.');
+            $hash = password_hash($new, PASSWORD_DEFAULT);
+            $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([$hash, $me['id']]);
+            admin_sign_in((int)$me['id'], $hash); // this browser stays signed in; every other session of this account ends
+            flash('success', 'Password changed. Any other device signed in to your account has been signed out.');
         }
         redirect('account.php');
     }
@@ -36,7 +44,7 @@ if (is_post()) {
     // Everything below manages other people's accounts: main admin only
     if (!$isMain) { flash('error', 'Only the main admin can manage staff accounts.'); redirect('account.php'); }
     $id = (int)($_POST['admin_id'] ?? 0);
-    $st = $pdo->prepare('SELECT * FROM admins WHERE id = ?');
+    $st = $pdo->prepare('SELECT * FROM admins WHERE id = ? AND removed_at IS NULL');
     $st->execute([$id]);
     $target = $st->fetch();
     if ($target && $target['role'] === 'dev' && !$isDev) { flash('error', 'Only the development team can change a development team account.'); redirect('account.php'); }
@@ -45,16 +53,25 @@ if (is_post()) {
         $u = strtolower(trim((string)($_POST['username'] ?? '')));
         $n = trim((string)($_POST['name'] ?? ''));
         $p = (string)($_POST['password'] ?? '');
-        $role = isset($giveRoles[$_POST['role'] ?? '']) ? $_POST['role'] : 'staff';
-        $exists = $pdo->prepare('SELECT 1 FROM admins WHERE username = ?');
-        $exists->execute([$u]);
-        if (!preg_match('/^[a-z0-9._-]{3,30}$/', $u)) flash('error', 'Username: 3–30 letters, numbers, dots or dashes.');
-        elseif ($exists->fetchColumn()) flash('error', 'That username is taken.');
+        $role = isset($giveRoles[$_POST['role'] ?? '']) ? $_POST['role'] : 'reception';
+        if (!$validUsername($u)) flash('error', 'Username: 3–30 small letters, numbers, dots or dashes.');
+        elseif (!$usernameFree($u)) flash('error', 'That username is taken.');
         elseif ($n === '') flash('error', 'Enter the person\'s name.');
         elseif (strlen($p) < 8) flash('error', 'Password must be at least 8 characters.');
         else {
             $pdo->prepare('INSERT INTO admins (username, name, password_hash, created_at, role) VALUES (?,?,?,?,?)')->execute([$u, $n, password_hash($p, PASSWORD_DEFAULT), date('Y-m-d H:i:s'), $role]);
             flash('success', ADMIN_ROLES[$role] . " account created for $n. Give them the username and password in person.");
+        }
+    } elseif ($target && $action === 'edit') {
+        // Name and username of any account (the main admin's own included)
+        $u = strtolower(trim((string)($_POST['username'] ?? '')));
+        $n = trim((string)($_POST['name'] ?? ''));
+        if ($n === '' || mb_strlen($n) > 80) flash('error', 'Enter a name (up to 80 characters).');
+        elseif (!$validUsername($u)) flash('error', 'Username: 3–30 small letters, numbers, dots or dashes.');
+        elseif (!$usernameFree($u, $id)) flash('error', 'That username is taken.');
+        else {
+            $pdo->prepare('UPDATE admins SET name = ?, username = ? WHERE id = ?')->execute([$n, $u, $id]);
+            flash('success', $id === (int)$me['id'] ? "Saved. You now sign in as \"$u\"." : "Saved. $n now signs in as \"$u\".");
         }
     } elseif ($target && $action === 'role' && isset($giveRoles[$_POST['role'] ?? ''])) {
         if (in_array($target['role'], ['main', 'dev'], true) && !in_array($_POST['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
@@ -67,17 +84,23 @@ if (is_post()) {
         if (strlen($p) < 8) flash('error', 'New password must be at least 8 characters.');
         else {
             $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), $id]);
-            flash('success', 'Password reset for ' . $target['name'] . '. Give them the new password in person.');
+            flash('success', 'Password reset for ' . $target['name'] . '. They are signed out everywhere; give them the new password in person.');
         }
     } elseif ($target && $action === 'delete') {
         if ($id === (int)$me['id']) flash('error', 'You can\'t remove your own account.');
         elseif (in_array($target['role'], ['main', 'dev'], true) && $mainCount() <= 1) flash('error', 'There must always be at least one main admin.');
-        else { $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$id]); flash('success', 'Account removed.'); }
+        else {
+            // Kept for the records (invoices and payments still show who made them), but it can never sign in again,
+            // and its username is freed for someone new
+            $pdo->prepare('UPDATE admins SET removed_at = ?, username = ? WHERE id = ?')
+                ->execute([date('Y-m-d H:i:s'), substr('~removed-' . $id . '-' . $target['username'], 0, 60), $id]);
+            flash('success', $target['name'] . '\'s account is removed. They can no longer sign in.');
+        }
     }
     redirect('account.php');
 }
 
-$admins = $isMain ? $pdo->query("SELECT id, username, name, role, created_at, last_login_at FROM admins ORDER BY role IN ('dev', 'main') DESC, name")->fetchAll() : [];
+$admins = $isMain ? $pdo->query("SELECT id, username, name, role, created_at, last_login_at FROM admins WHERE removed_at IS NULL ORDER BY role IN ('dev', 'main') DESC, name")->fetchAll() : [];
 admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
 ?>
 <?php if ($isMain): ?>
@@ -86,12 +109,24 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
   <p class="muted"><strong>Development team</strong>: full access to everything. <strong>Main admin</strong>: everything, including staff accounts, doctors' logins, hospital settings and SMS. <strong>Reception</strong>: the front desk only (patients, appointments, invoices, payments, the day summary). <strong>Lab &amp; nurses</strong>: lab orders, lab test prices and lab reports only. <strong>Staff</strong>: appointments, inbox, doctors' sessions and leave, and website content.</p>
   <div class="table-scroll">
   <table class="table table--stack">
-    <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Reset password</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th>Reset password</th><th><span class="sr-only">Remove</span></th></tr></thead>
     <tbody>
     <?php foreach ($admins as $a): $self = (int)$a['id'] === (int)$me['id']; ?>
       <tr>
-        <td data-label="Name"><strong><?= e($a['name']) ?></strong><?= $self ? ' <small class="muted">(you)</small>' : '' ?></td>
-        <td data-label="Username"><?= e($a['username']) ?></td>
+        <?php $fid = 'edit-' . (int)$a['id']; ?>
+        <td data-label="Name">
+          <form method="post" id="<?= $fid ?>"><?= csrf_field() ?><input type="hidden" name="action" value="edit"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>"></form>
+          <label class="sr-only" for="name-<?= (int)$a['id'] ?>">Name of <?= e($a['name']) ?></label>
+          <input form="<?= $fid ?>" id="name-<?= (int)$a['id'] ?>" name="name" value="<?= e($a['name']) ?>" maxlength="80" required autocomplete="off">
+          <?= $self ? '<small class="muted">(you)</small>' : '' ?>
+        </td>
+        <td data-label="Username">
+          <div class="inline-status">
+            <label class="sr-only" for="user-<?= (int)$a['id'] ?>">Username of <?= e($a['name']) ?></label>
+            <input form="<?= $fid ?>" id="user-<?= (int)$a['id'] ?>" name="username" value="<?= e($a['username']) ?>" maxlength="30" required autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[a-z0-9._\-]{3,30}" title="3–30 small letters, numbers, dots or dashes">
+            <button form="<?= $fid ?>" class="btn btn--ghost btn--small" type="submit" aria-label="Save name and username of <?= e($a['name']) ?>">Save</button>
+          </div>
+        </td>
         <td data-label="Role">
           <form method="post" class="inline-status">
             <?= csrf_field() ?><input type="hidden" name="action" value="role"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>">
@@ -114,7 +149,7 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
           <?php endif; ?>
         </td>
         <td><?php if (!$self): ?>
-          <form method="post" class="inline" onsubmit="return confirm('Remove <?= e(addslashes($a['name'])) ?>\'s account?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>"><button class="btn btn--danger btn--small">Remove</button></form>
+          <form method="post" class="inline" onsubmit="return confirm(this.dataset.ask)" data-ask="<?= e('Remove ' . $a['name'] . '\'s account? They will no longer be able to sign in. Their invoices and records stay.') ?>"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="admin_id" value="<?= (int)$a['id'] ?>"><button class="btn btn--danger btn--small">Remove</button></form>
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
@@ -153,12 +188,11 @@ admin_header($isMain ? 'Staff accounts' : 'My account', 'account');
   <form method="post" class="stack">
     <?= csrf_field() ?><input type="hidden" name="action" value="add">
     <label>Name <input name="name" required></label>
-    <label>Username <input name="username" required autocomplete="off"></label>
+    <label>Username <span class="help">(3–30 small letters, numbers, dots or dashes)</span> <input name="username" required autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" pattern="[a-z0-9._\-]{3,30}"></label>
     <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
     <label>Role
       <select name="role">
-        <option value="staff">Staff (front desk)</option>
-        <option value="main">Main admin (full control)</option>
+        <?php foreach ($giveRoles as $k => $l): ?><option value="<?= e($k) ?>"<?= $k === 'reception' ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
       </select>
     </label>
     <div><button class="btn btn--red" type="submit">Create account</button></div>
