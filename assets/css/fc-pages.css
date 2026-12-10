@@ -126,6 +126,9 @@
 /* ---------- The 24-hour dial (includes/dial.php). The markup is the final state; assets/js/site.js adds
    .is-intro only when motion is allowed, so reduced motion, no JS and print show it at once. ---------- */
 .dial__svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* The faded hospital picture inside the ring: decorative and faint, so the time and the labels keep their contrast */
+.dial__bg { opacity: .2; pointer-events: none; }
+@media print { .dial__bg { display: none; } }
 .dial__ring { fill: none; stroke: var(--line); stroke-opacity: .35; stroke-width: 1; }
 .dial__tick { stroke: var(--line); stroke-opacity: .55; stroke-width: 1; }
 .dial__tick--major { stroke-opacity: 1; stroke-width: 2; }
@@ -1158,10 +1161,12 @@ video.media-tile__media { object-fit: contain; }
 .dial__arc { stroke: var(--blue); }
 .dial__hand { stroke: var(--ink); }
 .dial__time { fill: var(--ink); }
+/* A thin paper halo keeps the readout crisp over the faded picture (.dial__bg) */
+.dial__time, .dial__count { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .dial__all { color: var(--ink); }
 .opd-band__phone { font-family: var(--font-display); font-size: var(--t-h2); font-weight: 800; color: var(--blue); text-decoration: none; }
 
-/* Today at OPD service (home OPD band) and the online channelling tile */
+/* Doctors on duty today (home OPD band) and the online channelling tile */
 .opd-today { width: 100%; max-width: 40rem; padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
 .opd-today__title { margin: 0 0 var(--s2); font-size: var(--t-h3); }
 .opd-today__list { margin: 0; padding: 0; list-style: none; }

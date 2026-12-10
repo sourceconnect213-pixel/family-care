@@ -61,7 +61,8 @@ if ($doctorId) { $where[] = 'a.doctor_id = ?'; $args[] = $doctorId; }
 if ($scheduleId) { $where[] = 'a.schedule_id = ?'; $args[] = $scheduleId; }
 if (isset(STATUSES[$status])) { $where[] = 'a.status = ?'; $args[] = $status; }
 if ($search !== '') {
-    $where[] = '(a.ref LIKE ? OR a.patient_name LIKE ? OR a.phone LIKE ? OR a.nic LIKE ?)';
+    $l = db_like();
+    $where[] = "(a.ref $l ? OR a.patient_name $l ? OR a.phone $l ? OR a.nic $l ?)";
     array_push($args, "%$search%", "%$search%", '%' . normalize_phone($search) . '%', "%$search%");
 }
 $sql = 'SELECT a.*, d.name AS doctor_name, sc.start_time, sc.end_time, sc.minutes_per_patient

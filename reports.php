@@ -20,19 +20,14 @@ if (is_post()) {
         $st = db()->prepare('SELECT ref, phone, file, invoice_id FROM lab_reports WHERE ref = ?');
         $st->execute([$ref]);
         $r = $st->fetch();
-        $path = $r ? PRIVATE_UPLOAD_DIR . '/' . basename($r['file']) : '';
-        $match = $r && hash_equals($r['phone'], normalize_phone($phoneIn)) && is_file($path);
+        $path = $r ? 'private/' . basename($r['file']) : ''; // a storage key: uploads/private or the R2 bucket
+        $match = $r && hash_equals($r['phone'], normalize_phone($phoneIn)) && storage_exists($path);
         if ($match && !lab_report_unlocked($r)) {
             // the right number and phone, but the lab invoice is not paid yet: say so, and count no miss
             $error = t_phone('reports.unpaid', setting('phone'));
         } elseif ($match) {
-            header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="report-' . $r['ref'] . '.pdf"');
-            header('Content-Length: ' . filesize($path));
-            header('Cache-Control: private, no-store');
-            header('X-Content-Type-Options: nosniff');
-            readfile($path);
-            exit;
+            if (storage_send_download($path, ['Content-Type: application/pdf', 'Content-Disposition: attachment; filename="report-' . $r['ref'] . '.pdf"',
+                'Cache-Control: private, no-store', 'X-Content-Type-Options: nosniff'])) exit;
         }
         if (!$match) {
             login_failed($ipKey);

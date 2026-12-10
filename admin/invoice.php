@@ -2,8 +2,9 @@
 /**
  * One invoice (channelling or lab). Reception ticks the loyalty discount, records payments (cash or online, part or
  * full), takes a mistaken payment back, and prints it on A5 (?print=1). The print shows the invoice number, the date
- * and time of the appointment booking, the token number, the patient (name, age, phone), the doctor, the amounts and
- * the time it was printed.
+ * and time of the appointment booking, the token number, the patient (name, age, phone), the doctor, the amounts,
+ * the time it was printed and who issued it ("Issued by", see admin/_a5.php). A lab invoice is its own invoice
+ * (L-…, only the lab tests on it), so it always prints on its own A5 sheet, apart from the channelling invoice.
  */
 require __DIR__ . '/_layout.php';
 require __DIR__ . '/_a5.php';
@@ -11,6 +12,8 @@ $me = require_admin();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $inv = get_invoice($id);
 if (!$inv) { flash('error', 'Invoice not found.'); redirect('reception.php'); }
+// The "Issued by" box (here and on the print): save the name, then open the print with &by=
+a5_handle_issuer($me, 'invoice.php?id=' . $id . '&print=1');
 
 if (is_post()) {
     verify_csrf();
@@ -39,11 +42,13 @@ if (is_post()) {
 $items = invoice_items($id);
 $payments = invoice_payments($id);
 $due = round((float)$inv['total'] - (float)$inv['paid'], 2);
-$kindLabel = $inv['kind'] === 'lab' ? 'Lab invoice' : 'Channelling invoice';
+$isLab = $inv['kind'] === 'lab';
+$kindLabel = $isLab ? 'Lab invoice' : 'Channelling invoice';
 
 if (($_GET['print'] ?? '') === '1') {
     db()->prepare('UPDATE invoices SET printed_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $id]);
-    a5_start($kindLabel . ' ' . $inv['invoice_no']);
+    $issuer = a5_issuer($me);
+    a5_start($kindLabel . ' ' . $inv['invoice_no'], $issuer);
     ?>
 <article class="a5">
   <?php a5_head(); ?>
@@ -55,13 +60,13 @@ if (($_GET['print'] ?? '') === '1') {
     <dt>Patient no.</dt><dd><?= e($inv['patient_no'] ?? '') ?></dd>
     <dt>Age</dt><dd><?= $inv['age'] !== null ? (int)$inv['age'] . ' years' : '–' ?></dd>
     <dt>Phone</dt><dd><?= e($inv['phone'] ?? '') ?></dd>
-    <?php if ($inv['doctor_name']): ?><dt>Doctor</dt><dd><?= e($inv['doctor_name']) ?></dd><?php endif; ?>
+    <?php if ($inv['doctor_name']): ?><dt><?= $isLab ? 'Requested by' : 'Doctor' ?></dt><dd><?= e($inv['doctor_name']) ?></dd><?php endif; ?>
     <?php if ($inv['appt_date']): ?><dt>Appointment</dt><dd><?= e(date('d M Y', strtotime($inv['appt_date']))) ?>, <?= e(fmt_time(estimated_time($inv, (int)$inv['token']))) ?></dd><?php endif; ?>
     <?php if ($inv['booked_at']): ?><dt>Booked at</dt><dd><?= e(date('d M Y, g.i a', strtotime($inv['booked_at']))) ?><?= $inv['source'] === 'online' ? ' (online)' : ' (desk)' ?></dd><?php endif; ?>
     <?php if ($inv['appt_ref']): ?><dt>Booking ref</dt><dd><?= e($inv['appt_ref']) ?></dd><?php endif; ?>
   </dl>
   <table>
-    <thead><tr><th>Item</th><th class="amt">Amount</th></tr></thead>
+    <thead><tr><th><?= $isLab ? 'Lab test' : 'Item' ?></th><th class="amt">Amount</th></tr></thead>
     <tbody>
       <?php foreach ($items as $it): ?><tr><td><?= e($it['description']) ?><?= (int)$it['qty'] > 1 ? ' × ' . (int)$it['qty'] : '' ?></td><td class="amt"><?= e(money($it['qty'] * $it['price'])) ?></td></tr><?php endforeach; ?>
       <?php if ((float)$inv['discount'] > 0): ?><tr><td>Loyalty discount (<?= (int)$inv['discount_pct'] ?>%)</td><td class="amt">− <?= e(money($inv['discount'])) ?></td></tr><?php endif; ?>
@@ -74,7 +79,7 @@ if (($_GET['print'] ?? '') === '1') {
     <?php foreach ($payments as $p): ?> · <?= e(PAY_METHODS[$p['method']] ?? $p['method']) ?> <?= e(money($p['amount'])) ?><?php endforeach; ?></p>
   <?php if ($inv['kind'] === 'channel' && $inv['source'] === 'online' && (float)setting('online_channel_price') > 0): ?><p>Online channelling: the amount covers the consultation and the medicine.</p><?php endif; ?>
   <?php if ($inv['kind'] === 'lab'): ?><p>Your report opens online (and at the counter) once this invoice is fully paid.</p><?php endif; ?>
-  <footer class="foot"><span>Printed <?= e(date('d M Y, g.i a')) ?><?= $me['name'] ? ' by ' . e($me['name']) : '' ?></span><span>Thank you. Get well soon.</span></footer>
+  <footer class="foot"><span>Printed <?= e(date('d M Y, g.i a')) ?><?= $issuer !== '' ? ' · Issued by ' . e($issuer) : '' ?></span><span>Thank you. Get well soon.</span></footer>
 </article>
 <?php
     a5_end(true);
@@ -88,7 +93,7 @@ admin_header($kindLabel . ' ' . $inv['invoice_no'], $inv['kind'] === 'lab' ? 'la
     <h2><?= e($inv['patient_name'] ?? 'Patient') ?> <small class="muted"><?= e($inv['patient_no'] ?? '') ?></small></h2>
     <div class="row-gap">
       <span class="badge badge--<?= e(['paid' => 'completed', 'part' => 'arrived', 'unpaid' => 'booked', 'void' => 'cancelled'][$inv['status']] ?? 'booked') ?>"><?= e(INVOICE_STATUSES[$inv['status']] ?? '') ?></span>
-      <a class="btn btn--navy btn--small" href="invoice.php?id=<?= $id ?>&amp;print=1" target="_blank">Print A5</a>
+      <?= a5_issuer_form(admin_print_name($me), $isLab ? 'Print lab invoice (A5)' : 'Print invoice (A5)', ['action' => 'invoice.php', 'hidden' => ['id' => $id], 'new_tab' => true, 'class' => 'row-gap print-as', 'button_class' => 'btn btn--navy btn--small']) ?>
       <?php if ($inv['appointment_id']): ?><a class="btn btn--ghost btn--small" href="slip.php?appointment=<?= (int)$inv['appointment_id'] ?>&amp;print=1" target="_blank">Doctor slip</a><?php endif; ?>
       <?php if ($inv['patient_id']): ?><a class="btn btn--ghost btn--small" href="patient.php?id=<?= (int)$inv['patient_id'] ?>">Patient profile</a><?php endif; ?>
     </div>

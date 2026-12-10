@@ -3,10 +3,11 @@
  * The doctor's slip, A5: reception prints it when the patient arrives. It carries the patient (name, age, phone,
  * patient number), the doctor, the date and the token number; the doctor writes the medicine and any lab tests on it,
  * and the patient brings it back to reception (lab tests go on a separate lab invoice: Patient profile → Add lab tests).
+ * The footer names who issued it ("Issued by", see admin/_a5.php).
  */
 require __DIR__ . '/_layout.php';
 require __DIR__ . '/_a5.php';
-require_admin();
+$me = require_admin();
 $st = db()->prepare('SELECT a.*, d.name AS doctor_name, d.title AS doctor_title, d.qualifications, sp.name AS specialty, sc.start_time, sc.minutes_per_patient, sc.room, p.patient_no
     FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN schedules sc ON sc.id = a.schedule_id
     LEFT JOIN specialties sp ON sp.id = d.specialty_id LEFT JOIN patients p ON p.id = a.patient_id WHERE a.id = ?');
@@ -14,8 +15,10 @@ $st->execute([(int)($_GET['appointment'] ?? 0)]);
 $a = $st->fetch();
 if (!$a) { flash('error', 'Appointment not found.'); redirect('reception.php'); }
 $inv = appointment_invoice((int)$a['id']);
+a5_handle_issuer($me, 'slip.php?appointment=' . (int)$a['id'] . '&print=1');
+$issuer = a5_issuer($me);
 
-a5_start('Slip ' . $a['ref']);
+a5_start('Slip ' . $a['ref'], $issuer);
 ?>
 <article class="a5">
   <?php a5_head(); ?>
@@ -34,6 +37,6 @@ a5_start('Slip ' . $a['ref']);
   </dl>
   <section class="box box--rx"><h3>Rx · Medicine</h3></section>
   <section class="box box--lab"><h3>Lab tests</h3></section>
-  <footer class="foot"><span>Bring this slip back to reception. Pay for lab tests before they are done.</span><span>Printed <?= e(date('d M Y, g.i a')) ?></span></footer>
+  <footer class="foot"><span>Bring this slip back to reception. Pay for lab tests before they are done.</span><span>Printed <?= e(date('d M Y, g.i a')) ?><?= $issuer !== '' ? ' · Issued by ' . e($issuer) : '' ?></span></footer>
 </article>
 <?php a5_end(($_GET['print'] ?? '') === '1');

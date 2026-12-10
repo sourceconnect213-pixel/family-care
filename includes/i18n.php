@@ -135,7 +135,7 @@ function i18n_mark_reviewed(PDO $pdo, string $key, string $now): void
     try {
         $pdo->prepare('INSERT INTO translations (tkey, si, reviewed, updated_at) VALUES (?,NULL,1,?)')->execute([$key, $now]);
     } catch (PDOException $e) {
-        if ((string)$e->getCode() !== '23000') throw $e; // not a duplicate key
+        if (!db_is_duplicate($e)) throw $e; // not a duplicate key
         $update();
     }
 }

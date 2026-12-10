@@ -11,7 +11,7 @@ $base = start_server();
 
 function q1(string $sql, array $p = []): mixed
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $st = $pdo->prepare($sql);
     $st->execute($p);
     return $st->fetchAll(PDO::FETCH_NUM)[0][0] ?? null;

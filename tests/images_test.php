@@ -175,8 +175,7 @@ test('uploading the home photo in Admin saves both files and the photo descripti
     $file = make_image('jpg', 2400, 1200, '.jpg');
     $r = $c->post('admin/content.php', ['csrf' => $page->csrf(), 'hero_image_alt' => 'The front of the hospital', 'about_image_alt' => ''], ['hero_image' => $file]);
     assert_same(302, $r->code);
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $pdo->exec('PRAGMA busy_timeout = 10000');
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $get = fn(string $k) => $pdo->query("SELECT svalue FROM settings WHERE skey = '$k'")->fetchColumn();
     $name = $get('hero_image');
     global $saved;

@@ -15,8 +15,7 @@ $base = start_server();
  */
 function scalar(string $sql, array $params = []): mixed
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    $pdo->exec('PRAGMA busy_timeout = 10000');
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $st = $pdo->prepare($sql);
     $st->execute($params);
     $rows = $st->fetchAll(PDO::FETCH_NUM);
@@ -114,8 +113,15 @@ test('"Create logins for all doctors" makes one slip per doctor without a login 
     // Passwords are shown once: not on the next visit, and not in the database file
     assert_not_contains($main->get('admin/doctor_accounts.php')->body, $passwords[0]);
     $bytes = '';
-    foreach (['', '-wal'] as $suffix) {
-        if (is_file(DB_SQLITE_PATH . $suffix)) $bytes .= file_get_contents(DB_SQLITE_PATH . $suffix);
+    if (db_is_pgsql()) { // every row of every table, as text
+        $pdo = db_connect([PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+        foreach ($pdo->query('SELECT tablename FROM pg_tables WHERE schemaname = current_schema()')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+            $bytes .= json_encode($pdo->query("SELECT * FROM $t")->fetchAll(), JSON_UNESCAPED_UNICODE);
+        }
+    } else {
+        foreach (['', '-wal'] as $suffix) {
+            if (is_file(DB_SQLITE_PATH . $suffix)) $bytes .= file_get_contents(DB_SQLITE_PATH . $suffix);
+        }
     }
     assert_true(strlen($bytes) > 10000, 'read the database file');
     foreach ($passwords as $pw) assert_true(!str_contains($bytes, $pw), 'a temporary password is stored in the database file');

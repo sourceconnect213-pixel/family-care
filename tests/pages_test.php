@@ -22,8 +22,7 @@ $base = start_server();
 
 function rows(string $sql, array $params = []): array
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-    $pdo->exec('PRAGMA busy_timeout = 10000');
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     $st = $pdo->prepare($sql);
     $st->execute($params);
     return $st->fetchAll();

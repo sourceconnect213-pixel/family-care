@@ -1,9 +1,29 @@
 <?php
 /**
- * Small UI helpers shared by the public pages: icons, the shield avatar, the "Today at Care Hospital" board,
+ * Small UI helpers shared by the public pages: icons, the shield avatar, the "OPD" board,
  * photos with their small copy, prices, and the booking step indicator.
  * Styles live in assets/css/fc-components.css (.icon, .shield, .board, .steps) and fc-pages.css.
  */
+
+/**
+ * The hospital's years of experience for the home page: the setting experience_years_hospital when filled in, else the
+ * years since founded_year (the dispensary opened); 0 when neither is known (the stat is then hidden). $now: for tests.
+ */
+function hospital_experience_years(?int $now = null): int
+{
+    return experience_years_from(setting('experience_years_hospital'), setting('founded_year'), $now ?? time());
+}
+
+/** hospital_experience_years() for given setting values */
+function experience_years_from(string $set, string $founded, int $now): int
+{
+    $set = trim($set);
+    if ($set !== '' && ctype_digit($set) && (int)$set > 0) return (int)$set;
+    $founded = trim($founded);
+    $year = (int)date('Y', $now);
+    if (!ctype_digit($founded) || (int)$founded < 1800 || (int)$founded >= $year) return 0;
+    return $year - (int)$founded;
+}
 
 /** Stroke icons on a 24 px grid, drawn for this site. Names are part of the page templates' contract. */
 const UI_ICONS = [
@@ -107,7 +127,7 @@ function shield(array $doctor, string $size = 'md'): string
 }
 
 /**
- * The "Today at Care Hospital" board (spec §4.4). Rows:
+ * The "OPD" board (spec §4.4). Rows:
  *   'now'     every walk-in (OPD) shift on duty at $now, including last night's shift after midnight;
  *   'next'    the first walk-in shift starting later today;
  *   'tonight' the first walk-in overnight shift starting later today, unless it is already 'next';
@@ -159,7 +179,7 @@ function today_board(?int $now = null): array
 const BOARD_MAX_CLINICS = 5;
 
 /**
- * The board (spec §4.4) for a today_board() result: the night panel, titled "Today at Care Hospital" with the date,
+ * The board (spec §4.4) for a today_board() result: the night panel, titled "OPD" with the date,
  * one row per shift or clinic (amber time, doctor, what and until when, then a tag or a white "Book No. N"
  * button to book.php?schedule=&date=), "Tomorrow's clinics" over tomorrow's rows, and a note with a link
  * to the timetable when there are no clinics or more than BOARD_MAX_CLINICS.

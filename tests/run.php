@@ -14,10 +14,25 @@ if (!$files) {
     exit(1);
 }
 
+// FC_DB_DRIVER=pgsql (with FC_DB_HOST on this machine, FC_DB_PORT, FC_DB_NAME, FC_DB_USER) runs every file in its own
+// throwaway schema, fc_scratch_…, dropped afterwards.
+$pg = getenv('FC_DB_DRIVER') === 'pgsql';
+if ($pg && !in_array(getenv('FC_DB_HOST'), ['127.0.0.1', 'localhost', '::1'], true)) {
+    fwrite(STDERR, "Tests run only on a PostgreSQL server on this machine (FC_DB_HOST=127.0.0.1)\n");
+    exit(1);
+}
+$admin = $pg ? new PDO('pgsql:host=' . getenv('FC_DB_HOST') . ';port=' . (getenv('FC_DB_PORT') ?: '5432') . ';dbname=' . getenv('FC_DB_NAME'),
+    getenv('FC_DB_USER'), (string)getenv('FC_DB_PASS'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]) : null;
+
 $passed = $failed = 0;
 foreach ($files as $file) {
     $db = tempnam(sys_get_temp_dir(), 'fc-test-') . '.sqlite';
-    $proc = proc_open([PHP_BINARY, $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__), getenv() + ['FC_DB_PATH' => $db]);
+    $env = getenv() + ['FC_DB_PATH' => $db];
+    if ($pg) {
+        $schema = 'fc_scratch_' . bin2hex(random_bytes(6));
+        $env['FC_DB_SCHEMA'] = $schema;
+    }
+    $proc = proc_open([PHP_BINARY, $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__), $env);
     $out = stream_get_contents($pipes[1]);
     $err = stream_get_contents($pipes[2]);
     $code = proc_close($proc);
@@ -32,6 +47,7 @@ foreach ($files as $file) {
     $passed += $p;
     $failed += $f;
     foreach (['', '-wal', '-shm'] as $s) @unlink($db . $s);
+    if ($pg) $admin->exec("DROP SCHEMA IF EXISTS $schema CASCADE");
     @unlink(substr($db, 0, -7));
 }
 echo "\n$passed passed, $failed failed\n";

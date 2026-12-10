@@ -69,3 +69,36 @@ function set_test_contact(PDO $pdo): void
     $st = $pdo->prepare('UPDATE settings SET svalue = ? WHERE skey = ?');
     foreach (['phone' => '+94 11 000 0000', 'emergency_phone' => '+94 11 000 0000', 'email' => 'info@example.test', 'address' => 'Kandy Road, Kelaniya, Sri Lanka'] as $k => $v) $st->execute([$v, $k]);
 }
+
+/**
+ * A second throwaway database for one test, dropped when the test ends: a SQLite file in the temp directory, or a
+ * PostgreSQL schema next to this run's own. Returns the environment that points a PHP process at it.
+ */
+function scratch_database_env(): array
+{
+    require_once dirname(__DIR__, 2) . '/includes/db.php';
+    if (db_is_pgsql()) {
+        $schema = DB_SCHEMA . '_' . bin2hex(random_bytes(3));
+        on_test_exit(fn() => db()->exec("DROP SCHEMA IF EXISTS $schema CASCADE"));
+        return ['FC_DB_SCHEMA' => $schema];
+    }
+    $base = tempnam(sys_get_temp_dir(), 'fc-mig-');
+    $db = $base . '.sqlite';
+    on_test_exit(function () use ($base, $db) {
+        foreach (['', '-wal', '-shm'] as $s) @unlink($db . $s);
+        @unlink($base);
+    });
+    return ['FC_DB_PATH' => $db];
+}
+
+/** A connection to a database made by scratch_database_env() */
+function scratch_database_connect(array $env): PDO
+{
+    if (isset($env['FC_DB_SCHEMA'])) {
+        $pdo = db_connect();
+        $pdo->exec('SET search_path TO ' . $env['FC_DB_SCHEMA']);
+        return $pdo;
+    }
+    return new PDO('sqlite:' . $env['FC_DB_PATH'], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+}
+

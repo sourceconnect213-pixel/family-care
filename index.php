@@ -1,7 +1,7 @@
 <?php
 /**
  * Home page (spec §4.4, §4.5, §6, §8a; signature spec §4, §7.1): the headline and search, the live token board
- * ("Today at Care Hospital", the first section on the page), the patient jobs, then our specialists, services and the IHT Academy, About with
+ * ("OPD": today's shifts and clinics, the first section on the page), the patient jobs, then our specialists, services and the IHT Academy, About with
  * real numbers only, photos and videos (when any are ticked for the home page), the latest health tips, and Find us.
  */
 require __DIR__ . '/includes/functions.php';
@@ -26,7 +26,7 @@ $board = today_board();
 // The OPD band names the doctor on duty now: the board's first "now" row
 $opdNow = null;
 foreach ($board['rows'] as $r) if ($r['kind'] === 'now') { $opdNow = $r['schedule']; break; }
-// "Today at OPD service": every walk-in duty today, in time order (night duties read "9.00 pm – 6.00 am")
+// "Doctors on duty today": every walk-in duty today, in time order (night duties read "9.00 pm – 6.00 am")
 $opdToday = duty_roster()[(int)date('w', page_now())] ?? [];
 $reviews = testimonials();
 $onlinePrice = (float)setting('online_channel_price', '5000');
@@ -223,6 +223,7 @@ require __DIR__ . '/includes/header.php';
         <li><strong><?= count($doctorsAll) ?></strong> <span><?= e(tn('home.stat_doctors', count($doctorsAll))) ?></span></li>
         <li><strong><?= $specialtyCount ?></strong> <span><?= e(tn('home.stat_specialties', $specialtyCount)) ?></span></li>
         <li><strong><?= e(t('home.stat_opd_value')) ?></strong> <span><?= e(t('home.stat_opd')) ?></span></li>
+        <?php if ($years = hospital_experience_years(page_now())): ?><li class="home-numbers__years"><strong><?= e(t('home.stat_years_value', ['n' => $years])) ?></strong> <span><?= e(t('home.stat_years')) ?></span></li><?php endif; ?>
         <?php if (setting('founded_year') !== ''): ?><li><strong><?= e(setting('founded_year')) ?></strong> <span><?= e(t('home.history', ['year' => setting('founded_year'), 'hospital_year' => setting('hospital_year')])) ?></span></li><?php endif; ?>
       </ul>
       <?php if ($about): ?><a class="btn btn--line" href="<?= e(base_url('page.php?slug=about')) ?>"><?= e(t('home.about_more')) ?></a><?php endif; ?>

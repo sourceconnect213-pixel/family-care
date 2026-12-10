@@ -393,7 +393,7 @@ function doctors(?int $specialtyId = null, string $q = '', bool $activeOnly = tr
     $args = [];
     if ($activeOnly) $sql .= ' AND d.active = 1';
     if ($specialtyId) { $sql .= ' AND d.specialty_id = ?'; $args[] = $specialtyId; }
-    if ($q !== '') { $sql .= ' AND (d.name LIKE ? OR s.name LIKE ?)'; $args[] = "%$q%"; $args[] = "%$q%"; }
+    if ($q !== '') { $sql .= ' AND (d.name ' . db_like() . ' ? OR s.name ' . db_like() . ' ?)'; $args[] = "%$q%"; $args[] = "%$q%"; }
     $sql .= ' ORDER BY s.sort_order, d.name';
     $st = db()->prepare($sql);
     $st->execute($args);
@@ -791,6 +791,7 @@ function cancel_appointment(array $a, string $by, string $note = ''): bool
 
 require_once __DIR__ . '/sms.php';
 require_once __DIR__ . '/whatsapp.php';
+require_once __DIR__ . '/firebase.php';
 require_once __DIR__ . '/frontdesk.php';
 
 /* ---------- doctor login ---------- */
@@ -910,6 +911,7 @@ function web_url(string $url): string
     $url = trim($url);
     return preg_match('#^https?://[^\s/$.?\#][^\s]*$#i', $url) ? $url : '';
 }
+require_once __DIR__ . '/storage.php';
 require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/forms.php';

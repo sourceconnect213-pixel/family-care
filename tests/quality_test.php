@@ -10,19 +10,29 @@ require dirname(__DIR__) . '/tools/lib/sample_data.php';
 seed_sample_data(db());
 $base = start_server();
 
-test('page_now() honours FC_NOW only for a database under the system temp directory', function () {
+test('page_now() honours FC_NOW only for a scratch database (temp directory file, or fc_scratch_ schema)', function () {
     $db = getenv('FC_DB_PATH');
+    $schema = getenv('FC_DB_SCHEMA');
     try {
         putenv('FC_NOW=1000000000');
         assert_same(1000000000, page_now(), 'temp database: the fixed clock');
-        // The site's own data folder (a real install) must never run on a fixed clock, even if FC_NOW leaks in
-        putenv('FC_DB_PATH=' . dirname(__DIR__) . '/data/family_care.sqlite');
-        assert_true(abs(page_now() - time()) <= 2, 'database outside the temp directory: the real time');
-        putenv('FC_DB_PATH=');
-        assert_true(abs(page_now() - time()) <= 2, 'no database path: the real time');
+        if (db_is_pgsql()) {
+            // The live schema (not a throwaway fc_scratch_ one) must never run on a fixed clock
+            putenv('FC_DB_SCHEMA=care');
+            assert_true(abs(page_now() - time()) <= 2, 'the live schema: the real time');
+            putenv('FC_DB_SCHEMA');
+            assert_true(abs(page_now() - time()) <= 2, 'no schema named: the real time');
+        } else {
+            // The site's own data folder (a real install) must never run on a fixed clock, even if FC_NOW leaks in
+            putenv('FC_DB_PATH=' . dirname(__DIR__) . '/data/family_care.sqlite');
+            assert_true(abs(page_now() - time()) <= 2, 'database outside the temp directory: the real time');
+            putenv('FC_DB_PATH=');
+            assert_true(abs(page_now() - time()) <= 2, 'no database path: the real time');
+        }
     } finally {
         putenv('FC_NOW');
         putenv('FC_DB_PATH=' . $db);
+        if ($schema !== false) putenv('FC_DB_SCHEMA=' . $schema);
     }
 });
 

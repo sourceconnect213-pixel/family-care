@@ -63,8 +63,11 @@ final class Client
     }
 }
 
-/** Start `php -S` on a free port with this process's database; returns the base URL. Stops at shutdown. */
-function start_server(): string
+/**
+ * Start `php -S` on a free port with this process's database; returns the base URL. Stops at shutdown.
+ * $phpArgs go before -S (for example ['-d', 'auto_prepend_file=...']); $env is added to the server's environment.
+ */
+function start_server(array $phpArgs = [], array $env = []): string
 {
     $sock = stream_socket_server('tcp://127.0.0.1:0', $errno, $err);
     if (!$sock) throw new RuntimeException("No free port: $err");
@@ -72,9 +75,9 @@ function start_server(): string
     fclose($sock);
 
     $root = dirname(__DIR__, 2);
-    $env = getenv() + ['FC_DB_PATH' => (string)getenv('FC_DB_PATH')];
+    $env = $env + getenv() + ['FC_DB_PATH' => (string)getenv('FC_DB_PATH')];
     $env['FC_I18N_STRICT'] = '1';
-    $proc = proc_open(['php', '-S', "127.0.0.1:$port", '-t', $root], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root, $env);
+    $proc = proc_open(['php', ...$phpArgs, '-S', "127.0.0.1:$port", '-t', $root], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $root, $env);
     if (!is_resource($proc)) throw new RuntimeException('Could not start php -S');
     on_test_exit(function () use ($proc) {
         proc_terminate($proc);

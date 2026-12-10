@@ -3,7 +3,12 @@
  * The 24-hour dial on the home hero (v3 spec §7): a server-rendered SVG of today. The OPD ring is a full circle, every
  * specialist session an amber arc on the inner track, a white hand sits at the time now. The markup is the final state;
  * assets/js/site.js only adds `is-intro` when motion is allowed (arcs draw in, the hand sweeps from 0).
+ * Behind it all, inside the ring, a faded picture of the hospital (assets/img/dial-bg.webp, DIAL_BG): decorative,
+ * clipped round, cropped like object-fit: cover, kept faint (.dial__bg in fc-pages.css) so the readout stays legible.
  */
+
+/** The faded background picture inside the dial, under assets/ */
+const DIAL_BG = 'assets/img/dial-bg.webp';
 
 /** Degrees clockwise from the top for 'H:i' (24:00 is 360) */
 function dial_angle(string $hm): float
@@ -76,6 +81,8 @@ function dial_svg(array $data): string
     }
 
     return '<svg class="dial__svg" viewBox="0 0 320 320" role="img" aria-label="' . e($label) . '">'
+        . '<clipPath id="dial-bg-clip"><circle cx="160" cy="160" r="139"/></clipPath>'
+        . '<image class="dial__bg" href="' . e(base_url(DIAL_BG)) . '" x="21" y="21" width="278" height="278" preserveAspectRatio="xMidYMid slice" clip-path="url(#dial-bg-clip)" aria-hidden="true"/>'
         . '<circle class="dial__ring" cx="160" cy="160" r="140"/>' . $ticks
         . ($data['opd'] ? '<circle class="dial__opd" cx="160" cy="160" r="128"/>' : '')
         . '<circle class="dial__track" cx="160" cy="160" r="108"/>' . $arcs

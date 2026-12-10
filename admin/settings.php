@@ -24,11 +24,16 @@ $fields = [
     'loyalty_pct'        => ['Loyalty discount for registered patients (%)', 'number'],
     'founded_year'       => ['Year the dispensary opened (shown on the home page; empty to hide)', 'text'],
     'hospital_year'      => ['Year it became a hospital', 'text'],
+    'experience_years_hospital' => ['Years of experience shown on the home page, as "40+ years of care" (empty: worked out from the year the dispensary opened)', 'text'],
     'otp_channel'        => ['Patient sign-in codes go by', 'select', ['sms' => 'Normal SMS (through the SMS gateway in SMS messages)', 'whatsapp' => 'WhatsApp (needs the WhatsApp details below; falls back to SMS)']],
     'wa_phone_id'        => ['WhatsApp Cloud API: phone number ID (only if sign-in codes go by WhatsApp)', 'text'],
     'wa_template'        => ['WhatsApp Cloud API: approved authentication template name', 'text'],
     'wa_lang'            => ['WhatsApp template language code (for example en or en_US)', 'text'],
     'wa_token'           => ['WhatsApp Cloud API: access token (never shown again; leave empty to keep the saved one)', 'secret'],
+    'firebase_enabled'   => ['Patient sign-in with Firebase phone authentication (Google sends the SMS code; the code above stays the fallback)', 'select', ['0' => 'Off', '1' => 'On (needs the Firebase web app details below)']],
+    'firebase_api_key'   => ['Firebase web app: apiKey (public: it is sent to the browser)', 'text'],
+    'firebase_project_id' => ['Firebase web app: projectId', 'text'],
+    'firebase_auth_domain' => ['Firebase web app: authDomain (for example your-project.firebaseapp.com)', 'text'],
 ];
 
 if (is_post()) {
@@ -41,7 +46,9 @@ if (is_post()) {
         if ($key === 'loyalty_pct') $val = (string)min(100, max(0, (int)$val));
         if ($type === 'number') $val = (string)max(0, (int)$val);
         if ($key === 'booking_days_ahead') $val = (string)min(180, max(1, (int)$val));
+        if ($key === 'experience_years_hospital' && $val !== '') $val = ctype_digit($val) && (int)$val > 0 ? (string)min(200, (int)$val) : '';
         if ($type === 'url' && $val !== '' && !preg_match('#^https?://#i', $val)) $val = '';
+        if ($key === 'firebase_project_id') $val = strtolower(preg_replace('/[^A-Za-z0-9-]/', '', $val));
         if ($key === 'map_embed_url' && preg_match('#src="([^"]+)"#', (string)($_POST[$key] ?? ''), $m)) $val = html_entity_decode($m[1]); // pasted the whole <iframe>
         $st->execute([$val, $key]);
     }
@@ -59,7 +66,8 @@ admin_header('Hospital settings', 'settings');
         <?php if ($type === 'textarea'): ?>
           <textarea name="<?= e($key) ?>" rows="3"><?= e(setting($key)) ?></textarea>
         <?php elseif ($type === 'select'): ?>
-          <select name="<?= e($key) ?>"><?php foreach ($opts as $ov => $ol): ?><option value="<?= e($ov) ?>"<?= setting($key) === $ov ? ' selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?></select>
+          <select name="<?= e($key) ?>"><?php foreach ($opts as $ov => $ol): ?><option value="<?= e($ov) ?>"<?= setting($key) === (string)$ov ? ' selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?></select>
+        <?php elseif ($type === 'secret'): ?>
           <input type="password" name="<?= e($key) ?>" value="" autocomplete="off" placeholder="<?= setting($key) !== '' ? 'Saved' : 'Not set' ?>">
         <?php else: ?>
           <input type="<?= e($type) ?>" name="<?= e($key) ?>" value="<?= e(setting($key)) ?>"<?= $type === 'number' ? ' min="0"' : '' ?>>

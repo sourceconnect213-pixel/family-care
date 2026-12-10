@@ -59,6 +59,15 @@ Each **doctor gets their own login** at `/portal`. There they see only their own
 
 **Patient accounts.** Patients sign in at `/account.php` (or from the band on the home page) with their name and mobile number; a 6-digit code (5 minutes, 5 tries) comes as a **normal SMS** through the SMS gateway in Admin → SMS messages. If you prefer WhatsApp, choose it in Admin → Hospital settings → "Patient sign-in codes go by" and fill in the Meta WhatsApp Cloud API details (access token, phone number ID, an approved *authentication* template); if WhatsApp fails, the code still goes by SMS. Codes are stored hashed and never written to the SMS log. Patients can also reach the hospital on WhatsApp **070 299 1777** (floating button, contact page).
 
+**Patient sign-in with Firebase (optional).** Instead of the hospital's own code, Google's Firebase Authentication can send and check the SMS code. It is off by default; with it off, or in a browser without JavaScript, or if Firebase fails before sending, sign-in works exactly as above. To switch it on:
+
+1. In the [Firebase console](https://console.firebase.google.com/) create a project (or use an existing one) and add a **Web app** to it.
+2. Authentication → Sign-in method: enable **Phone**.
+3. Authentication → Settings → Authorized domains: add `carehospitalkelaniya.com` (and `www.carehospitalkelaniya.com` if the site answers there).
+4. From the web app's config (`firebaseConfig`), copy `apiKey`, `projectId` and `authDomain` into Admin → Hospital settings → the Firebase fields, and set "Patient sign-in with Firebase" to On. The API key is public by design (it goes to the browser); access is limited by the authorized domains.
+
+The sign-in page then loads the Firebase JS SDK (pinned version, from `www.gstatic.com`, on that page only) with an invisible reCAPTCHA. After the patient types the code, the browser sends Firebase's ID token to the site, which checks it against Google's public certificates (signature, expiry, project, issuer) and that it is for the number typed, then signs the patient in the usual way. Google's certificates are cached in `data/firebase-certs.json`. **Cost:** Firebase phone sign-in is billed per SMS on the Blaze (pay-as-you-go) plan, at Google's rate for Sri Lanka, with a daily SMS quota per project; set a budget alert in Google Cloud and, if you like, restrict SMS regions to Sri Lanka (Authentication → Settings → SMS region policy).
+
 **Patient reviews.** Admin → Patient reviews holds the quotes for the home page slider "What our patients say" (arrows, dots, a new review every 6 seconds with a Pause button). Add only real reviews, with the patient's permission. A review can be English-only, Sinhala-only or both, and can be linked to a doctor so it also shows on that doctor's page. With no reviews the section is hidden.
 
 **Doctors' own accounts.** A doctor can ask for a login at `/portal/register.php`. The request stays switched off and hidden from the website until the main admin approves it in Admin → Doctor logins (a note appears on the dashboard).
@@ -74,7 +83,35 @@ Colours come from the logo: navy blue `#0B2265` and red `#E30613`.
 location ~ ^/(data|uploads/private)/ { deny all; }
 ```
 
-No database server is needed: data is stored in `data/family_care.sqlite`, created automatically on first visit. To use MySQL instead, set `DB_DRIVER` to `mysql` in `includes/config.php`, fill in the connection details and create an empty database. The tables are created for you.
+No database server is needed: data is stored in `data/family_care.sqlite`, created automatically on first visit. The live site uses Supabase (PostgreSQL) instead: see [Database: Supabase](#database-supabase). MySQL also works: to use it, set `DB_DRIVER` to `mysql` in `includes/config.php`, fill in the connection details and create an empty database. The tables are created for you.
+
+## Database: Supabase
+
+The live database is the Supabase project `zjdovqayygfnovjvylmr` (Mumbai). The website's tables are in a private schema, `care`, that the Supabase web API does not serve, so the public API keys cannot read patient data.
+
+- **Who can read the data:** only the `care_app` database role, which owns the tables. `anon`, `authenticated` and `service_role` have no access to the schema. Row Level Security is on for every table with no policies, so any other role that ever gets access still sees no rows. The PHP code checks who may see what (admin roles, doctors see only their own patients, patients only their own records).
+- **Connect the website:** copy `includes/config.local.example.php` to `includes/config.local.php` on the server and put in the `care_app` password. The hosting needs PHP with `pdo_pgsql` and must allow outgoing connections to port 5432. Never put the password in `includes/config.php` or in git.
+- **Move a SQLite database across:** `php tools/sqlite-to-pgsql.php data/family_care.sqlite care > import.sql` writes one transaction that empties the `care` tables, copies every row (parents before children) and resets the id counters. Run it as `care_app`. The source must already be at the current schema version: open the site once on it first.
+- **Tests:** `php tests/run.php` uses SQLite. To run the same tests on PostgreSQL, set `FC_DB_DRIVER=pgsql` and `FC_DB_HOST`/`FC_DB_PORT`/`FC_DB_USER`/`FC_DB_PASS` to a **local** server: each test file gets its own throw-away schema, and the runner refuses any host that is not on this machine.
+- **Back-ups:** Supabase keeps daily back-ups on paid plans. On the free plan, export regularly (Supabase → Database → Backups, or `pg_dump --schema=care`).
+
+## File storage: Cloudflare R2
+
+Uploaded files (doctor and website photos, videos, CVs from Careers, patient lab reports) are kept in `uploads/` on the server. That stays the default. Optionally they can live in a Cloudflare R2 bucket instead, so they survive a move to new hosting and do not fill the hosting disk. R2 is switched on only by settings in `includes/config.local.php` (never in the database or the admin panel); with `R2_BUCKET` missing or empty everything works from `uploads/` exactly as before. R2 is not enabled on the hospital's Cloudflare account yet.
+
+1. **Turn R2 on:** Cloudflare dashboard → R2 Object Storage → enable it (Cloudflare asks for a payment method even for the free tier).
+2. **Create the bucket**, for example `care-hospital-uploads`. Leave **Public access** off (no r2.dev address).
+3. **Create an API token:** R2 → Manage R2 API Tokens → Create API token, permission **Object Read & Write**, applied to **this bucket only** (not all buckets, never Admin). Copy the Access Key ID and Secret Access Key (shown once), and note the Account ID.
+4. **Fill in `includes/config.local.php`** (see the commented lines in `includes/config.local.example.php`): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Never commit that file.
+5. **Copy the existing files across** before switching over (see below), then upload a test photo in Admin and download a lab report to check.
+
+How it works: the files keep the same names as keys (`doctors/abc.jpg`, `site/abc.jpg`, `private/abc.pdf`), so the database does not change. Photos are still checked and resized on the server first, then uploaded. Requests are signed (AWS Signature V4) by `includes/s3.php`; `includes/storage.php` is the one place that decides between disk and R2.
+
+- **Photos and videos** are served by `media.php?f=site/abc.jpg`, which fetches them from the bucket with long browser caching. Optionally, give the bucket a **custom domain** (R2 → bucket → Settings → Custom Domains) and set `R2_PUBLIC_URL` to it, so images load straight from Cloudflare. A custom domain makes **every** object in that bucket public, so then also create a second bucket with no public access for private files and set `R2_PRIVATE_BUCKET` (give the token access to both buckets). Without `R2_PRIVATE_BUCKET` the site refuses to store CVs and lab reports rather than put them in a public bucket.
+- **CVs and lab reports stay private:** never make `private/` (or the private bucket) public, never give it a custom domain or r2.dev address. They are only ever sent by `admin/download.php`, `reports.php` and `account.php` after the usual checks (staff sign-in, report number and phone, patient account and paid invoice); `media.php` refuses them.
+- **Moving existing files:** `php tools/upload-to-r2.php` lists what it would copy from `uploads/` (a dry run, nothing changes); `php tools/upload-to-r2.php --apply` copies every file the bucket does not have yet, and can be run again safely. It never deletes local files: keep `uploads/` (and back it up) until the site has worked on R2 for a while. Like every tool it runs only from the command line and answers 404 on the web.
+- **Back-ups:** R2 keeps one copy of each file. Copy the bucket regularly (for example with `rclone`), or keep `uploads/` as well.
+- **Tests:** R2 cannot be tested live yet; `tests/storage_test.php` checks the signing against AWS's published examples and runs uploads, downloads, deletes, `media.php` and the copy tool against a fake S3 server.
 
 ## Put it online (cPanel)
 
@@ -174,7 +211,8 @@ reports.php                                         patients download lab report
 health-checks.php                                   health check packages
 academy.php                                         IHT Training courses and applications
 book.php, booking.php, check.php                    booking, confirmation, check/cancel
-account.php                                         patient account: WhatsApp code sign-in, appointments, bills, reports
+account.php                                         patient account: SMS/WhatsApp or Firebase code sign-in, appointments, bills, reports
+includes/firebase.php, assets/js/account-firebase.js  optional Firebase phone sign-in (ID token check, browser side)
 admin/reception.php, patient.php, invoice.php,      front desk: lookup, patient profile, invoices (A5),
 admin/slip.php, day.php                               doctor slip (A5), day totals
 admin/lab_orders.php, lab_tests.php                 lab invoices and test prices
@@ -190,8 +228,11 @@ assets/                                             CSS, JS, logo
 data/                                               SQLite database (not in git)
 uploads/doctors/, uploads/site/                     doctor and website photos (not in git)
 uploads/private/                                    CVs sent through Careers and patient lab reports: blocked from the web, staff download CVs in the Inbox
+includes/storage.php, includes/s3.php               uploaded files on disk (default) or in Cloudflare R2 (see File storage)
+media.php                                           photos and videos from R2 when the bucket has no public domain
+tools/upload-to-r2.php                              copies uploads/ to the R2 bucket (dry run unless --apply)
 ```
 
 ## Back-ups
 
-Download `data/family_care.sqlite` and the `uploads/` folder regularly. That is the whole database.
+With SQLite: download `data/family_care.sqlite` and the `uploads/` folder regularly. That is the whole database. With Supabase: export the `care` schema (see [Database: Supabase](#database-supabase)) and download `uploads/`.

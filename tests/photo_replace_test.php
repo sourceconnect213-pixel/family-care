@@ -40,7 +40,7 @@ function not_an_image(): string
 /** Fresh read of the doctor's photo column (the web server changed it, not this process) */
 function photo_of(int $id): ?string
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $st = $pdo->prepare('SELECT photo FROM doctors WHERE id = ?');
     $st->execute([$id]);
     $v = $st->fetchColumn();
@@ -52,7 +52,7 @@ function give_photo(int $id): string
 {
     [$name, $err] = save_photo(['name' => 'a.jpg', 'tmp_name' => jpeg(), 'error' => UPLOAD_ERR_OK, 'size' => 1000], 'doctors', null, 800);
     assert_same(null, $err);
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->prepare('UPDATE doctors SET photo = ? WHERE id = ?')->execute([$name, $id]);
     return $name;
 }
@@ -149,7 +149,7 @@ test('the portal turns the admin-only "uploads folder" message into one for doct
 
 function avatar_of(int $id): string
 {
-    $pdo = new PDO('sqlite:' . DB_SQLITE_PATH, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo = db_connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     return (string)$pdo->query("SELECT avatar FROM doctors WHERE id = $id")->fetchColumn();
 }
 

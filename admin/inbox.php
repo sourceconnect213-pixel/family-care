@@ -15,7 +15,7 @@ if (is_post()) {
         redirect('inbox.php?id=' . $id);
     }
     if ($row && ($_POST['action'] ?? '') === 'delete') {
-        if ($row['attachment']) @unlink(PRIVATE_UPLOAD_DIR . '/' . basename($row['attachment']));
+        if ($row['attachment']) storage_delete('private/' . basename($row['attachment']));
         $pdo->prepare('DELETE FROM enquiries WHERE id = ?')->execute([$id]);
         flash('success', 'Message deleted.');
     }
@@ -71,7 +71,7 @@ $where = ['1=1']; $args = [];
 if (isset(ENQUIRY_KINDS[$kind])) { $where[] = 'kind = ?'; $args[] = $kind; }
 if (isset(ENQUIRY_STATUSES[$status])) { $where[] = 'status = ?'; $args[] = $status; }
 elseif ($status === '') { $where[] = "status <> 'done'"; }
-if ($q !== '') { $where[] = '(name LIKE ? OR phone LIKE ? OR email LIKE ? OR message LIKE ? OR ref_title LIKE ?)'; array_push($args, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%"); }
+if ($q !== '') { $l = db_like(); $where[] = "(name $l ? OR phone $l ? OR email $l ? OR message $l ? OR ref_title $l ?)"; array_push($args, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%"); }
 $st = $pdo->prepare('SELECT * FROM enquiries WHERE ' . implode(' AND ', $where) . ' ORDER BY created_at DESC LIMIT 500');
 $st->execute($args);
 $rows = $st->fetchAll();

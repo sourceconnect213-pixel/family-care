@@ -101,9 +101,10 @@ function save_private_file(array $f): array
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
     ][$mime] ?? null;
     if (!$ext) return [null, null, t('form.err_type')];
-    if (!is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
+    if (!storage_is_r2() && !is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
     $name = bin2hex(random_bytes(12)) . '.' . $ext;
-    if (!move_uploaded_file($f['tmp_name'], PRIVATE_UPLOAD_DIR . '/' . $name)) return [null, null, t('form.err_save')];
+    // stored under private/ (uploads/private or the R2 bucket): never given a public address
+    if (!is_uploaded_file($f['tmp_name']) || !storage_put("private/$name", $f['tmp_name'], $mime)) return [null, null, t('form.err_save')];
     $original = preg_replace('/[^\w.\- ]+/u', '_', mb_substr(basename((string)$f['name']), 0, 120));
     return [$name, $original, null];
 }

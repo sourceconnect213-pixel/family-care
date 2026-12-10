@@ -24,8 +24,7 @@ if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) >
         $st = $pdo->prepare('SELECT file FROM lab_reports WHERE id = ?');
         $st->execute([(int)($_POST['id'] ?? 0)]);
         if ($file = $st->fetchColumn()) {
-            $path = PRIVATE_UPLOAD_DIR . '/' . basename($file);
-            if (is_file($path) && !@unlink($path)) {
+            if (!storage_delete('private/' . basename($file))) {
                 flash('error', 'The file could not be deleted, so the report was kept. Check the folder permissions.');
             } else {
                 $pdo->prepare('DELETE FROM lab_reports WHERE id = ?')->execute([(int)$_POST['id']]);
@@ -46,9 +45,9 @@ if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) >
         elseif ($f['size'] > 10 * 1024 * 1024) $errors[] = 'The PDF is larger than 10 MB.';
         elseif ((new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) !== 'application/pdf' || file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') $errors[] = 'That file is not a PDF.';
         if (!$errors) {
-            if (!is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
+            if (!storage_is_r2() && !is_dir(PRIVATE_UPLOAD_DIR)) mkdir(PRIVATE_UPLOAD_DIR, 0775, true);
             $name = bin2hex(random_bytes(12)) . '.pdf';
-            if (!move_uploaded_file($f['tmp_name'], PRIVATE_UPLOAD_DIR . '/' . $name)) {
+            if (!is_uploaded_file($f['tmp_name']) || !storage_put("private/$name", $f['tmp_name'], 'application/pdf')) {
                 $errors[] = 'The file could not be saved. Try again.';
             } else {
                 $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -61,7 +60,7 @@ if (is_post() && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) >
                         $ins->execute([$ref, $form['patient_name'], $phone, $form['test_name'], $name, time(), $patientId, $order['id'] ?? null, $order['doctor_id'] ?? null]);
                         break;
                     } catch (PDOException $e) { // only a taken ref (UNIQUE) is retried
-                        if ($e->getCode() !== '23000' || $try >= 9) { @unlink(PRIVATE_UPLOAD_DIR . '/' . $name); throw $e; }
+                        if (!db_is_duplicate($e) || $try >= 9) { storage_delete("private/$name"); throw $e; }
                     }
                 }
                 flash('success', "Report uploaded. Report number: $ref. Write it on the patient's receipt." . ($order && $order['status'] !== 'paid' ? ' The lab invoice is not fully paid yet, so the patient can open it only after paying.' : ''));

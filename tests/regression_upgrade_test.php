@@ -5,10 +5,10 @@ require __DIR__ . '/lib/harness.php';
 
 $script = __DIR__ . '/fixtures/upgrade_scenario.php';
 
-/** Run the scenario script against its own database file; returns its stdout */
-function run_scenario(string $script, string $db, array $args): string
+/** Run the scenario script against its own database (scratch_database_env()); returns its stdout */
+function run_scenario(string $script, array $env, array $args): string
 {
-    $p = proc_open([PHP_BINARY, $script, ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__), ['FC_DB_PATH' => $db] + getenv());
+    $p = proc_open([PHP_BINARY, $script, ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__), $env + getenv());
     $out = stream_get_contents($pipes[1]);
     $err = stream_get_contents($pipes[2]);
     $code = proc_close($p);
@@ -18,12 +18,7 @@ function run_scenario(string $script, string $db, array $args): string
 
 foreach ([1, 2, 3, 4, 5, 6, 7] as $n) {
     test("a version $n database keeps its data when upgraded", function () use ($script, $n) {
-        $base = tempnam(sys_get_temp_dir(), 'fc-upg-');
-        $db = $base . '.sqlite';
-        on_test_exit(function () use ($base, $db) {
-            foreach (['', '-wal', '-shm'] as $s) @unlink($db . $s);
-            @unlink($base);
-        });
+        $db = scratch_database_env();
         run_scenario($script, $db, ['build', (string)$n]);
         $r = json_decode(run_scenario($script, $db, ['upgrade']), true);
         assert_true(is_array($r), 'upgrade should print JSON');

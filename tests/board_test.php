@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// The "Today at Care Hospital" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
+// The "OPD" board (spec §4.4): which OPD shifts and clinics it lists, at fixed times,
 // using the real seeded roster (migration v4) and the demo channelling doctor (16:00–19:00 every day).
 //   Gamage    every day 17:00–21:00          Perera  Mon, Tue 08:00–17:00; Fri 14:00–17:00
 //   Wijesundara Wed, Sat, Sun 08:00–17:00; Mon–Sat 21:00–06:00 (night)    Vipulanga  Sun 21:00–06:00 (night)
@@ -275,9 +275,9 @@ function row_texts(DOMXPath $x): array
 
 $monday10 = at('2026-11-30 10:00');
 
-test('the board is titled "Today at Care Hospital" with the date of $now', function () use ($monday10) {
+test('the board is titled "OPD" with the date of $now', function () use ($monday10) {
     $x = html_xpath(board_html(board_of([]), $monday10));
-    assert_same('Today at Care Hospital', text_at($x, '//h2[' . has_class('board__title') . ']'));
+    assert_same('OPD', text_at($x, '//h2[' . has_class('board__title') . ']'));
     assert_same('Monday 30 November', text_at($x, '//*[' . has_class('board__date') . ']'));
 });
 
@@ -423,7 +423,7 @@ test('home: the actions under the hero are Channel a doctor, My booking and Emer
 test('home: the board is the first section in main, under the headline and search, before the actions; only one', function () use ($home) {
     $x = $home();
     assert_same(1, $x->query('//*[' . has_class('board') . ']')->length);
-    assert_same('Today at Care Hospital', text_at($x, '//*[' . has_class('board') . ']//h2'));
+    assert_same('OPD', text_at($x, '//*[' . has_class('board') . ']//h2'));
     $first = $x->query('//main//section')->item(0);
     assert_true($first !== null && str_contains(' ' . $first->getAttribute('class') . ' ', ' board '), 'first section in main: ' . ($first ? $first->getAttribute('class') : 'none'));
     assert_same(1, $x->query('//main//h1/following::*[' . has_class('board') . ']')->length, 'the headline comes first');
@@ -462,11 +462,12 @@ test('home: no invented numbers; doctors and specialties are counted, and the OP
     $x = $home();
     $items = [];
     foreach ($x->query('//ul[' . has_class('home-numbers') . ']/li') as $li) $items[] = trim(preg_replace('/\s+/u', ' ', $li->textContent));
-    assert_same(4, count($items));
+    assert_same(5, count($items));
     assert_same('9 doctors', $items[0], '4 OPD, 4 specialists and the demo doctor');
     assert_same('3 specialties', $items[1], 'scan, VOG and dental; the OPD has its own line');
     assert_contains($items[2], '24 hours');
-    assert_contains($items[3], '1986', 'the year the dispensary opened, a real number');
+    assert_true((bool)preg_match('/^\d+\+ years of care$/', $items[3]), 'years since the dispensary opened (1986), worked out: ' . $items[3]);
+    assert_contains($items[4], '1986', 'the year the dispensary opened, a real number');
 });
 
 test('home: the hero has no photo; the home photo shows in the About band, ahead of the About photo', function () use ($home, &$photos) {
