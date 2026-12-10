@@ -20,7 +20,9 @@ if (is_post()) {
     $action = (string)($_POST['action'] ?? '');
     if ($action === 'loyalty') {
         if ($inv['status'] === 'void') flash('error', 'That invoice is cancelled.');
-        else {
+        elseif (!empty($_POST['loyalty']) && (float)$inv['paid'] > round((float)$inv['subtotal'] * (100 - (int)setting('loyalty_pct', '10')) / 100, 2) + 0.001) {
+            flash('error', 'This invoice is already paid more than the discounted total. Take the payment back first, add the discount, then record the payment again.');
+        } else {
             set_invoice_loyalty($id, !empty($_POST['loyalty']));
             flash('success', !empty($_POST['loyalty']) ? 'Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added. The invoice is updated.' : 'Loyalty discount removed.');
         }

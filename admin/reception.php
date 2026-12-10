@@ -26,7 +26,17 @@ if (is_post()) {
         $res = book_appointment((int)($_POST['schedule'] ?? 0), (string)($_POST['date'] ?? ''), $p, 'admin');
         if (!$res['ok']) { flash('error', $res['error']); redirect('reception.php?q=' . urlencode($p['phone'])); }
         $inv = appointment_invoice((int)$res['appointment']['id']);
-        flash('success', 'Booked token No. ' . $res['appointment']['number'] . ' with ' . $res['appointment']['doctor_name'] . ' for ' . $p['name'] . '.');
+        $msg = 'Booked token No. ' . $res['appointment']['number'] . ' with ' . $res['appointment']['doctor_name'] . ' for ' . $p['name'] . '.';
+        if ($inv && !empty($_POST['loyalty'])) { set_invoice_loyalty((int)$inv['id'], true); $inv = get_invoice((int)$inv['id']); $msg .= ' Loyalty discount (' . (int)setting('loyalty_pct', '10') . '%) added.'; }
+        // Paid at the counter now: the whole invoice, cash or online. "Not paid yet" leaves it unpaid (pay later on the invoice).
+        $pay = (string)($_POST['payment'] ?? '');
+        if ($inv && isset(PAY_METHODS[$pay])) {
+            $err = add_payment((int)$inv['id'], round((float)$inv['total'] - (float)$inv['paid'], 2), $pay, (int)$me['id']);
+            $msg .= $err ? ' The payment was not recorded: ' . $err : ' Paid in full (' . PAY_METHODS[$pay] . ').';
+        } else {
+            $msg .= ' Not paid yet.';
+        }
+        flash('success', $msg . ' Print the invoice and the doctor slip here.');
         redirect($inv ? 'invoice.php?id=' . (int)$inv['id'] : 'reception.php');
     }
     redirect('reception.php');
@@ -132,7 +142,8 @@ admin_header('Reception', 'reception');
 <?php if ($q !== '' && !$patient && !$matches): ?>
 <section class="panel">
   <h2>Not registered yet</h2>
-  <p class="muted">No patient with “<?= e($q) ?>”. Register them once; next time their details come up from the mobile number.</p>
+  <p>No patient with “<?= e($q) ?>”. To channel them now, fill in <a href="#book"><strong>Book an appointment</strong></a> below: they are registered with the booking, and the invoice and doctor slip are ready to print.</p>
+  <details class="register-only"><summary>Only register them (no booking)</summary>
   <form method="post" class="grid-form">
     <?= csrf_field() ?><input type="hidden" name="action" value="register">
     <label>Name <input name="patient_name" required></label>
@@ -142,11 +153,13 @@ admin_header('Reception', 'reception');
     <label>NIC <input name="nic"></label>
     <div><button class="btn btn--navy" type="submit">Register patient</button></div>
   </form>
+  </details>
 </section>
 <?php endif; ?>
 
 <section class="panel" id="book">
   <h2>Book an appointment<?= $patient ? ' for ' . e($patient['name']) : '' ?></h2>
+  <?php if (!$patient): ?><p class="muted">A new patient is registered with the booking, from these details.</p><?php endif; ?>
   <form method="get" class="lookup">
     <?php if ($q !== ''): ?><input type="hidden" name="q" value="<?= e($q) ?>"><?php endif; ?>
     <label>Date <input type="date" name="date" value="<?= e($bookDate) ?>" min="<?= e($today) ?>"></label>
@@ -170,6 +183,11 @@ admin_header('Reception', 'reception');
     <label>Gender <select name="gender"><option value="">–</option><?php foreach (['female' => 'Female', 'male' => 'Male', 'other' => 'Other'] as $k => $l): ?><option value="<?= $k ?>"<?= ($patient['gender'] ?? '') === $k ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
     <label>NIC <input name="nic" value="<?= e((string)($patient['nic'] ?? '')) ?>"></label>
     <label class="span-2">What is it about? <input name="notes" maxlength="500" placeholder="Fever, follow-up, scan…"></label>
+    <?php if ($patient && $patient['loyalty']): ?><label class="check span-2"><input type="checkbox" name="loyalty" value="1" checked> Loyalty discount (<?= (int)setting('loyalty_pct', '10') ?>%)</label><?php endif; ?>
+    <fieldset class="pay-choice"><legend>Payment</legend>
+      <label class="check"><input type="radio" name="payment" value="" checked> Not paid yet</label>
+      <?php foreach (PAY_METHODS as $k => $l): ?><label class="check"><input type="radio" name="payment" value="<?= e($k) ?>"> Paid in full · <?= e($l) ?></label><?php endforeach; ?>
+    </fieldset>
     <div><button class="btn btn--red" type="submit">Book and make invoice</button></div>
   </form>
   <?php endif; ?>
