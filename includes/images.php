@@ -33,7 +33,8 @@ function photo_error_for_doctor(string $error): string
 }
 
 /**
- * Save an uploaded photo (JPG, PNG or WebP; up to 5 MB for site photos, 3 MB for doctors).
+ * Save an uploaded photo (JPG, PNG or WebP; up to 5 MB for site photos, 3 MB for doctors; 4 MB at most on Vercel).
+ * Without GD (Vercel's PHP has none) the checked original is stored as both copies, a JPEG without its metadata.
  * @return array [filename|null, error|null]; on an error the old photo ($replace) is kept
  */
 function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): array
@@ -42,11 +43,11 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     $info = $f['error'] === UPLOAD_ERR_OK ? @getimagesize($f['tmp_name']) : false;
     $ext = $info ? ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
     if (!$ext) return [$replace, 'Photo must be a JPG, PNG or WebP image.'];
-    $limitMb = $dir === 'doctors' ? 3 : 5;
+    $limitMb = upload_mb($dir === 'doctors' ? 3 : 5);
     if ($f['size'] > $limitMb * 1024 * 1024) return [$replace, "Photo must be smaller than $limitMb MB."];
 
     [$path] = photo_dir($dir);
-    if (!storage_is_r2() && !is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, PHOTO_SAVE_FAILED];
+    if (storage_is_local() && !is_dir($path) && !@mkdir($path, 0775, true) && !is_dir($path)) return [$replace, PHOTO_SAVE_FAILED];
     $name = bin2hex(random_bytes(10)) . '.' . $ext;
     $card = photo_card_name($name);
 
@@ -54,6 +55,7 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     if ($enc === null) { // this server's GD can't handle the file (or not enough memory): keep the original bytes
         $bytes = @file_get_contents($f['tmp_name']);
         if ($bytes === false) return [$replace, PHOTO_SAVE_FAILED];
+        if ($ext === 'jpg') $bytes = photo_jpeg_strip_metadata($bytes, photo_exif_orientation($f['tmp_name']));
         $enc = [$bytes, $bytes];
     }
     [$full, $small] = $enc;
@@ -73,6 +75,51 @@ function save_photo(array $f, string $dir, ?string $replace, int $maxWidth): arr
     }
     if ($replace) delete_photo($replace, $dir);
     return [$name, null];
+}
+
+/** Can this server's PHP re-encode photos? (GD; Vercel's PHP has none) */
+function photo_gd_available(): bool
+{
+    return function_exists('imagecreatefromstring') && function_exists('imagescale') && function_exists('imagejpeg');
+}
+
+/** The EXIF orientation (1 to 8) of a JPEG file, 1 when there is none or it cannot be read */
+function photo_exif_orientation(string $file): int
+{
+    if (!function_exists('exif_read_data')) return 1;
+    $o = (int)(@exif_read_data($file)['Orientation'] ?? 1);
+    return $o >= 1 && $o <= 8 ? $o : 1;
+}
+
+/**
+ * A JPEG without its metadata (EXIF with GPS and camera details, XMP, ICC and maker data: the APP1 to APP15 segments),
+ * for when GD cannot re-encode it. The picture data is untouched. An $orientation other than 1 is written back as a
+ * minimal EXIF block holding only that, so a phone photo still shows upright. Bytes that do not parse as a JPEG are
+ * returned unchanged.
+ */
+function photo_jpeg_strip_metadata(string $bytes, int $orientation = 1): string
+{
+    if (substr($bytes, 0, 2) !== "\xFF\xD8") return $bytes;
+    $out = "\xFF\xD8";
+    if ($orientation >= 2 && $orientation <= 8) {
+        // big-endian TIFF header, one IFD with one entry: 0x0112 Orientation, SHORT, count 1
+        $tiff = "MM\0*" . pack('N', 8) . pack('n', 1) . pack('nnN', 0x0112, 3, 1) . pack('n', $orientation) . "\0\0" . pack('N', 0);
+        $out .= "\xFF\xE1" . pack('n', 2 + 6 + strlen($tiff)) . "Exif\0\0" . $tiff;
+    }
+    $pos = 2;
+    $len = strlen($bytes);
+    while ($pos + 4 <= $len) {
+        if ($bytes[$pos] !== "\xFF") return $bytes; // not a marker where one must be: leave the file as it is
+        $marker = ord($bytes[$pos + 1]);
+        if ($marker === 0xFF) { $pos++; continue; } // fill byte
+        if ($marker === 0xDA || $marker === 0xD9) return $out . substr($bytes, $pos); // start of scan: the rest is picture data
+        $segLen = unpack('n', substr($bytes, $pos + 2, 2))[1];
+        if ($segLen < 2 || $pos + 2 + $segLen > $len) return $bytes;
+        $drop = $marker >= 0xE1 && $marker <= 0xEF;
+        if (!$drop) $out .= substr($bytes, $pos, 2 + $segLen);
+        $pos += 2 + $segLen;
+    }
+    return $bytes;
 }
 
 /** A php.ini size ("128M", "2G", "-1") in bytes (PHP_INT_MAX when unlimited) */
@@ -110,7 +157,7 @@ function photo_memory_fits(int $w, int $h): bool
  */
 function photo_encode(string $file, array $info, string $ext, int $maxWidth): ?array
 {
-    if (!function_exists('imagecreatefromstring') || !function_exists('imagescale')) return null;
+    if (!photo_gd_available()) return null;
     if ($ext === 'webp' && !function_exists('imagewebp')) return null;
     if (!photo_memory_fits((int)$info[0], (int)$info[1])) return null;
     $bytes = @file_get_contents($file);
@@ -171,8 +218,8 @@ function delete_photo(?string $name, string $dir): void
 function photo_url(?string $name, string $dir, bool $card = false): ?string
 {
     if (!$name || !preg_match(PHOTO_NAME_PATTERN, $name)) return null;
-    // R2: no request per photo on every page; save_photo() always stores the card copy next to the full one
-    if (storage_is_r2()) return storage_public_url(photo_key($card ? photo_card_name($name) : $name, $dir));
+    // R2 or the database: no request per photo on every page; save_photo() always stores the card copy next to the full one
+    if (!storage_is_local()) return storage_public_url(photo_key($card ? photo_card_name($name) : $name, $dir));
     [$path, $url] = photo_dir($dir);
     if (!is_file("$path/$name")) return null;
     if ($card && is_file("$path/" . photo_card_name($name))) $name = photo_card_name($name);

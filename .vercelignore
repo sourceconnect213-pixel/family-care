@@ -1,0 +1,21 @@
+# Not deployed to Vercel (see README, "Hosting on Vercel"): tests, build tools, documents, local data and uploads.
+# assets/ stays: Vercel serves it as static files. includes/, admin/, portal/ and the root .php pages run in the function.
+.git
+.github
+tests
+tools
+docs
+data
+uploads
+_site
+node_modules
+vendor
+*.md
+*.sqlite
+*.sqlite-*
+*.log
+.DS_Store
+.htaccess
+**/.htaccess
+includes/config.local.php
+includes/config.local.example.php

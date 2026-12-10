@@ -55,6 +55,7 @@ foreach ($tables as $t) $visit($t);
 
 $lit = function (mixed $v): string {
     if ($v === null) return 'NULL';
+    if (is_object($v)) return "decode('" . bin2hex($v->b) . "', 'hex')"; // binary file content
     if (is_int($v) || is_float($v)) return (string)$v;
     return "'" . str_replace("'", "''", (string)$v) . "'";
 };
@@ -64,7 +65,10 @@ echo "BEGIN;\nSET LOCAL search_path TO $schema;\n";
 echo 'TRUNCATE ' . implode(', ', array_reverse($order)) . " RESTART IDENTITY CASCADE;\n";
 $counts = [];
 foreach ($order as $t) {
-    $rows = $in->query("SELECT * FROM \"$t\"")->fetchAll();
+    // sessions are not moved (everyone signs in again); stored files (BLOB) become bytea
+    $rows = $t === 'sessions' ? [] : $in->query("SELECT * FROM \"$t\"")->fetchAll();
+    if ($t === 'files') foreach ($rows as &$r) $r['content'] = new class((string)$r['content']) { public function __construct(public string $b) {} };
+    unset($r);
     $counts[$t] = count($rows);
     foreach (array_chunk($rows, 200) as $chunk) {
         $cols = array_keys($chunk[0]);
@@ -75,7 +79,7 @@ foreach ($order as $t) {
 // Every id counter continues after the highest imported id
 foreach ($order as $t) {
     $hasId = false;
-    foreach ($in->query('PRAGMA table_info(' . $in->quote($t) . ')') as $c) if ($c['name'] === 'id' && (int)$c['pk'] === 1) $hasId = true;
+    foreach ($in->query('PRAGMA table_info(' . $in->quote($t) . ')') as $c) if ($c['name'] === 'id' && (int)$c['pk'] === 1 && stripos((string)$c['type'], 'INT') !== false) $hasId = true; // an id counter, not sessions.id
     if ($hasId) echo "SELECT setval(pg_get_serial_sequence('$schema.$t', 'id'), COALESCE((SELECT MAX(id) FROM $t), 1), (SELECT MAX(id) FROM $t) IS NOT NULL);\n";
 }
 echo "COMMIT;\n";

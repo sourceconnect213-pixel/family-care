@@ -32,5 +32,31 @@ define('UPLOAD_URL', 'uploads/doctors');
 // Set to true while developing to see PHP errors in the browser
 define('APP_DEBUG', getenv('FC_DEBUG') === '1');
 
+/**
+ * True when the site runs on Vercel (serverless, see README "Hosting on Vercel"): Vercel sets VERCEL=1. There the disk
+ * is read-only except the temp directory and each request may run on a fresh instance, so sessions and uploaded files
+ * are kept in the database and uploads are capped at 4 MB (Vercel refuses request bodies over 4.5 MB).
+ */
+function fc_on_vercel(): bool
+{
+    return (string)getenv('VERCEL') !== '' && (string)getenv('VERCEL') !== '0';
+}
+
+/** The upload limit to show and enforce, in MB: $mb as always, at most 4 on Vercel */
+function upload_mb(int $mb): int
+{
+    return fc_on_vercel() ? min($mb, 4) : $mb;
+}
+
+/**
+ * A folder for the site's own cache files (data/ as always). On Vercel, or wherever data/ cannot be written, the system
+ * temp directory instead: losing those files only costs a fresh download.
+ */
+function fc_cache_dir(): string
+{
+    $data = dirname(__DIR__) . '/data';
+    return !fc_on_vercel() && is_dir($data) && is_writable($data) ? $data : sys_get_temp_dir();
+}
+
 ini_set('display_errors', APP_DEBUG ? '1' : '0');
 error_reporting(E_ALL);

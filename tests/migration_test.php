@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins the schema version (DB_SCHEMA_VERSION, now 19): fresh databases have it, and an older database keeps its data when upgraded.
+// Pins the schema version (DB_SCHEMA_VERSION, now 20): fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
@@ -208,4 +208,19 @@ test('v19 adds the Firebase sign-in settings once, switched off, version 19, har
     $fb = $pdo->query("SELECT skey, svalue FROM settings WHERE skey LIKE 'firebase_%' ORDER BY skey")->fetchAll(PDO::FETCH_KEY_PAIR);
     assert_same(['firebase_api_key' => '', 'firebase_auth_domain' => '', 'firebase_enabled' => '0', 'firebase_project_id' => 'kept-project'], $fb);
     assert_same('19', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
+});
+
+test('v20 adds the sessions and files tables (Vercel: sessions and uploads in the database), version 20, harmless twice', function () {
+    $pdo = db();
+    db_migrate_v20($pdo);
+    db_migrate_v20($pdo);
+    $pdo->query('SELECT id, data, updated_at FROM sessions')->fetchAll();
+    $pdo->query('SELECT fkey, content, content_type, size, created_at FROM files')->fetchAll();
+    assert_same('20', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
+    assert_same((string)DB_SCHEMA_VERSION, setting('schema_version'));
+    if (db_is_pgsql()) {
+        // Row Level Security covers the new tables too (db_pg_secure() after the migration)
+        $rls = $pdo->query("SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('sessions', 'files') AND relnamespace = current_schema()::regnamespace ORDER BY relname")->fetchAll(PDO::FETCH_KEY_PAIR);
+        assert_same(['files' => true, 'sessions' => true], $rls);
+    }
 });

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.4",
+      "memory": 1024,
+      "maxDuration": 30,
+      "excludeFiles": "{node_modules/**,vercel.json,.vercelignore,assets/fonts/**,assets/img/**}"
+    }
+  },
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "same-origin"
+      },
+      "continue": true
+    },
+    {
+      "src": "/assets/(css|js|img|fonts)/([A-Za-z0-9._/-]+\\.(?:css|js|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf|txt))",
+      "dest": "/assets/$1/$2"
+    },
+    { "src": "/favicon\\.ico", "dest": "/assets/img/favicon.png" },
+    { "src": "/(.*)", "dest": "/api/index.php" }
+  ]
+}

@@ -2,6 +2,8 @@
 require_once __DIR__ . '/db.php';
 
 if (session_status() === PHP_SESSION_NONE) {
+    require_once __DIR__ . '/session_db.php';
+    if (session_db_enabled()) session_db_register(); // Vercel: sessions in the database, not on the disk
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
