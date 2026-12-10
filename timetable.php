@@ -10,7 +10,7 @@ $specId = (int)($_GET['specialty'] ?? 0) ?: null;
 $now = page_now();
 $rows = db()->query('SELECT sc.*, d.name AS doctor_name, d.specialty_id, d.booking_mode, sp.name AS specialty, sp.name_si AS specialty_si, sp.sort_order
     FROM schedules sc JOIN doctors d ON d.id = sc.doctor_id LEFT JOIN specialties sp ON sp.id = d.specialty_id
-    WHERE sc.active = 1 AND d.active = 1 ORDER BY sp.sort_order, d.name, sc.start_time')->fetchAll();
+    WHERE sc.active = 1 AND sc.on_date IS NULL AND d.active = 1 ORDER BY sp.sort_order, d.name, sc.start_time')->fetchAll();
 
 // Group by doctor then weekday (table), and by weekday (list)
 $grid = [];

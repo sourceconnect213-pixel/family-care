@@ -40,7 +40,7 @@ $list = $pdo->prepare('SELECT l.*, d.name AS doctor_name, s.weekday, s.start_tim
 $list->execute([date('Y-m-d')]);
 $list = $list->fetchAll();
 $allDoctors = doctors(null, '', false);
-$allSchedules = $pdo->query('SELECT s.*, d.name AS doctor_name FROM schedules s JOIN doctors d ON d.id = s.doctor_id ORDER BY d.name, s.weekday, s.start_time')->fetchAll();
+$allSchedules = $pdo->query('SELECT s.*, d.name AS doctor_name FROM schedules s JOIN doctors d ON d.id = s.doctor_id WHERE s.on_date IS NULL ORDER BY d.name, s.weekday, s.start_time')->fetchAll();
 
 admin_header('Doctor leave', 'leaves');
 ?>

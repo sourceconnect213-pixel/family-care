@@ -58,3 +58,19 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+// Front desk booking: the extra-session time shows (and is needed) only when an extra session is picked
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('select[data-extra-session]').forEach(function (select) {
+    var box = select.form && select.form.querySelector('.extra-time');
+    if (!box) return;
+    var input = box.querySelector('input');
+    function sync() {
+      var extra = select.value.indexOf('new:') === 0;
+      box.hidden = !extra;
+      input.required = extra;
+    }
+    select.addEventListener('change', sync);
+    sync();
+  });
+});

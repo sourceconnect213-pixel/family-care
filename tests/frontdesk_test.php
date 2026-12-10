@@ -239,3 +239,80 @@ test('a loyalty customer is booked with the discount ticked, then paid; a discou
     assert_contains($desk->get('admin/' . $r->location)->body, 'Take the payment back first');
     assert_same([0, 'paid'], [(int)get_invoice($id)['discount_pct'], get_invoice($id)['status']]);
 });
+
+test('New patient tab: no search, a patient is registered and booked in an extra session when the doctor has none', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    $date = date('Y-m-d', strtotime('+20 days'));
+    $doc = (int)one("SELECT id FROM doctors WHERE active = 1 AND booking_mode = 'channel' ORDER BY id LIMIT 1");
+    $opd = (int)one("SELECT id FROM doctors WHERE active = 1 AND booking_mode = 'walkin' ORDER BY id LIMIT 1");
+    $page = $desk->get('admin/walkin.php?date=' . $date);
+    assert_same(200, $page->code);
+    assert_contains($page->body, 'href="reception.php">Find a patient</a>');
+    assert_contains($page->body, 'aria-current="page">New patient</a>');
+    assert_contains($page->body, 'value="new:' . $doc . '"');
+    assert_contains($page->body, 'name="extra_time"');
+    assert_contains($desk->get('admin/reception.php')->body, 'href="walkin.php">New patient</a>');
+
+    $book = fn(string $phone, int $doctor, string $pay) => $desk->post('admin/walkin.php', ['csrf' => $page->csrf(), 'action' => 'book',
+        'schedule' => 'new:' . $doctor, 'extra_time' => '18:30', 'date' => $date, 'patient_name' => "Extra $phone", 'phone' => $phone,
+        'age' => '33', 'gender' => 'male', 'payment' => $pay]);
+    $r = $book('0765550001', $doc, 'cash');
+    assert_same(302, $r->code);
+    assert_true((bool)preg_match('/^invoice\.php\?id=(\d+)$/', (string)$r->location, $m), 'opens the invoice: ' . $r->location);
+    $inv = get_invoice((int)$m[1]);
+    assert_same('paid', $inv['status']);
+    $appt = db()->query('SELECT * FROM appointments WHERE id = ' . (int)$inv['appointment_id'])->fetch();
+    $sch = get_schedule((int)$appt['schedule_id']);
+    assert_same([$date, '18:30', 1, $doc], [$sch['on_date'], $sch['start_time'], (int)$appt['number'], (int)$appt['doctor_id']]);
+    assert_same('Extra 0765550001', (string)one('SELECT name FROM patients WHERE phone = ?', ['0765550001']), 'registered with the booking');
+    $body = $desk->get('admin/' . $r->location)->body;
+    assert_contains($body, 'Print the invoice and the doctor slip here.');
+    assert_contains($desk->get('admin/slip.php?appointment=' . (int)$appt['id'] . '&print=1')->body, 'Extra 0765550001');
+
+    // the same doctor and time again: the same extra session, token 2, unpaid
+    $r = $book('0765550002', $doc, '');
+    preg_match('/id=(\d+)/', (string)$r->location, $m);
+    $appt2 = db()->query('SELECT a.* FROM appointments a JOIN invoices i ON i.appointment_id = a.id WHERE i.id = ' . (int)$m[1])->fetch();
+    assert_same([(int)$sch['id'], 2, 'unpaid'], [(int)$appt2['schedule_id'], (int)$appt2['number'], get_invoice((int)$m[1])['status']]);
+
+    // an OPD (walk-in) doctor can be booked this way too
+    $r = $book('0765550003', $opd, 'online');
+    assert_true((bool)preg_match('/^invoice\.php\?id=\d+$/', (string)$r->location), 'OPD doctor booked: ' . $r->location);
+
+    // admin pages list the extra session for that day; the weekly timetable, doctor pages and online booking do not
+    $ids = fn(array $rows) => array_map(fn($x) => (int)$x['schedule']['id'], $rows);
+    assert_true(in_array((int)$sch['id'], $ids(sessions_on($date, true)), true));
+    assert_true(!in_array((int)$sch['id'], $ids(sessions_on($date)), true));
+    assert_true(!in_array((int)$sch['id'], array_map(fn($x) => (int)$x['id'], doctor_schedules($doc, false)), true));
+    assert_true(!str_contains((string)(new Client($base))->get('timetable.php')->body, '6.30 pm'), 'not on the public timetable');
+    $online = book_appointment((int)$sch['id'], $date, ['name' => 'Web', 'phone' => '0765550009', 'nic' => '', 'age' => '', 'gender' => '', 'notes' => ''], 'online');
+    assert_true(!$online['ok'], 'online booking can not use an extra session');
+    assert_contains($desk->get('admin/walkin.php?date=' . $date)->body, 'extra session)</option>');
+    $other = date('Y-m-d', strtotime("$date +7 days"));
+    assert_same('invalid', session_state($sch, $other)['state'], 'an extra session runs on its own date only');
+});
+
+test('New patient tab: a mistake keeps what was typed; a failed extra-session booking leaves no session behind', function () use ($base) {
+    $desk = signed_in($base, 'reception');
+    $date = date('Y-m-d', strtotime('+21 days'));
+    $doc = (int)one("SELECT id FROM doctors WHERE active = 1 AND booking_mode = 'channel' ORDER BY id DESC LIMIT 1");
+    $page = $desk->get('admin/walkin.php?date=' . $date);
+    $r = $desk->post('admin/walkin.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => 'new:' . $doc, 'extra_time' => '10:00',
+        'date' => $date, 'patient_name' => 'Typed Name Kept', 'phone' => '12', 'age' => '41']);
+    assert_same('walkin.php?date=' . $date, $r->location);
+    $again = $desk->get('admin/' . $r->location)->body;
+    assert_contains($again, 'value="Typed Name Kept"');
+    assert_contains($again, 'value="41"');
+    // no time for the extra session
+    $r = $desk->post('admin/walkin.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => 'new:' . $doc, 'extra_time' => '',
+        'date' => $date, 'patient_name' => 'No Time', 'phone' => '0765550011']);
+    assert_contains($desk->get('admin/' . $r->location)->body, 'Give the time the doctor will see the patient.');
+    // doctor on leave that day: refused, and the extra session made for it is gone
+    db()->prepare('INSERT INTO leaves (doctor_id, leave_date, reason, created_at) VALUES (?,?,?,?)')->execute([$doc, $date, 'Away', date('Y-m-d H:i:s')]);
+    $before = (int)one('SELECT COUNT(*) FROM schedules');
+    $r = $desk->post('admin/walkin.php', ['csrf' => $page->csrf(), 'action' => 'book', 'schedule' => 'new:' . $doc, 'extra_time' => '11:00',
+        'date' => $date, 'patient_name' => 'On Leave', 'phone' => '0765550012']);
+    assert_same('walkin.php?date=' . $date, $r->location);
+    assert_same($before, (int)one('SELECT COUNT(*) FROM schedules'));
+    assert_same(0, (int)one('SELECT COUNT(*) FROM patients WHERE phone = ?', ['0765550012']));
+});
