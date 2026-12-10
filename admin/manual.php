@@ -36,6 +36,7 @@ admin_header('User manual', 'manual');
     <li><strong>Doctors sign in</strong> separately at <code><?= e(base_url('portal/')) ?></code>.</li>
     <li>Every password box has a <strong>Show</strong> button. Tap it to see what you typed, and tap <strong>Hide</strong> to cover it again. Check that nobody is looking at your screen first.</li>
     <li>After 5 wrong passwords, sign-in is blocked for 15 minutes. If you forgot your password, ask the main admin to set a new one.</li>
+    <li>When you change your password in <a href="account.php">My account</a>, every other device signed in to your account is signed out.</li>
     <li>On a phone, open the menu with the <strong>Menu</strong> button at the top.</li>
     <li>Always <strong>Sign out</strong> on a shared computer when you leave the desk.</li>
   </ul>
@@ -100,7 +101,7 @@ admin_header('User manual', 'manual');
 <section class="panel" id="lab">
   <h2>5. Laboratory: test prices, lab bills and reports</h2>
   <h3>Set the test prices (lab or main admin)</h3>
-  <p>In <a href="lab_tests.php">Laboratory → Lab test prices</a>, add each test with its name and price. A test that is already used on a bill can't be removed, but its price can be changed for new bills.</p>
+  <p>In <a href="lab_tests.php">Laboratory → Lab test prices</a>, add each test with its name and price. Each name can be in the list only once. A new price is used for new bills; bills already made keep the price they had, even if a test is removed.</p>
   <h3>Make a lab bill (reception)</h3>
   <ol>
     <li>The doctor writes the tests on the slip. The patient comes back to reception.</li>
@@ -171,7 +172,18 @@ admin_header('User manual', 'manual');
     <li><a href="media.php">Photos &amp; videos</a>: add photos, a video link (YouTube) or a short video file. Only use photos you have permission to show.</li>
     <li><a href="packages.php">Health checks</a>: add packages with prices. While there are none, the site says "Coming soon".</li>
     <li><a href="testimonials.php">Patient reviews</a>, <a href="vacancies.php">Careers</a> and <a href="courses.php">Training</a> courses.</li>
-    <li><strong>Translations</strong> (main admin): change any English or Sinhala text on the site, including the home page headline.</li>
+    <li><a href="editor.php"><strong>Visual editor</strong></a> (main admin): the easiest way to change words on the website.
+      <ol>
+        <li>Choose the page and the language at the top. The website shows in the preview.</li>
+        <li>Every text you can change has a dashed outline. Click it.</li>
+        <li>On the right, change the English and the Sinhala text, then press <strong>Save</strong>. The preview and the live website change at once.</li>
+        <li>Parts like <code>{town}</code> or <code>{n}</code> must stay as they are: the website puts the real value there.</li>
+        <li><strong>Back to the original text</strong> puts back the text the website came with.</li>
+        <li>Turn <strong>Edit mode</strong> off to click links and move to other pages. Use <strong>Phone view</strong> to see the page as on a phone.</li>
+        <li>The hospital name, town, welcome line, address and opening hours can be changed here too. Doctors, departments, articles, photos and prices have their own pages.</li>
+      </ol>
+    </li>
+    <li><a href="translations.php"><strong>Translations</strong></a> (main admin): a list of every Sinhala text on the site, with the English next to it. Use it to check or improve many Sinhala texts at once.</li>
     <li>Use only <strong>real hospital information</strong>. Don't publish sample or test data.</li>
   </ul>
 </section>
@@ -181,7 +193,16 @@ admin_header('User manual', 'manual');
   <ul>
     <li><a href="settings.php">Hospital settings</a>: name, address, phone numbers, email, map, social links, opening hours, hospital charge, how many days ahead patients can book, when online booking closes, online channelling price, loyalty discount %, the years shown on the home page, and how patient sign-in codes are sent (SMS or WhatsApp).</li>
     <li><a href="sms.php">SMS messages</a>: enter the SMS provider details and choose who gets messages. Use <em>Send a test SMS</em> to check. <strong>Until SMS is set up, patients don't get booking texts or sign-in codes.</strong></li>
-    <li><a href="account.php">Staff accounts</a>: add an account (name, username, password, role), change a role, set a new password or remove someone who has left. Remove accounts of people who leave the hospital on their last day.</li>
+    <li><a href="account.php">Staff accounts</a>:
+      <ul>
+        <li><strong>Add</strong> an account with a name, username, password and role (Reception, Lab &amp; nurses, Staff or Main admin).</li>
+        <li><strong>Change a name or username</strong> in the table and press <em>Save name</em>. The person signs in with the new username and the same password. You can change your own too.</li>
+        <li><strong>Change a role</strong> with the role list and <em>Save role</em>.</li>
+        <li><strong>Reset a password</strong>: type a new one and press <em>Reset</em>. The person is signed out on every device at once; give them the new password in person.</li>
+        <li><strong>Remove</strong> someone who has left, on their last day. They can never sign in again, but their invoices and payments keep their name. Their username becomes free for someone new.</li>
+        <li>You can't remove your own account, and there must always be at least one main admin.</li>
+      </ul>
+    </li>
     <li>Secret keys (SMS, WhatsApp) are never shown again after saving. Leave the box empty to keep the saved one.</li>
   </ul>
 </section>

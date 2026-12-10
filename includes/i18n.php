@@ -3,7 +3,7 @@
  * Language layer: Sinhala ('si') and English ('en') for the public site.
  * The admin panel and doctor portal are always English.
  *
- * Sinhala lookup order: translations table override -> lang/si.php -> lang/en.php.
+ * Lookup order: Sinhala override -> lang/si.php (Sinhala pages only) -> English override -> lang/en.php.
  * en.php is the source of truth for the list of keys.
  */
 
@@ -101,20 +101,53 @@ function i18n_load(string $file): array
 }
 
 /** Sinhala text edited in Admin -> Translations; loaded once per request */
-function i18n_overrides(): array
+/**
+ * Texts changed in the admin panel (Translations, Visual editor), by language: 'si' and, from v21, 'en'.
+ * An empty value means "use the file".
+ */
+function i18n_overrides(string $lang = 'si'): array
 {
     $s = &i18n_ref();
     if ($s['overrides'] === null) {
-        $s['overrides'] = [];
+        $s['overrides'] = ['si' => [], 'en' => []];
         try {
-            foreach (db()->query('SELECT tkey, si FROM translations WHERE si IS NOT NULL') as $r) {
-                if (trim((string)$r['si']) !== '') $s['overrides'][$r['tkey']] = $r['si'];
+            $hasEn = (int)setting('schema_version') >= 21;
+            foreach (db()->query('SELECT tkey, si' . ($hasEn ? ', en' : '') . ' FROM translations') as $r) {
+                foreach (['si', 'en'] as $l) {
+                    if (trim((string)($r[$l] ?? '')) !== '') $s['overrides'][$l][$r['tkey']] = $r[$l];
+                }
             }
         } catch (Throwable $e) {
             // table not there yet: fall back to the files
         }
     }
-    return $s['overrides'];
+    return $s['overrides'][$lang] ?? [];
+}
+
+/**
+ * Saves the admin's text for one key in one language ('si' or 'en'); an empty text goes back to the file's text.
+ * The other language's override is kept. Saving the Sinhala text also marks the key as reviewed.
+ */
+function i18n_save_override(PDO $pdo, string $key, string $lang, string $text, string $now): void
+{
+    if (!in_array($lang, ['si', 'en'], true)) throw new InvalidArgumentException('language');
+    $value = $text === '' ? null : $text;
+    $has = $pdo->prepare('SELECT 1 FROM translations WHERE tkey = ?');
+    $has->execute([$key]);
+    if ($has->fetchColumn()) {
+        $pdo->prepare("UPDATE translations SET $lang = ?, updated_at = ?" . ($lang === 'si' ? ', reviewed = 1' : '') . ' WHERE tkey = ?')
+            ->execute([$value, $now, $key]);
+    } else {
+        try {
+            $pdo->prepare("INSERT INTO translations (tkey, $lang, reviewed, updated_at) VALUES (?,?,?,?)")
+                ->execute([$key, $value, $lang === 'si' ? 1 : 0, $now]);
+        } catch (PDOException $e) {
+            if (!db_is_duplicate($e)) throw $e; // saved twice at once: the other request won, save over it
+            $pdo->prepare("UPDATE translations SET $lang = ?, updated_at = ? WHERE tkey = ?")->execute([$value, $now, $key]);
+        }
+    }
+    $s = &i18n_ref();
+    $s['overrides'] = null;
 }
 
 /**
@@ -160,12 +193,11 @@ function t(string $key, array $vars = []): string
 {
     $text = null;
     if (current_lang() === 'si') {
-        $text = i18n_overrides()[$key] ?? null;
+        $text = i18n_overrides('si')[$key] ?? null;
         if ($text === null || $text === '') $text = i18n_catalog('si')[$key] ?? null;
-        if ($text === null || $text === '') $text = i18n_catalog('en')[$key] ?? null;
-    } else {
-        $text = i18n_catalog('en')[$key] ?? null;
     }
+    if ($text === null || $text === '') $text = i18n_overrides('en')[$key] ?? null;
+    if ($text === null || $text === '') $text = i18n_catalog('en')[$key] ?? null;
     if ($text === null || $text === '') {
         i18n_note_missing($key);
         return $key;
@@ -175,6 +207,8 @@ function t(string $key, array $vars = []): string
         foreach ($vars as $k => $v) $map['{' . $k . '}'] = (string)$v;
         $text = strtr($text, $map);
     }
+    // Visual editor (admin/editor.php): marks the text so a click on it opens its editor; never in SMS or forced texts
+    if (!i18n_ref()['forced'] && function_exists('fc_edit_mode') && fc_edit_mode()) $text = fc_edit_mark('t', $key, $text);
     return $text;
 }
 

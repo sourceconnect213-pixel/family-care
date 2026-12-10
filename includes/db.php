@@ -139,11 +139,12 @@ function db_migrate(PDO $pdo): void
     if ($version < 18) db_migrate_v18($pdo);
     if ($version < 19) db_migrate_v19($pdo);
     if ($version < 20) db_migrate_v20($pdo);
+    if ($version < 21) db_migrate_v21($pdo);
     if (db_is_pgsql() && $version < DB_SCHEMA_VERSION) db_pg_secure($pdo);
 }
 
 /** The schema version the migrations above reach */
-const DB_SCHEMA_VERSION = 20;
+const DB_SCHEMA_VERSION = 21;
 
 /**
  * PostgreSQL (Supabase): Row Level Security on every table, with no policies, so Supabase's anon and authenticated
@@ -1023,4 +1024,17 @@ function db_migrate_v20(PDO $pdo): void
         // MySQL has no IF NOT EXISTS for indexes: the index is already there from a run that stopped halfway
     }
     $pdo->exec("UPDATE settings SET svalue = '20' WHERE skey = 'schema_version'");
+}
+
+/**
+ * v21: staff accounts are removed by date instead of deleted (admins.removed_at), so invoices, payments and other
+ * records keep the name of the person who made them. A removed account can't sign in and is not listed.
+ * Also translations.en: English texts changed in the admin's visual editor.
+ */
+function db_migrate_v21(PDO $pdo): void
+{
+    db_add_column($pdo, 'admins', 'removed_at', 'VARCHAR(19)');
+    // English texts changed in the visual editor (Sinhala ones were already in translations.si)
+    db_add_column($pdo, 'translations', 'en', db_is_pgsql() || DB_DRIVER === 'sqlite' ? 'TEXT' : 'TEXT NULL');
+    $pdo->exec("UPDATE settings SET svalue = '21' WHERE skey = 'schema_version'");
 }

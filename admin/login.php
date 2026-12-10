@@ -11,13 +11,12 @@ if (is_post()) {
     if (login_blocked()) {
         $error = 'Too many failed attempts. Wait 15 minutes and try again.';
     } else {
-        $st = db()->prepare('SELECT * FROM admins WHERE username = ?');
+        $st = db()->prepare('SELECT * FROM admins WHERE username = ? AND removed_at IS NULL');
         $st->execute([strtolower(trim((string)($_POST['username'] ?? '')))]);
         $admin = $st->fetch();
         if ($admin && password_verify((string)($_POST['password'] ?? ''), $admin['password_hash'])) {
             login_succeeded();
-            $_SESSION['admin_id'] = (int)$admin['id'];
-            $_SESSION['admin_seen'] = time();
+            admin_sign_in((int)$admin['id'], (string)$admin['password_hash']);
             db()->prepare('UPDATE admins SET last_login_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $admin['id']]);
             redirect(ROLE_PAGES[$admin['role']][0] ?? 'index.php');
         }

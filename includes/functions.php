@@ -35,7 +35,10 @@ function setting(string $key, string $default = ''): string
         $cache = [];
         foreach (db()->query('SELECT skey, svalue FROM settings') as $r) $cache[$r['skey']] = $r['svalue'];
     }
-    return $cache[$key] ?? $default;
+    $value = $cache[$key] ?? $default;
+    // Visual editor: hospital details shown as text are marked so a click edits them (includes/editor.php)
+    if (defined('FC_EDIT_SETTINGS') && isset(FC_EDIT_SETTINGS[$key]) && $value !== '' && fc_edit_mode()) return fc_edit_mark('s', $key, $value);
+    return $value;
 }
 
 /** Old name for fmt_price() (includes/ui.php), kept for the admin screens: one price format on every page, "Rs. 4,500" */
@@ -162,11 +165,33 @@ function current_admin(): ?array
     if (empty($_SESSION['admin_id'])) return null;
     static $admin = false;
     if ($admin === false) {
-        $st = db()->prepare('SELECT id, username, name, role FROM admins WHERE id = ?');
+        $st = db()->prepare('SELECT id, username, name, role, password_hash FROM admins WHERE id = ? AND removed_at IS NULL');
         $st->execute([$_SESSION['admin_id']]);
-        $admin = $st->fetch() ?: null;
+        $row = $st->fetch() ?: null;
+        // A removed account, or a password changed since this sign-in (by the person or the main admin), ends the session
+        if (!$row || !hash_equals(admin_session_key((string)$row['password_hash']), (string)($_SESSION['admin_key'] ?? ''))) {
+            unset($_SESSION['admin_id'], $_SESSION['admin_key']);
+            return $admin = null;
+        }
+        unset($row['password_hash']);
+        $admin = $row;
     }
     return $admin;
+}
+
+/** Ties a staff session to the password it signed in with: a new password signs out every other session */
+function admin_session_key(string $passwordHash): string
+{
+    return substr(hash('sha256', 'fc-admin|' . $passwordHash), 0, 24);
+}
+
+/** Signs a staff member in on this browser (login, setup, after changing their own password) */
+function admin_sign_in(int $id, string $passwordHash): void
+{
+    session_regenerate_id(true);
+    $_SESSION['admin_id'] = $id;
+    $_SESSION['admin_key'] = admin_session_key($passwordHash);
+    $_SESSION['admin_seen'] = time();
 }
 
 function require_admin(): array
@@ -346,7 +371,7 @@ function time_ago(?string $when): string
 
 function admin_count(): int
 {
-    return (int)db()->query('SELECT COUNT(*) FROM admins')->fetchColumn();
+    return (int)db()->query('SELECT COUNT(*) FROM admins WHERE removed_at IS NULL')->fetchColumn();
 }
 
 /* ---------- data ---------- */
@@ -918,6 +943,7 @@ require_once __DIR__ . '/images.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/forms.php';
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/editor.php';
 require_once __DIR__ . '/ui.php';
 require_once __DIR__ . '/dial.php';
 

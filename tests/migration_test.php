@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-// Pins the schema version (DB_SCHEMA_VERSION, now 20): fresh databases have it, and an older database keeps its data when upgraded.
+// Pins the schema version (DB_SCHEMA_VERSION, now 21): fresh databases have it, and an older database keeps its data when upgraded.
 require __DIR__ . '/lib/harness.php';
 require dirname(__DIR__) . '/includes/functions.php';
 
@@ -223,4 +223,12 @@ test('v20 adds the sessions and files tables (Vercel: sessions and uploads in th
         $rls = $pdo->query("SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('sessions', 'files') AND relnamespace = current_schema()::regnamespace ORDER BY relname")->fetchAll(PDO::FETCH_KEY_PAIR);
         assert_same(['files' => true, 'sessions' => true], $rls);
     }
+});
+
+test('v21 adds admins.removed_at (removed staff accounts keep their records), version 21, harmless twice', function () {
+    $pdo = db();
+    db_migrate_v21($pdo);
+    db_migrate_v21($pdo);
+    assert_true(db_has_column($pdo, 'admins', 'removed_at'));
+    assert_same('21', $pdo->query("SELECT svalue FROM settings WHERE skey = 'schema_version'")->fetchColumn());
 });

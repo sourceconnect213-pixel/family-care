@@ -298,3 +298,23 @@ textarea.tall { min-height: 260px; line-height: 1.55; }
   .manual__toc { display: none; }
   .manual .panel { break-inside: avoid-page; border: 0; padding: 0; }
 }
+
+/* ---------- Visual editor (admin/editor.php) ---------- */
+.editor__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s2); }
+.editor__bar label { min-width: 12rem; }
+.editor__switches { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.editor__help { margin: 0 0 var(--s3); }
+.editor__work { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--s4); align-items: start; }
+.editor__frame-wrap { background: var(--line); border-radius: var(--r-lg); padding: var(--s2); }
+.editor__frame { display: block; width: 100%; height: calc(100vh - 12rem); min-height: 32rem; border: 0; border-radius: var(--r-sm); background: #fff; }
+.editor__frame-wrap--phone .editor__frame { width: 390px; max-width: 100%; margin: 0 auto; }
+.editor__panel { position: sticky; top: var(--s4); }
+.editor__key { overflow-wrap: anywhere; font-size: .875rem; }
+.editor__choices > div { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+.editor__actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.editor__status:empty { display: none; }
+@media (max-width: 64rem) {
+  .editor__work { grid-template-columns: 1fr; }
+  .editor__panel { position: static; }
+  .editor__frame { height: 70vh; }
+}
