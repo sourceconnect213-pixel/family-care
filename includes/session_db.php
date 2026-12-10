@@ -131,6 +131,8 @@ function session_db_register(): void
 {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.lazy_write', '1');
+    // keep a session as long as the admin panel's 2-hour idle sign-out (PHP's default is 24 minutes)
+    if ((int)ini_get('session.gc_maxlifetime') < 7200) ini_set('session.gc_maxlifetime', '7200');
     // the handler's gc() runs on about 1 request in 100 (some php.ini files switch session clean-up off)
     ini_set('session.gc_probability', '1');
     ini_set('session.gc_divisor', '100');

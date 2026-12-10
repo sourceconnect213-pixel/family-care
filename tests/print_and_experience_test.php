@@ -81,9 +81,9 @@ test('"Print lab invoice" buttons: the lab invoice page, the patient profile, la
     $print = "invoice.php?id=$labId&amp;print=1";
     assert_contains($desk->get("admin/invoice.php?id=$labId")->body, 'Print lab invoice (A5)');
     $profile = $desk->get('admin/patient.php?id=' . (int)$patient['id'])->body;
-    assert_contains($profile, $print . '" target="_blank">Print lab invoice</a>');
-    assert_contains($desk->get('admin/lab_orders.php')->body, $print . '" target="_blank">Print lab invoice</a>');
-    assert_contains($desk->get('admin/reception.php?q=0781234500')->body, $print . '" target="_blank">Print lab invoice</a>');
+    assert_contains($profile, $print . '">Print lab invoice</a>');
+    assert_contains($desk->get('admin/lab_orders.php')->body, $print . '">Print lab invoice</a>');
+    assert_contains($desk->get('admin/reception.php?q=0781234500')->body, $print . '">Print lab invoice</a>');
 });
 
 test('making a lab invoice from the patient profile goes to that lab invoice, with its own print button', function () use ($base, $patient, $testIds) {
@@ -149,6 +149,39 @@ test('the doctor slip says "Issued by" and its box saves the name too', function
     assert_same("slip.php?appointment=$apptId&print=1&by=Dilani", $r->location);
     assert_same('Dilani', val('SELECT print_name FROM admins WHERE id = ?', [$deskId]));
     assert_contains(a5_foot($desk->get('admin/' . $r->location)->body), 'Issued by Dilani');
+});
+
+test('prints open in the same tab (a new tab can land in another, signed-out browser) and Back goes to a real page', function () use ($base, $labId) {
+    $desk = login_as($base, 'admin', 'desk2');
+    $apptId = (int)val('SELECT appointment_id FROM invoices WHERE appointment_id IS NOT NULL ORDER BY id LIMIT 1');
+    $invId = (int)val('SELECT id FROM invoices WHERE appointment_id = ?', [$apptId]);
+    $pid = (int)val('SELECT patient_id FROM invoices WHERE id = ?', [$invId]);
+    $pages = ["admin/invoice.php?id=$invId", "admin/invoice.php?id=$labId", "admin/patient.php?id=$pid", 'admin/reception.php', 'admin/lab_orders.php', 'admin/appointments.php?date=' . val('SELECT appt_date FROM appointments WHERE id = ?', [$apptId])];
+    foreach ($pages as $page) {
+        $body = $desk->get($page)->body;
+        assert_same(0, preg_match('#<(a|form)\b[^>]*(slip|invoice|print)\.php[^>]*target="_blank"|<form[^>]*target="_blank"[^>]*>\s*<input type="hidden" name="csrf"[^>]*>\s*<input type="hidden" name="action" value="issuer"#', $body), "no print opens a new tab on $page");
+    }
+    assert_contains($desk->get("admin/invoice.php?id=$invId&print=1")->body, '<a href="invoice.php?id=' . $invId . '">Back</a>');
+    $slip = $desk->get("admin/slip.php?appointment=$apptId&print=1")->body;
+    assert_contains($slip, '<a href="invoice.php?id=' . $invId . '">Back</a>');
+    assert_not_contains($slip, 'javascript:history.back()');
+});
+
+test('the doctor slip has room for the medicine only: no lab tests area', function () {
+    $desk = login_as($GLOBALS['base'], 'admin', 'desk2');
+    $apptId = (int)val('SELECT id FROM appointments ORDER BY id LIMIT 1');
+    $article = preg_match('#<article class="a5">(.*?)</article>#s', $desk->get("admin/slip.php?appointment=$apptId&print=1")->body, $m) ? $m[1] : '';
+    assert_contains($article, 'Rx · Medicine');
+    assert_not_contains($article, 'box--lab');
+    assert_same(0, preg_match('/lab test/i', strip_tags($article)), 'no "lab tests" on the slip');
+});
+
+test('database sessions last as long as the 2-hour idle sign-out, and a redirect saves the session first', function () {
+    $code = 'require "includes/session_db.php"; session_db_register(); echo ini_get("session.gc_maxlifetime");';
+    $out = shell_exec('cd ' . escapeshellarg(dirname(__DIR__)) . ' && php -d session.gc_maxlifetime=1440 -r ' . escapeshellarg('function db(){} ' . $code) . ' 2>&1');
+    assert_same('7200', trim((string)$out));
+    $src = file_get_contents(dirname(__DIR__) . '/includes/functions.php');
+    assert_true((bool)preg_match('/function redirect\(string \$url\): never\s*\{[^}]*session_write_close\(\);\s*header\(\'Location: /s', $src), 'redirect() writes the session before the Location header');
 });
 
 test('clean_print_name keeps Sinhala (with its joiner), drops control characters and line breaks', function () {
